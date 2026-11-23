@@ -6,6 +6,7 @@ import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import FloatingEnrollButton from '@/components/common/FloatingEnrollButton'
 import { BLOG_POSTS } from '@/lib/blogData'
+import { showToast } from '@/lib/toast'
 import {
   CalendarBlank,
   Clock,
@@ -48,7 +49,7 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
   const handleShare = () => {
     if (typeof window !== 'undefined') {
       navigator.clipboard?.writeText(window.location.href)
-      alert('Article link copied to clipboard!')
+      showToast.success('Article link copied to clipboard!')
     }
   }
 

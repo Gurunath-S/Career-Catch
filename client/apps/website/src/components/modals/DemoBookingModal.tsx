@@ -2,6 +2,8 @@
 
 import React, { useState, type FormEvent } from 'react'
 import { apiService } from '@/services/api'
+import { showToast } from '@/lib/toast'
+import { useNotifications } from '@/context/NotificationContext'
 import {
   X,
   CalendarCheck,
@@ -37,6 +39,7 @@ const TIME_SLOTS = [
 ]
 
 export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBookingModalProps) {
+  const { addNotification } = useNotifications()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -74,6 +77,13 @@ export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBooking
         message,
       })
       setSubmitted(true)
+      addNotification({
+        title: 'Demo Session Reserved!',
+        message: `A career counselor will confirm your ${courseInterest} demo session shortly.`,
+        type: 'success',
+        showToastNotification: false,
+      })
+      showToast.success('Demo session reserved! Counselor will reach out soon.')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to submit demo request'
       setError(msg)

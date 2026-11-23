@@ -2,6 +2,7 @@
 
 import React, { useState, type FormEvent } from 'react'
 import { X, Star, CheckCircle, ChatTeardropText } from '@phosphor-icons/react'
+import { showToast } from '@/lib/toast'
 
 export interface ReviewSubmission {
   name: string
@@ -88,6 +89,7 @@ export function CourseReviewModal({
       })
       setIsSubmitting(false)
       setIsSuccess(true)
+      showToast.success('Review published! Thank you for sharing your feedback.')
 
       setTimeout(() => {
         setIsSuccess(false)
