@@ -273,11 +273,10 @@ function HorizontalCoursesRow({
               type="button"
               onClick={() => handleScroll('left')}
               disabled={!canScrollLeft}
-              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${
-                canScrollLeft
-                  ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
-                  : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
-              }`}
+              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${canScrollLeft
+                ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
+                : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
+                }`}
               title="Scroll left"
               aria-label="Scroll left"
             >
@@ -287,11 +286,10 @@ function HorizontalCoursesRow({
               type="button"
               onClick={() => handleScroll('right')}
               disabled={!canScrollRight}
-              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${
-                canScrollRight
-                  ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
-                  : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
-              }`}
+              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${canScrollRight
+                ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
+                : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
+                }`}
               title="Scroll right"
               aria-label="Scroll right"
             >
@@ -311,11 +309,10 @@ function HorizontalCoursesRow({
                 key={tag}
                 type="button"
                 onClick={() => onSelectSkillTag?.(tag)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#0056D2] text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
-                }`}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${isSelected
+                  ? 'bg-[#0056D2] text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                  }`}
               >
                 {tag}
               </button>
@@ -347,22 +344,13 @@ function HorizontalCoursesRow({
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                   loading="lazy"
                 />
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-
-                {/* Top Tags */}
-                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/95 backdrop-blur-md text-slate-900 text-[10px] font-bold shadow-xs border border-white/60">
-                  <GraduationCap size={12} weight="bold" className="text-blue-600" />
-                  <span>{course.category}</span>
-                </div>
-
-                <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0056D2]/90 backdrop-blur-md text-white text-[10px] font-bold shadow-xs">
-                  <span>Specialization</span>
-                </div>
               </Link>
 
               {/* Card Body */}
-              <div className="p-4 space-y-2.5">
+              <div className="p-4 space-y-2">
+                <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block">
+                  {course.category}
+                </span>
                 <Link href={`/courses/${course.slug || course.id}`} className="block">
                   <h4 className="font-['Plus_Jakarta_Sans'] font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-[#0056D2] transition-colors leading-snug line-clamp-2 min-h-[2.5rem]">
                     {course.title}
@@ -408,11 +396,10 @@ function HorizontalCoursesRow({
                       return (
                         <span
                           key={sk}
-                          className={`text-[10px] px-2.5 py-0.5 rounded-full font-medium transition-colors ${
-                            isMatchedSkill
-                              ? 'bg-blue-50 text-[#0056D2] font-semibold border border-blue-200'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
+                          className={`text-[10px] px-2.5 py-0.5 rounded-full font-medium transition-colors ${isMatchedSkill
+                            ? 'bg-blue-50 text-[#0056D2] font-semibold border border-blue-200'
+                            : 'bg-slate-100 text-slate-600'
+                            }`}
                         >
                           {sk}
                         </span>
@@ -452,17 +439,6 @@ function HorizontalCoursesRow({
       </div>
     </div>
   )
-}
-
-// ─── Visual Partner Badge Helper ─────────────────────────────────────────────
-function getPartnerBadge(partner?: string) {
-  if (!partner) return { label: 'CareerCatch', bg: 'bg-blue-50 text-[#0056D2]' }
-  const p = partner.toLowerCase()
-  if (p.includes('google')) return { label: 'Google', bg: 'bg-red-50 text-red-600 font-bold' }
-  if (p.includes('ibm')) return { label: 'IBM', bg: 'bg-indigo-50 text-indigo-700 font-bold' }
-  if (p.includes('michigan')) return { label: 'Univ of Michigan', bg: 'bg-amber-50 text-amber-800 font-bold' }
-  if (p.includes('deeplearning')) return { label: 'DeepLearning.AI', bg: 'bg-purple-50 text-purple-700 font-bold' }
-  return { label: partner, bg: 'bg-slate-100 text-slate-700 font-semibold' }
 }
 
 // ─── Data Constants for Rich Featured Shelves ────────────────────────────────
@@ -913,29 +889,21 @@ function ExploreDomainsBlueShelf({
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
-                  {/* Category tag with curved sides */}
-                  <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-white/95 text-slate-800 shadow-xs">
-                    {card.category}
-                  </span>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[10px] font-semibold text-slate-400 block">
-                    {card.partner}
+                  <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block">
+                    {card.category}
                   </span>
                   <h4 className="text-xs font-bold text-slate-900 group-hover:text-[#0056D2] transition-colors line-clamp-2 leading-snug">
                     {card.title}
                   </h4>
-                  <span className="text-[10px] text-slate-500 block">
-                    {card.type}
-                  </span>
                 </div>
               </div>
 
               <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between">
-                {/* Badge tag with curved sides */}
-                <span className={`text-[9px] px-2.5 py-0.5 rounded-full font-bold border ${card.badgeColor}`}>
-                  {card.badge}
+                <span className="text-xs font-bold text-[#0056D2] group-hover:underline flex items-center gap-1">
+                  Explore <ArrowRight size={12} weight="bold" />
                 </span>
                 <div className="text-right">
                   {card.originalPrice && card.originalPrice > card.price && (
@@ -977,13 +945,6 @@ function TrendingSkillsAndSpecializations({
     return matched.length > 0 ? matched.slice(0, 4) : courses.slice(0, 4)
   }, [courses, activeTrendingSkill])
 
-  const badges = [
-    { text: 'Trending right now', color: 'bg-rose-50 text-rose-700 border-rose-200' },
-    { text: 'Recently updated', color: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-    { text: 'Top AI program', color: 'bg-purple-50 text-purple-800 border-purple-200' },
-    { text: 'Bestseller', color: 'bg-amber-50 text-amber-800 border-amber-200' },
-  ]
-
   return (
     <div className="space-y-4">
       {/* 1. Header Row */}
@@ -1009,11 +970,10 @@ function TrendingSkillsAndSpecializations({
               key={skill}
               type="button"
               onClick={() => setActiveTrendingSkill(skill)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                isSelected
-                  ? 'bg-[#0056D2] text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
-              }`}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${isSelected
+                ? 'bg-[#0056D2] text-white shadow-xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                }`}
             >
               {skill}
             </button>
@@ -1023,10 +983,7 @@ function TrendingSkillsAndSpecializations({
 
       {/* 3. Specialization Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {specializations.map((course, idx) => {
-          const badge = badges[idx % badges.length]
-          const partner = getPartnerBadge(course.partner)
-
+        {specializations.map((course) => {
           return (
             <div
               key={course.id}
@@ -1043,17 +1000,12 @@ function TrendingSkillsAndSpecializations({
                     className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                     loading="lazy"
                   />
-                  <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/95 text-slate-900 text-[10px] font-bold shadow-xs">
-                    {course.category}
-                  </div>
                 </Link>
 
                 <div className="p-4 space-y-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${partner.bg}`}>
-                      {partner.label}
-                    </span>
-                  </div>
+                  <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block">
+                    {course.category}
+                  </span>
 
                   <Link href={`/courses/${course.slug || course.id}`}>
                     <h4 className="font-['Plus_Jakarta_Sans'] font-extrabold text-xs sm:text-sm text-slate-900 group-hover:text-[#0056D2] transition-colors leading-snug line-clamp-2 min-h-[2.5rem]">
@@ -1061,14 +1013,10 @@ function TrendingSkillsAndSpecializations({
                     </h4>
                   </Link>
 
-                  <span className="text-[11px] text-slate-500 block">
-                    {course.certificateType || 'Specialization'}
-                  </span>
-
-                  <div className="pt-1">
-                    <span className={`text-[9px] px-2.5 py-0.5 rounded-full font-bold border ${badge.color}`}>
-                      {badge.text}
-                    </span>
+                  <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                    <span>{course.duration || '48 Hours'}</span>
+                    <span>•</span>
+                    <span className="capitalize">{course.level || 'Beginner'}</span>
                   </div>
                 </div>
               </div>
@@ -1162,11 +1110,10 @@ function IndustryCredentialsAndCategories({ courses }: { courses: Course[] }) {
               key={cat.name}
               type="button"
               onClick={() => setSelectedCategory(cat.name)}
-              className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                isSelected
-                  ? 'bg-[#0056D2] text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
-              }`}
+              className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${isSelected
+                ? 'bg-[#0056D2] text-white shadow-xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                }`}
             >
               <IconComp size={14} weight="bold" />
               <span>{cat.name}</span>
@@ -1193,9 +1140,6 @@ function IndustryCredentialsAndCategories({ courses }: { courses: Course[] }) {
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                   loading="lazy"
                 />
-                <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/95 text-slate-900 text-[10px] font-bold shadow-xs">
-                  {inst.credentialType}
-                </div>
               </Link>
 
               <div className="p-4 space-y-2">
