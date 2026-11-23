@@ -83,51 +83,6 @@ const DEFAULT_TOPIC_PILLS = [
   'Artificial Intelligence',
 ]
 
-// Partner badge styling
-function getPartnerBadge(partner?: string) {
-  switch (partner) {
-    case 'Google':
-      return {
-        name: 'Google',
-        bg: 'bg-white',
-        border: 'border-slate-200',
-        text: 'text-[#4285F4]',
-        badgeBg: 'bg-blue-50 text-[#1A73E8]',
-      }
-    case 'IBM':
-      return {
-        name: 'IBM',
-        bg: 'bg-[#002D9C] text-white',
-        border: 'border-[#002D9C]',
-        text: 'text-[#002D9C]',
-        badgeBg: 'bg-blue-50 text-[#002D9C]',
-      }
-    case 'DeepLearning.AI':
-      return {
-        name: 'DeepLearning.AI',
-        bg: 'bg-[#FF4F00] text-white',
-        border: 'border-orange-200',
-        text: 'text-[#FF4F00]',
-        badgeBg: 'bg-orange-50 text-[#FF4F00]',
-      }
-    case 'University of Michigan':
-      return {
-        name: 'Univ. of Michigan',
-        bg: 'bg-[#00274C] text-[#FFCB05]',
-        border: 'border-[#00274C]',
-        text: 'text-[#00274C]',
-        badgeBg: 'bg-amber-50 text-[#00274C]',
-      }
-    default:
-      return {
-        name: 'CareerCatch',
-        bg: 'bg-[#0056D2] text-white',
-        border: 'border-blue-200',
-        text: 'text-[#0056D2]',
-        badgeBg: 'bg-blue-50 text-[#0056D2]',
-      }
-  }
-}
 
 function CoursesPageContent() {
   const searchParams = useSearchParams()
@@ -291,11 +246,10 @@ function CoursesPageContent() {
                   key={topic}
                   type="button"
                   onClick={() => setSelectedTopic(isActive ? '' : topic)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
-                    isActive
-                      ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${isActive
+                    ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-xs'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
+                    }`}
                 >
                   {topic}
                   {isActive && <span className="ml-1.5 font-bold">×</span>}
@@ -351,12 +305,11 @@ function CoursesPageContent() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-          
+
           {/* ─── LEFT: Filters Sidebar (Coursera Image 2 Style) ──────── */}
           <aside
-            className={`${
-              mobileFilterOpen ? 'block' : 'hidden'
-            } lg:block lg:col-span-1 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-6`}
+            className={`${mobileFilterOpen ? 'block' : 'hidden'
+              } lg:block lg:col-span-1 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-6`}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -533,7 +486,6 @@ function CoursesPageContent() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 {filteredCourses.map((c) => {
-                  const badge = getPartnerBadge(c.partner)
                   const targetSlug = c.slug || String(c.id)
 
                   return (
@@ -556,29 +508,14 @@ function CoursesPageContent() {
                             {c.category}
                           </div>
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
-
-                        {/* Top Badges */}
-                        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-2 pointer-events-none">
-                          <div className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider border ${badge.badgeBg} border-white/60 shadow-xs truncate`}>
-                            {c.partner || 'CareerCatch'}
-                          </div>
-                          <span className="text-[10px] font-bold text-slate-800 uppercase tracking-wider bg-white/95 backdrop-blur-md px-2 py-0.5 rounded shadow-xs border border-white/60 shrink-0">
-                            {c.certificateType || 'Certificate'}
-                          </span>
-                        </div>
-
-                        {/* Bottom Track Pill on Thumbnail */}
-                        <div className="absolute bottom-2.5 left-3">
-                          <span className="px-2 py-0.5 rounded-full bg-slate-900/80 text-white text-[10px] font-bold backdrop-blur-md">
-                            {c.category}
-                          </span>
-                        </div>
                       </div>
 
                       {/* Card Body */}
                       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
                         <div>
+                          <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold mb-2 inline-block border border-blue-100">
+                            {c.category}
+                          </span>
                           <h3 className="text-sm sm:text-base font-bold font-['Plus_Jakarta_Sans'] text-slate-900 group-hover:text-[#0056D2] transition-colors line-clamp-2 leading-snug">
                             {c.title}
                           </h3>
