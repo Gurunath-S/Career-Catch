@@ -24,6 +24,7 @@ import {
 import Logo from '../common/Logo'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { AuthModal } from '../modals/AuthModal'
+import NotificationBell from '@/components/layout/NotificationBell'
 import { COURSES } from '@/lib/constants'
 
 const EXPLORE_CATEGORIES = [
@@ -506,13 +507,15 @@ export default function Navbar() {
 
             {/* Auth / Student Profile */}
             {user ? (
-              /* User logged in: Profile Dropdown as normal text */
-              <div
-                ref={userMenuRef}
-                className="relative"
-                onMouseEnter={() => setUserDropdownOpen(true)}
-                onMouseLeave={() => setUserDropdownOpen(false)}
-              >
+              <div className="flex items-center gap-2 sm:gap-3">
+                <NotificationBell />
+                {/* User logged in: Profile Dropdown as normal text */}
+                <div
+                  ref={userMenuRef}
+                  className="relative"
+                  onMouseEnter={() => setUserDropdownOpen(true)}
+                  onMouseLeave={() => setUserDropdownOpen(false)}
+                >
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
@@ -610,6 +613,7 @@ export default function Navbar() {
                     </motion.div>
                   )}
                 </AnimatePresence>
+                </div>
               </div>
             ) : (
               /* Not logged in: Log In Button */

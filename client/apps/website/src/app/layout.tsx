@@ -65,6 +65,8 @@ export const metadata: Metadata = {
 
 import Script from 'next/script'
 import { StudentAuthProvider } from '@/context/StudentAuthContext'
+import { NotificationProvider } from '@/context/NotificationContext'
+import AppToaster from '@/components/common/AppToaster'
 
 export default function RootLayout({
   children,
@@ -80,7 +82,12 @@ export default function RootLayout({
         className="min-h-screen bg-white text-[#101B3C] font-inter selection:bg-[#155EEF]/15 selection:text-[#101B3C]"
         suppressHydrationWarning
       >
-        <StudentAuthProvider>{children}</StudentAuthProvider>
+        <StudentAuthProvider>
+          <NotificationProvider>
+            {children}
+            <AppToaster />
+          </NotificationProvider>
+        </StudentAuthProvider>
       </body>
     </html>
   )
