@@ -5,6 +5,9 @@ import Link from 'next/link'
 import Logo from '@/components/common/Logo'
 import { apiService } from '@/services/api'
 import { useStudentAuth } from '@/context/StudentAuthContext'
+import { useNotifications } from '@/context/NotificationContext'
+import { showToast } from '@/lib/toast'
+import NotificationBell from '@/components/layout/NotificationBell'
 import {
   ArrowLeft,
   User as UserIcon,
@@ -94,6 +97,7 @@ const AVATAR_PRESETS = [
 
 export default function StudentProfilePage() {
   const { user, refreshUser } = useStudentAuth()
+  const { addNotification } = useNotifications()
 
   // Basic Account Details
   const [name, setName] = useState('')
@@ -222,14 +226,24 @@ export default function StudentProfilePage() {
         interestedCourse,
         skills: desiredSkills,
         bio,
-      } as any)
+      } as Parameters<typeof apiService.updateStudentProfile>[0])
 
       await refreshUser()
       setSaved(true)
+      showToast.success('Profile changes saved successfully!')
+      addNotification({
+        id: 'notif-profile-updated',
+        title: 'Profile Updated',
+        message: 'Your career settings and learning goals have been saved.',
+        type: 'success',
+        link: '/student/profile',
+        showToastNotification: false,
+      })
       setTimeout(() => setSaved(false), 3000)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save profile'
       setError(msg)
+      showToast.error(msg)
     } finally {
       setSaving(false)
     }
@@ -267,6 +281,7 @@ export default function StudentProfilePage() {
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationBell />
             {saved && (
               <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 animate-fade-in">
                 <Check size={14} weight="bold" />
