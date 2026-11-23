@@ -306,7 +306,7 @@ export default function Navbar() {
                       pathname === '/my-learning' ? 'text-[#0056D2] font-bold' : 'text-slate-700'
                     }`}
                   >
-                    <BookOpen size={16} weight="bold" />
+                    {/* <BookOpen size={16} weight="bold" /> */}
                     <span>My learning</span>
                   </Link>
 
@@ -521,8 +521,16 @@ export default function Navbar() {
                   }`}
                   aria-expanded={userDropdownOpen}
                 >
-                  <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold shrink-0">
-                    {user.name.charAt(0).toUpperCase()}
+                  <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold shrink-0 overflow-hidden shadow-2xs">
+                    {user.avatar ? (
+                      <img
+                        src={user.avatar}
+                        alt={user.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      user.name.charAt(0).toUpperCase()
+                    )}
                   </div>
                   <span className="truncate max-w-[120px]">
                     {user.name.split(' ')[0] || 'Profile'}
@@ -546,10 +554,23 @@ export default function Navbar() {
                       transition={{ duration: 0.15 }}
                       className="absolute left-1/2 -translate-x-[20%] top-[calc(100%+8px)] w-56 bg-white rounded-2xl border border-slate-200 shadow-xl p-2 z-50 text-xs"
                     >
-                      {/* User Info: Name & Email */}
-                      <div className="px-3 py-2 border-b border-slate-100 mb-1">
-                        <p className="font-bold text-slate-900 truncate">{user.name}</p>
-                        <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+                      {/* User Info: Avatar, Name & Email */}
+                      <div className="flex items-center gap-2.5 px-3 py-2.5 border-b border-slate-100 mb-1">
+                        <div className="w-9 h-9 rounded-full bg-[#0056D2] text-white border border-slate-200 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden shadow-xs">
+                          {user.avatar ? (
+                            <img
+                              src={user.avatar}
+                              alt={user.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            user.name.charAt(0).toUpperCase()
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-slate-900 truncate">{user.name}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+                        </div>
                       </div>
 
                       {/* Profile & Learning Links */}
@@ -559,7 +580,7 @@ export default function Navbar() {
                           onClick={() => setUserDropdownOpen(false)}
                           className="flex items-center gap-2 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 font-semibold transition-colors"
                         >
-                          <BookOpen size={16} />
+                          {/* <BookOpen size={16} /> */}
                           <span>My Learning Hub</span>
                         </Link>
                         <Link
@@ -663,7 +684,7 @@ export default function Navbar() {
                     className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition-colors"
                   >
                     <span className="flex items-center gap-2 font-bold text-[#0056D2]">
-                      <BookOpen size={16} weight="bold" />
+                      {/* <BookOpen size={16} weight="bold" /> */}
                       <span>My learning</span>
                     </span>
                     <ArrowRight size={13} className="text-slate-400" />
@@ -797,9 +818,22 @@ export default function Navbar() {
             <div className="pt-3 border-t border-slate-100">
               {user ? (
                 <div className="space-y-2">
-                  <div className="px-2 py-1 text-xs">
-                    <p className="font-bold text-slate-900 truncate">{user.name}</p>
-                    <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+                  <div className="flex items-center gap-2.5 px-2 py-1 text-xs">
+                    <div className="w-9 h-9 rounded-full bg-[#0056D2] text-white border border-slate-200 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden shadow-xs">
+                      {user.avatar ? (
+                        <img
+                          src={user.avatar}
+                          alt={user.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        user.name.charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-slate-900 truncate">{user.name}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+                    </div>
                   </div>
                   <button
                     type="button"
