@@ -57,9 +57,9 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
     activeFilter === 'all'
       ? courses
       : courses.filter((c) =>
-          c.category.toLowerCase().includes(activeFilter.toLowerCase()) ||
-          (activeFilter === 'Cloud' && (c.category.includes('Cloud') || c.category.includes('DevOps')))
-        )
+        c.category.toLowerCase().includes(activeFilter.toLowerCase()) ||
+        (activeFilter === 'Cloud' && (c.category.includes('Cloud') || c.category.includes('DevOps')))
+      )
 
   // Show limited courses on homepage: max 6 for all, max 4 for specific tracks
   const displayLimit = activeFilter === 'all' ? 6 : 4
@@ -134,11 +134,10 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveFilter(tab.key)}
-                className={`grid place-items-center py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer border ${
-                  isActive
-                    ? 'bg-blue-700 text-white border-blue-700 shadow-md shadow-blue-700/20'
-                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
-                }`}
+                className={`grid place-items-center py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer border ${isActive
+                  ? 'bg-blue-700 text-white border-blue-700 shadow-md shadow-blue-700/20'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
+                  }`}
               >
                 <span className="truncate">{tab.label}</span>
               </button>
@@ -161,24 +160,15 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                   loading="lazy"
                 />
-
-                {/* Overlaid Badges */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
-
-                <div className="absolute top-3 left-3 grid grid-flow-col items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-slate-900 text-[11px] font-bold shadow-xs border border-white/60">
-                  <Code size={12} weight="bold" className="text-blue-600" />
-                  <span>{course.category}</span>
-                </div>
-
-                <div className="absolute top-3 right-3 grid grid-flow-col items-center gap-1 px-2.5 py-1 rounded-full bg-[#0056D2]/90 backdrop-blur-md text-white text-[10px] font-bold shadow-xs">
-                  <span>Specialization</span>
-                </div>
               </Link>
 
               {/* Card Content: Pure CSS Grid Rows */}
-              <div className="grid grid-rows-[auto_auto_auto_1fr_auto] p-5 gap-3.5">
-                {/* Title */}
+              <div className="grid grid-rows-[auto_auto_auto_1fr_auto] p-5 gap-3">
+                {/* Category & Title */}
                 <div>
+                  <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider mb-1.5 block">
+                    {course.category}
+                  </span>
                   <Link href={`/courses/${course.slug || course.id}`}>
                     <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-blue-700 transition-colors tracking-tight line-clamp-1">
                       {course.title}
@@ -307,46 +297,46 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
         {/* Section Bottom Feature Pillars: Pure 4-Column CSS Grid (Hidden for student dashboard) */}
         {!hideHeader && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-12 pt-8 border-t border-slate-100">
-          <div className="grid grid-flow-col items-center justify-start gap-3 p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/60">
-            <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 grid place-items-center shrink-0">
-              <Laptop size={18} weight="fill" />
+            <div className="grid grid-flow-col items-center justify-start gap-3 p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/60">
+              <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 grid place-items-center shrink-0">
+                <Laptop size={18} weight="fill" />
+              </div>
+              <div className="grid">
+                <strong className="text-xs font-bold text-slate-900 leading-tight">Practical Learning</strong>
+                <span className="text-[11px] text-slate-500">Hands-on exercises</span>
+              </div>
             </div>
-            <div className="grid">
-              <strong className="text-xs font-bold text-slate-900 leading-tight">Practical Learning</strong>
-              <span className="text-[11px] text-slate-500">Hands-on exercises</span>
-            </div>
-          </div>
 
-          <div className="grid grid-flow-col items-center justify-start gap-3 p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/60">
-            <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 grid place-items-center shrink-0">
-              <Code size={18} weight="fill" />
+            <div className="grid grid-flow-col items-center justify-start gap-3 p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/60">
+              <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 grid place-items-center shrink-0">
+                <Code size={18} weight="fill" />
+              </div>
+              <div className="grid">
+                <strong className="text-xs font-bold text-slate-900 leading-tight">Real Capstones</strong>
+                <span className="text-[11px] text-slate-500">Production codebases</span>
+              </div>
             </div>
-            <div className="grid">
-              <strong className="text-xs font-bold text-slate-900 leading-tight">Real Capstones</strong>
-              <span className="text-[11px] text-slate-500">Production codebases</span>
-            </div>
-          </div>
 
-          <div className="grid grid-flow-col items-center justify-start gap-3 p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/60">
-            <div className="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 grid place-items-center shrink-0">
-              <Sparkle size={18} weight="fill" />
+            <div className="grid grid-flow-col items-center justify-start gap-3 p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/60">
+              <div className="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 grid place-items-center shrink-0">
+                <Sparkle size={18} weight="fill" />
+              </div>
+              <div className="grid">
+                <strong className="text-xs font-bold text-slate-900 leading-tight">Senior Mentorship</strong>
+                <span className="text-[11px] text-slate-500">Direct mentor feedback</span>
+              </div>
             </div>
-            <div className="grid">
-              <strong className="text-xs font-bold text-slate-900 leading-tight">Senior Mentorship</strong>
-              <span className="text-[11px] text-slate-500">Direct mentor feedback</span>
-            </div>
-          </div>
 
-          <div className="grid grid-flow-col items-center justify-start gap-3 p-3.5 rounded-xl bg-amber-100/60 text-amber-800 border border-amber-200/60">
-            <div className="w-9 h-9 rounded-lg bg-amber-200/70 text-amber-800 grid place-items-center shrink-0">
-              <GraduationCap size={18} weight="fill" />
-            </div>
-            <div className="grid">
-              <strong className="text-xs font-bold text-slate-900 leading-tight">Placement Support</strong>
-              <span className="text-[11px] text-slate-600">200+ Hiring partners</span>
+            <div className="grid grid-flow-col items-center justify-start gap-3 p-3.5 rounded-xl bg-amber-100/60 text-amber-800 border border-amber-200/60">
+              <div className="w-9 h-9 rounded-lg bg-amber-200/70 text-amber-800 grid place-items-center shrink-0">
+                <GraduationCap size={18} weight="fill" />
+              </div>
+              <div className="grid">
+                <strong className="text-xs font-bold text-slate-900 leading-tight">Placement Support</strong>
+                <span className="text-[11px] text-slate-600">200+ Hiring partners</span>
+              </div>
             </div>
           </div>
-        </div>
         )}
       </div>
 
