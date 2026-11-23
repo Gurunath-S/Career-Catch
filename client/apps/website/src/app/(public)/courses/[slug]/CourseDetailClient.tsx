@@ -11,6 +11,8 @@ import { COURSES } from '@/lib/constants'
 import { DemoBookingModal } from '@/components/modals/DemoBookingModal'
 import { AuthModal } from '@/components/modals/AuthModal'
 import { useStudentAuth } from '@/context/StudentAuthContext'
+import { useNotifications } from '@/context/NotificationContext'
+import { showToast } from '@/lib/toast'
 import {
   Star,
   Clock,
@@ -375,6 +377,7 @@ export default function CourseDetailClient({
 }) {
   const router = useRouter()
   const { user } = useStudentAuth()
+  const { addNotification } = useNotifications()
 
   const [course, setCourse] = useState<Course | null>(initialCourse)
   const [loading, setLoading] = useState(!initialCourse)
@@ -401,7 +404,6 @@ export default function CourseDetailClient({
   const [previewModalOpen, setPreviewModalOpen] = useState(false)
   const [previewLectureTitle, setPreviewLectureTitle] = useState('')
   const [enrolling, setEnrolling] = useState(false)
-  const [toastMsg, setToastMsg] = useState('')
   const [wishlist, setWishlist] = useState<Record<number, boolean>>({})
 
   // Coupon state
@@ -468,7 +470,14 @@ export default function CourseDetailClient({
     setEnrolling(true)
     try {
       await apiService.enrollInCourse(course.id)
-      setToastMsg('Enrolled successfully! Redirecting to your Student Hub...')
+      showToast.success('Enrolled successfully! Redirecting to your Student Hub...')
+      addNotification({
+        title: `Enrolled in ${course.title}`,
+        message: 'Your curriculum and mentor access are now active in My Learning.',
+        type: 'course',
+        link: '/my-learning',
+        showToastNotification: false,
+      })
       setTimeout(() => {
         router.push(`/student/dashboard?enrolled=${course.id}`)
       }, 900)
@@ -535,8 +544,7 @@ export default function CourseDetailClient({
   const handleShare = () => {
     if (typeof window !== 'undefined') {
       navigator.clipboard.writeText(window.location.href)
-      setToastMsg('Course link copied to clipboard!')
-      setTimeout(() => setToastMsg(''), 3000)
+      showToast.success('Course link copied to clipboard!')
     }
   }
 
@@ -548,36 +556,48 @@ export default function CourseDetailClient({
     e.preventDefault()
     if (!couponCode.trim()) return
     setCouponApplied(true)
-    setToastMsg(`Coupon "${couponCode.toUpperCase()}" applied!`)
-    setTimeout(() => setToastMsg(''), 3000)
+    showToast.success(`Coupon "${couponCode.toUpperCase()}" applied!`)
   }
 
   // Normalized syllabus with fallback
   const syllabus: SyllabusSection[] = useMemo(() => {
     if (course?.syllabus && Array.isArray(course.syllabus) && course.syllabus.length > 0) {
-      return course.syllabus.map((item: any, i: number) => ({
+      return (course.syllabus as unknown as Array<{
+        module?: string
+        weeks?: string
+        duration?: string
+        exercise?: string
+        lectures?: Array<{
+          id?: string
+          title?: string
+          duration?: string
+          preview?: boolean
+          description?: string
+        }>
+        topics?: string[]
+      }>).map((item, i: number) => ({
         module: item.module || `Section ${i + 1}: Core Fundamentals`,
         weeks: item.weeks || `Module ${i + 1}`,
         duration: item.duration || '3h 30m',
         lecturesCount: item.lectures?.length || item.topics?.length || 5,
         exercise: item.exercise,
         lectures: item.lectures
-          ? item.lectures.map((l: any, lidx: number) => ({
-              id: l.id || `s${i + 1}-l${lidx + 1}`,
-              title: l.title || `${lidx + 1}. Lecture Overview`,
-              duration: l.duration || '12:00',
-              preview: l.preview ?? (lidx === 0 || lidx === 1),
-              description:
-                l.description ||
-                'Examine core architectural patterns, design principles, modular abstractions, and hands-on implementations for this module deliverable.',
-            }))
+          ? item.lectures.map((l, lidx: number) => ({
+            id: l.id || `s${i + 1}-l${lidx + 1}`,
+            title: l.title || `${lidx + 1}. Lecture Overview`,
+            duration: l.duration || '12:00',
+            preview: l.preview ?? (lidx === 0 || lidx === 1),
+            description:
+              l.description ||
+              'Examine core architectural patterns, design principles, modular abstractions, and hands-on implementations for this module deliverable.',
+          }))
           : (item.topics || []).map((t: string, tidx: number) => ({
-              id: `s${i + 1}-l${tidx + 1}`,
-              title: `${tidx + 1}. ${t}`,
-              duration: `${10 + tidx * 3}:00`,
-              preview: tidx === 0 || tidx === 1,
-              description: `Deep dive into ${t}. Learn practical techniques, modular patterns, and industry-standard best practices.`,
-            })),
+            id: `s${i + 1}-l${tidx + 1}`,
+            title: `${tidx + 1}. ${t}`,
+            duration: `${10 + tidx * 3}:00`,
+            preview: tidx === 0 || tidx === 1,
+            description: `Deep dive into ${t}. Learn practical techniques, modular patterns, and industry-standard best practices.`,
+          })),
       }))
     }
     return DEFAULT_SYLLABUS
@@ -680,11 +700,10 @@ export default function CourseDetailClient({
                     key={tab.id}
                     type="button"
                     onClick={() => scrollToTab(tab.id)}
-                    className={`px-2.5 py-1 font-semibold whitespace-nowrap transition-colors cursor-pointer border-b-2 ${
-                      isActive
-                        ? 'border-[#0056D2] text-[#0056D2] font-bold'
-                        : 'border-transparent text-slate-500 hover:text-slate-900'
-                    }`}
+                    className={`px-2.5 py-1 font-semibold whitespace-nowrap transition-colors cursor-pointer border-b-2 ${isActive
+                      ? 'border-[#0056D2] text-[#0056D2] font-bold'
+                      : 'border-transparent text-slate-500 hover:text-slate-900'
+                      }`}
                   >
                     {tab.label}
                   </button>
@@ -692,14 +711,6 @@ export default function CourseDetailClient({
               })}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Toast Notification */}
-      {toastMsg && (
-        <div className="fixed top-24 right-6 z-50 p-4 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-xl flex items-center gap-2 animate-bounce">
-          <CheckCircle size={20} weight="fill" />
-          <span>{toastMsg}</span>
         </div>
       )}
 
@@ -744,10 +755,10 @@ export default function CourseDetailClient({
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              
+
               {/* Left Column (Hero Information, ~68% width on desktop) */}
               <div className="lg:col-span-8 space-y-4">
-                
+
                 {/* Partner / Organization Logo Badge */}
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200/90 shadow-2xs">
@@ -898,7 +909,7 @@ export default function CourseDetailClient({
            ════════════════════════════════════════════════════════════════ */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start relative">
-            
+
             {/* ─── LEFT COLUMN: COURSE CONTENT FIRST (~68% width) ─── */}
             <div className="lg:col-span-8 space-y-10">
 
@@ -1231,9 +1242,8 @@ export default function CourseDetailClient({
                 </h2>
 
                 <div
-                  className={`text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3 ${
-                    !descriptionExpanded ? 'line-clamp-6' : ''
-                  }`}
+                  className={`text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3 ${!descriptionExpanded ? 'line-clamp-6' : ''
+                    }`}
                 >
                   <p>
                     Welcome to <strong>{course.title}</strong>, an intensive career-launchpad program built specifically for aspiring engineers, computer science students, and career switchers wanting to build production software.
@@ -1320,11 +1330,10 @@ export default function CourseDetailClient({
                           <button
                             type="button"
                             onClick={() => toggleWishlist(rel.id)}
-                            className={`p-2 rounded-full border transition-colors cursor-pointer ${
-                              isWishlisted
-                                ? 'border-rose-300 bg-rose-50 text-rose-600'
-                                : 'border-slate-300 text-slate-400 hover:text-slate-700 hover:border-slate-400'
-                            }`}
+                            className={`p-2 rounded-full border transition-colors cursor-pointer ${isWishlisted
+                              ? 'border-rose-300 bg-rose-50 text-rose-600'
+                              : 'border-slate-300 text-slate-400 hover:text-slate-700 hover:border-slate-400'
+                              }`}
                             title={isWishlisted ? 'Saved to Wishlist' : 'Add to Wishlist'}
                           >
                             <Heart size={16} weight={isWishlisted ? 'fill' : 'regular'} />
@@ -1568,7 +1577,7 @@ export default function CourseDetailClient({
             <div className="hidden lg:block lg:col-span-4 relative">
               <div className="sticky top-24 -mt-52 lg:-mt-64 z-30">
                 <div className="bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-                  
+
                   {/* Video Preview Box with Play Overlay */}
                   <div
                     onClick={() => handleOpenPreview()}
@@ -1591,7 +1600,7 @@ export default function CourseDetailClient({
 
                   {/* Card Content & Action Area */}
                   <div className="p-6 space-y-4">
-                    
+
                     {/* Price Row */}
                     <div>
                       <div className="flex items-baseline gap-3">
@@ -1738,7 +1747,7 @@ export default function CourseDetailClient({
       {previewModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
           <div className="bg-[#1C1D1F] text-white w-full max-w-3xl rounded-2xl overflow-hidden shadow-2xl border border-white/10 flex flex-col max-h-[90vh]">
-            
+
             {/* Modal Header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
               <div className="min-w-0 pr-4">
