@@ -221,11 +221,10 @@ function HorizontalCoursesRow({
               type="button"
               onClick={() => handleScroll('left')}
               disabled={!canScrollLeft}
-              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${
-                canScrollLeft
-                  ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
-                  : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
-              }`}
+              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${canScrollLeft
+                ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
+                : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
+                }`}
               title="Scroll left"
               aria-label="Scroll left"
             >
@@ -235,11 +234,10 @@ function HorizontalCoursesRow({
               type="button"
               onClick={() => handleScroll('right')}
               disabled={!canScrollRight}
-              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${
-                canScrollRight
-                  ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
-                  : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
-              }`}
+              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${canScrollRight
+                ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
+                : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
+                }`}
               title="Scroll right"
               aria-label="Scroll right"
             >
@@ -272,22 +270,13 @@ function HorizontalCoursesRow({
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                   loading="lazy"
                 />
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-
-                {/* Top Tags */}
-                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/95 backdrop-blur-md text-slate-900 text-[10px] font-bold shadow-xs border border-white/60">
-                  <GraduationCap size={12} weight="bold" className="text-blue-600" />
-                  <span>{course.category}</span>
-                </div>
-
-                <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0056D2]/90 backdrop-blur-md text-white text-[10px] font-bold shadow-xs">
-                  <span>Specialization</span>
-                </div>
               </Link>
 
               {/* Card Body */}
-              <div className="p-4 space-y-2.5">
+              <div className="p-4 space-y-2">
+                <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block">
+                  {course.category}
+                </span>
                 <Link href={`/courses/${course.slug || course.id}`} className="block">
                   <h4 className="font-['Plus_Jakarta_Sans'] font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-[#0056D2] transition-colors leading-snug line-clamp-2 min-h-[2.5rem]">
                     {course.title}
