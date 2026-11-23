@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'motion/react'
@@ -19,8 +19,14 @@ import {
   VideoCamera,
   PlayCircle,
   MagnifyingGlass,
+  Funnel,
+  ArrowsDownUp,
+  CaretDown,
+  GraduationCap,
 } from '@phosphor-icons/react'
 import { useStudentAuth } from '@/context/StudentAuthContext'
+import { useNotifications } from '@/context/NotificationContext'
+import { showToast } from '@/lib/toast'
 import { apiService } from '@/services/api'
 
 interface CourseEnrollment {
@@ -75,9 +81,10 @@ export function StudentDashboardView() {
   const searchParams = useSearchParams()
   const enrolledParam = searchParams.get('enrolled')
   const { user } = useStudentAuth()
+  const { addNotification } = useNotifications()
 
   // State
-  const [activeTab, setActiveTab] = useState<'ongoing' | 'completed' | 'certificates' | 'demos'>('ongoing')
+  const [activeTab, setActiveTab] = useState<'all' | 'ongoing' | 'completed' | 'certificates' | 'demos'>('all')
   const [coursesData, setCoursesData] = useState<{
     all: CourseEnrollment[]
     ongoing: CourseEnrollment[]
@@ -94,8 +101,16 @@ export function StudentDashboardView() {
   const [loadingData, setLoadingData] = useState(true)
   const [actionMsg, setActionMsg] = useState('')
   const [selectedCertificate, setSelectedCertificate] = useState<StudentCertificate | null>(null)
-
   const [profileAvatar, setProfileAvatar] = useState<string | null>(null)
+
+  // Filter & Search states
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('All')
+  const [selectedStatus, setSelectedStatus] = useState<'All' | 'ongoing' | 'completed'>('All')
+  const [selectedLevel, setSelectedLevel] = useState('All')
+  const [sortBy, setSortBy] = useState<
+    'newest' | 'oldest' | 'title-asc' | 'title-desc' | 'progress-high' | 'progress-low'
+  >('newest')
 
   // Load student dashboard data
   useEffect(() => {
@@ -135,7 +150,7 @@ export function StudentDashboardView() {
 
   useEffect(() => {
     const tabParam = searchParams.get('tab')
-    if (tabParam && ['ongoing', 'completed', 'certificates', 'demos'].includes(tabParam)) {
+    if (tabParam && ['all', 'ongoing', 'completed', 'certificates', 'demos'].includes(tabParam)) {
       setActiveTab(tabParam as typeof activeTab)
     }
   }, [searchParams])
@@ -144,13 +159,158 @@ export function StudentDashboardView() {
   const handleCompleteCourse = async (enrollmentId: number) => {
     try {
       await apiService.completeCourse(enrollmentId)
-      setActionMsg('🎉 Course completed! Your verified certificate has been issued under Certificates.')
+      const msg = '🎉 Course completed! Your verified certificate has been issued under Certificates.'
+      setActionMsg(msg)
+      showToast.success('Course completed! Verified certificate issued.')
+      addNotification({
+        title: 'Certificate Issued!',
+        message: 'You completed a course and earned a verified certificate.',
+        type: 'certificate',
+        link: '/student/dashboard?tab=certificates',
+        showToastNotification: false,
+      })
       const refreshed = await apiService.getStudentCourses()
       setCoursesData(refreshed as unknown as typeof coursesData)
       setActiveTab('certificates')
     } catch {
       setActionMsg('Failed to update course completion.')
+      showToast.error('Failed to update course completion.')
     }
+  }
+
+  // Dynamic available categories
+  const availableCategories = useMemo(() => {
+    const cats = new Set<string>()
+    coursesData.all.forEach((enrollment) => {
+      if (enrollment.course?.category) {
+        cats.add(enrollment.course.category)
+      }
+    })
+    const standardCategories = ['Full Stack', 'Data Science', 'Cloud Computing', 'UI/UX Design', 'DevOps']
+    standardCategories.forEach((cat) => cats.add(cat))
+    return Array.from(cats).sort()
+  }, [coursesData.all])
+
+  // Determine active base course collection based on tab
+  const baseCourses = useMemo(() => {
+    if (activeTab === 'ongoing') return coursesData.ongoing
+    if (activeTab === 'completed') return coursesData.completed
+    if (activeTab === 'all') return coursesData.all
+    return []
+  }, [activeTab, coursesData])
+
+  // Filter and sort courses
+  const filteredCourses = useMemo(() => {
+    if (activeTab === 'certificates' || activeTab === 'demos') return []
+
+    return baseCourses
+      .filter((enrollment) => {
+        const course = enrollment.course
+        if (!course) return false
+
+        // Status filter (active on 'all' tab)
+        if (activeTab === 'all' && selectedStatus !== 'All') {
+          const isCompleted = enrollment.status === 'COMPLETED'
+          if (selectedStatus === 'completed' && !isCompleted) return false
+          if (selectedStatus === 'ongoing' && isCompleted) return false
+        }
+
+        // Category filter
+        if (selectedCategory !== 'All') {
+          const catLower = selectedCategory.toLowerCase()
+          const courseCatLower = (course.category || '').toLowerCase()
+          if (!courseCatLower.includes(catLower) && !catLower.includes(courseCatLower)) {
+            return false
+          }
+        }
+
+        // Level filter
+        if (selectedLevel !== 'All') {
+          if ((course.level || '').toLowerCase() !== selectedLevel.toLowerCase()) {
+            return false
+          }
+        }
+
+        // Search query filter
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase().trim()
+          const titleMatch = (course.title || '').toLowerCase().includes(q)
+          const catMatch = (course.category || '').toLowerCase().includes(q)
+          const instructorMatch = (course.instructor || '').toLowerCase().includes(q)
+          if (!titleMatch && !catMatch && !instructorMatch) return false
+        }
+
+        return true
+      })
+      .sort((a, b) => {
+        if (sortBy === 'title-asc') {
+          return (a.course.title || '').localeCompare(b.course.title || '')
+        }
+        if (sortBy === 'title-desc') {
+          return (b.course.title || '').localeCompare(a.course.title || '')
+        }
+        if (sortBy === 'oldest') {
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        }
+        if (sortBy === 'progress-high') {
+          const aProg = a.status === 'COMPLETED' ? 100 : 65
+          const bProg = b.status === 'COMPLETED' ? 100 : 65
+          return bProg - aProg
+        }
+        if (sortBy === 'progress-low') {
+          const aProg = a.status === 'COMPLETED' ? 100 : 65
+          const bProg = b.status === 'COMPLETED' ? 100 : 65
+          return aProg - bProg
+        }
+        // Default: newest
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      })
+  }, [baseCourses, activeTab, selectedStatus, selectedCategory, selectedLevel, searchQuery, sortBy])
+
+  // Filter and sort certificates
+  const filteredCertificates = useMemo(() => {
+    if (activeTab !== 'certificates') return []
+
+    return coursesData.certificates
+      .filter((cert) => {
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase().trim()
+          const titleMatch = (cert.courseTitle || '').toLowerCase().includes(q)
+          const idMatch = (cert.id || '').toLowerCase().includes(q)
+          const skillsMatch = (cert.skills || []).some((s) => s.toLowerCase().includes(q))
+          if (!titleMatch && !idMatch && !skillsMatch) return false
+        }
+        return true
+      })
+      .sort((a, b) => {
+        if (sortBy === 'title-asc') {
+          return (a.courseTitle || '').localeCompare(b.courseTitle || '')
+        }
+        if (sortBy === 'title-desc') {
+          return (b.courseTitle || '').localeCompare(a.courseTitle || '')
+        }
+        if (sortBy === 'oldest') {
+          return new Date(a.completedDate).getTime() - new Date(b.completedDate).getTime()
+        }
+        return new Date(b.completedDate).getTime() - new Date(a.completedDate).getTime()
+      })
+  }, [coursesData.certificates, activeTab, searchQuery, sortBy])
+
+  // Has any active filter
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+    (selectedCategory !== 'All' && activeTab !== 'certificates' && activeTab !== 'demos') ||
+    (selectedStatus !== 'All' && activeTab === 'all') ||
+    (selectedLevel !== 'All' && activeTab !== 'certificates' && activeTab !== 'demos') ||
+    sortBy !== 'newest'
+  )
+
+  const clearAllFilters = () => {
+    setSearchQuery('')
+    setSelectedCategory('All')
+    setSelectedStatus('All')
+    setSelectedLevel('All')
+    setSortBy('newest')
   }
 
   return (
@@ -185,7 +345,10 @@ export function StudentDashboardView() {
             {actionMsg && (
               <div className="mb-6 p-4 rounded-2xl bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs sm:text-sm font-semibold flex items-center justify-between">
                 <span>{actionMsg}</span>
-                <button onClick={() => setActionMsg('')} className="text-blue-300 hover:text-white hover:underline text-xs cursor-pointer">
+                <button
+                  onClick={() => setActionMsg('')}
+                  className="text-blue-300 hover:text-white hover:underline text-xs cursor-pointer"
+                >
                   Dismiss
                 </button>
               </div>
@@ -221,31 +384,81 @@ export function StudentDashboardView() {
                       👋
                     </motion.span>
                   </h2>
+                  <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+                    Track your course progress, resume interactive labs, and claim verified credentials.
+                  </p>
                 </div>
               </div>
 
-              {/* Quick Metrics Counter Grid */}
+              {/* Quick Metrics Counter Grid (Interactive Tabs Shortcut) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
-                <div className="px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-center">
-                  <span className="text-[11px] text-slate-400 block">Enrolled</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('all')
+                    clearAllFilters()
+                  }}
+                  className={`px-3.5 py-2.5 rounded-xl border text-center transition-all cursor-pointer ${activeTab === 'all'
+                    ? 'bg-white/15 border-white/40 ring-1 ring-white/30'
+                    : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                  title="View all enrolled programs"
+                >
+                  <span className="text-[11px] text-slate-300 block">All Enrolled</span>
                   <span className="text-base sm:text-lg font-bold text-white">{coursesData.all.length}</span>
-                </div>
-                <div className="px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-center">
-                  <span className="text-[11px] text-slate-400 block">Ongoing</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('ongoing')
+                    clearAllFilters()
+                  }}
+                  className={`px-3.5 py-2.5 rounded-xl border text-center transition-all cursor-pointer ${activeTab === 'ongoing'
+                    ? 'bg-amber-500/20 border-amber-400/40 ring-1 ring-amber-400/30'
+                    : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                  title="View ongoing in-progress courses"
+                >
+                  <span className="text-[11px] text-amber-200 block">In Progress</span>
                   <span className="text-base sm:text-lg font-bold text-amber-400">{coursesData.ongoing.length}</span>
-                </div>
-                <div className="px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-center">
-                  <span className="text-[11px] text-slate-400 block">Completed</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('completed')
+                    clearAllFilters()
+                  }}
+                  className={`px-3.5 py-2.5 rounded-xl border text-center transition-all cursor-pointer ${activeTab === 'completed'
+                    ? 'bg-emerald-500/20 border-emerald-400/40 ring-1 ring-emerald-400/30'
+                    : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                  title="View completed courses"
+                >
+                  <span className="text-[11px] text-emerald-200 block">Completed</span>
                   <span className="text-base sm:text-lg font-bold text-emerald-400">{coursesData.completed.length}</span>
-                </div>
-                <div className="px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-center">
-                  <span className="text-[11px] text-slate-400 block">Certificates</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('certificates')
+                    clearAllFilters()
+                  }}
+                  className={`px-3.5 py-2.5 rounded-xl border text-center transition-all cursor-pointer ${activeTab === 'certificates'
+                    ? 'bg-purple-500/20 border-purple-400/40 ring-1 ring-purple-400/30'
+                    : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                  title="View issued certificates"
+                >
+                  <span className="text-[11px] text-purple-200 block">Certificates</span>
                   <span className="text-base sm:text-lg font-bold text-purple-400">{coursesData.certificates.length}</span>
-                </div>
+                </button>
               </div>
             </div>
 
-            {/* Bottom Row: Large "My learning" Title + Pure Text Tabs (Attached directly to bottom) */}
+            {/* Bottom Row: Large "My learning" Title + Pure Text Tabs */}
             <div className="pt-6">
               <h1 className="text-3xl sm:text-4xl font-extrabold text-white font-['Plus_Jakarta_Sans'] tracking-tight mb-5">
                 My learning
@@ -254,9 +467,10 @@ export function StudentDashboardView() {
               {/* Navigation Tabs directly touching bottom of the black header */}
               <div className="flex border-b border-white/20 gap-6 sm:gap-8 overflow-x-auto scrollbar-none">
                 {[
-                  { key: 'ongoing', label: 'All courses' },
-                  { key: 'completed', label: 'Completed courses' },
-                  { key: 'certificates', label: 'Certifications' },
+                  { key: 'all', label: 'All courses', count: coursesData.all.length },
+                  { key: 'ongoing', label: 'In progress', count: coursesData.ongoing.length },
+                  { key: 'completed', label: 'Completed courses', count: coursesData.completed.length },
+                  { key: 'certificates', label: 'Certifications', count: coursesData.certificates.length },
                 ].map((tab) => {
                   const isActive = activeTab === tab.key
                   return (
@@ -264,13 +478,18 @@ export function StudentDashboardView() {
                       key={tab.key}
                       type="button"
                       onClick={() => setActiveTab(tab.key as typeof activeTab)}
-                      className={`pb-3 text-sm font-semibold transition-all cursor-pointer shrink-0 border-b-2 ${
-                        isActive
-                          ? 'text-white border-white font-bold'
-                          : 'text-slate-400 hover:text-white border-transparent font-medium'
-                      }`}
+                      className={`pb-3 text-sm font-semibold transition-all cursor-pointer shrink-0 border-b-2 flex items-center gap-2 ${isActive
+                        ? 'text-white border-white font-bold'
+                        : 'text-slate-400 hover:text-white border-transparent font-medium'
+                        }`}
                     >
                       <span>{tab.label}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs ${isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-slate-400'
+                          }`}
+                      >
+                        {tab.count}
+                      </span>
                     </button>
                   )
                 })}
@@ -279,289 +498,591 @@ export function StudentDashboardView() {
           </div>
         </div>
 
-        {/* ─── Student Courses & Content Section (Clean White Background, expands to fill remaining viewport) ─── */}
-        <div className="w-full flex-1 bg-white flex flex-col justify-center">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full flex-1 flex flex-col justify-center space-y-6">
-
-          {/* ─── TAB 1: ONGOING COURSES ──────────────────────────────────────── */}
-          {activeTab === 'ongoing' && (
-            <div className="w-full flex-1 flex flex-col justify-center my-auto">
-              {loadingData ? (
-                <div className="py-12 text-center text-xs text-slate-500">Loading enrolled courses...</div>
-              ) : coursesData.ongoing.length === 0 ? (
-                <div className="p-8 sm:p-14 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-4 my-auto max-w-2xl mx-auto w-full">
-                  <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
-                    <BookOpen size={28} />
-                  </div>
-                <div className="space-y-1">
-                  <h3 className="text-base font-bold text-slate-900">No active ongoing courses</h3>
-                  <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                    You have not enrolled in any ongoing courses yet. Explore our career programs and start learning today.
-                  </p>
+        {/* ─── Student Courses & Content Section ─── */}
+        <div className="w-full flex-1 bg-white flex flex-col justify-start">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full flex-1 flex flex-col space-y-6">
+            {/* ─── FILTER & SEARCH TOOLBAR AREA (Coursera / Udemy Enterprise Style) ─── */}
+            <div className="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-2xs">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                {/* Left: Search Input */}
+                <div className="relative flex-1 max-w-lg">
+                  <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={
+                      activeTab === 'certificates'
+                        ? 'Search certificates by course title, credential ID, or skill...'
+                        : 'Search my courses by title, mentor, or category...'
+                    }
+                    className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0056D2] focus:ring-1 focus:ring-[#0056D2] shadow-2xs"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      aria-label="Clear search"
+                    >
+                      <X size={14} weight="bold" />
+                    </button>
+                  )}
                 </div>
-                <Link
-                  href="/courses"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition-all shadow-sm"
-                >
-                  <span>Explore Programs</span>
-                  <ArrowRight size={16} weight="bold" />
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {coursesData.ongoing.map((enrollment) => (
-                  <div
-                    key={enrollment.id}
-                    className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-5"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          Ongoing • In Progress
-                        </span>
-                        <span className="text-xs text-slate-500 font-medium">
-                          {enrollment.course.duration || '48 Hours'}
-                        </span>
-                      </div>
 
-                      <h3 className="text-base sm:text-lg font-bold font-['Plus_Jakarta_Sans'] text-slate-900 leading-snug">
-                        {enrollment.course.title}
-                      </h3>
-
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
-                          {enrollment.course.category}
-                        </span>
-                        <span>•</span>
-                        <span>Mentor: {enrollment.course.instructor || 'Senior Architect'}</span>
-                      </div>
-
-                      {/* Course Curriculum Preview */}
-                      <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                        <div className="flex items-center justify-between text-xs text-slate-600 font-medium">
-                          <span>Progress</span>
-                          <span className="font-bold text-blue-600">65% Completed</span>
-                        </div>
-                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                          <div className="bg-[#155EEF] h-full rounded-full" style={{ width: '65%' }} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                      <Link
-                        href={`/courses/${enrollment.course.slug}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800"
+                {/* Right: Filters & Sort Dropdowns */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {/* Category Dropdown (Courses only) */}
+                  {activeTab !== 'certificates' && activeTab !== 'demos' && (
+                    <div className="relative">
+                      <select
+                        value={selectedCategory}
+                        onChange={(e) => setSelectedCategory(e.target.value)}
+                        className="appearance-none pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:border-slate-400 focus:outline-none focus:border-[#0056D2] cursor-pointer shadow-2xs"
                       >
-                        <PlayCircle size={16} weight="bold" />
-                        <span>Resume Learning</span>
-                      </Link>
-
-                      <button
-                        type="button"
-                        onClick={() => handleCompleteCourse(enrollment.id)}
-                        className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"
-                        title="Simulate course completion to generate certificate"
-                      >
-                        Mark Completed
-                      </button>
+                        <option value="All">All Categories</option>
+                        {availableCategories.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                      <Funnel
+                        size={14}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                      />
+                      <CaretDown
+                        size={12}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                      />
                     </div>
+                  )}
+
+                  {/* Status Dropdown (Active when on 'All courses' tab) */}
+                  {activeTab === 'all' && (
+                    <div className="relative">
+                      <select
+                        value={selectedStatus}
+                        onChange={(e) => setSelectedStatus(e.target.value as typeof selectedStatus)}
+                        className="appearance-none pl-3 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:border-slate-400 focus:outline-none focus:border-[#0056D2] cursor-pointer shadow-2xs"
+                      >
+                        <option value="All">All Statuses</option>
+                        <option value="ongoing">In Progress</option>
+                        <option value="completed">Completed</option>
+                      </select>
+                      <CaretDown
+                        size={12}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                      />
+                    </div>
+                  )}
+
+                  {/* Skill Level Dropdown (Courses only) */}
+                  {activeTab !== 'certificates' && activeTab !== 'demos' && (
+                    <div className="relative">
+                      <select
+                        value={selectedLevel}
+                        onChange={(e) => setSelectedLevel(e.target.value)}
+                        className="appearance-none pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:border-slate-400 focus:outline-none focus:border-[#0056D2] cursor-pointer shadow-2xs"
+                      >
+                        <option value="All">All Levels</option>
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                      </select>
+                      <GraduationCap
+                        size={14}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                      />
+                      <CaretDown
+                        size={12}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                      />
+                    </div>
+                  )}
+
+                  {/* Sort By Dropdown */}
+                  <div className="relative">
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                      className="appearance-none pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:border-slate-400 focus:outline-none focus:border-[#0056D2] cursor-pointer shadow-2xs"
+                    >
+                      <option value="newest">Recently Enrolled</option>
+                      <option value="oldest">Oldest Enrolled</option>
+                      <option value="title-asc">Title: A to Z</option>
+                      <option value="title-desc">Title: Z to A</option>
+                      {activeTab !== 'certificates' && activeTab !== 'demos' && (
+                        <>
+                          <option value="progress-high">Progress: High to Low</option>
+                          <option value="progress-low">Progress: Low to High</option>
+                        </>
+                      )}
+                    </select>
+                    <ArrowsDownUp
+                      size={14}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                    />
+                    <CaretDown
+                      size={12}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                    />
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
-        {/* ─── TAB 2: COMPLETED COURSES ────────────────────────────────────── */}
-        {activeTab === 'completed' && (
-          <div className="w-full flex-1 flex flex-col justify-center my-auto">
-            {coursesData.completed.length === 0 ? (
-              <div className="p-8 sm:p-14 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-3 my-auto max-w-2xl mx-auto w-full">
-                <CheckCircle size={32} className="text-slate-300 mx-auto" />
-                <h3 className="text-base font-bold text-slate-900">No completed programs yet</h3>
-                <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                  When you complete your courses and deliverables, your achievements and completion records will appear here.
-                </p>
+                  {/* Reset Filters CTA */}
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={clearAllFilters}
+                      className="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      <X size={13} weight="bold" />
+                      <span>Reset</span>
+                    </button>
+                  )}
+                </div>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
-                {coursesData.completed.map((enrollment) => (
-                  <div
-                    key={enrollment.id}
-                    className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4"
+
+              {/* Quick Category Pills (Courses only) */}
+              {activeTab !== 'certificates' && activeTab !== 'demos' && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none pt-1">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+                    Quick Filters:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory('All')}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${selectedCategory === 'All'
+                      ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-2xs'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
+                      }`}
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                          <CheckCircle size={13} weight="fill" />
-                          <span>Course Completed</span>
-                        </span>
-                        <span className="text-xs text-slate-400">
-                          {new Date(enrollment.updatedAt).toLocaleDateString()}
-                        </span>
-                      </div>
+                    All Categories
+                  </button>
+                  {availableCategories.map((cat) => {
+                    const isSelected = selectedCategory === cat
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setSelectedCategory(isSelected ? 'All' : cat)}
+                        className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${isSelected
+                          ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-2xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
+                          }`}
+                      >
+                        {cat}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+
+              {/* Active Filters Summary Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-200/70 text-xs text-slate-500">
+                <div>
+                  Showing{' '}
+                  <span className="font-bold text-slate-900">
+                    {activeTab === 'certificates' ? filteredCertificates.length : filteredCourses.length}
+                  </span>{' '}
+                  of{' '}
+                  <span className="font-bold text-slate-900">
+                    {activeTab === 'certificates' ? coursesData.certificates.length : baseCourses.length}
+                  </span>{' '}
+                  {activeTab === 'certificates' ? 'certifications' : 'programs'}
+                </div>
+
+                {hasActiveFilters && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {searchQuery && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[11px] border border-blue-200">
+                        Search: &quot;{searchQuery}&quot;
+                        <button onClick={() => setSearchQuery('')} className="hover:text-blue-900 cursor-pointer">
+                          <X size={11} weight="bold" />
+                        </button>
+                      </span>
+                    )}
+                    {selectedCategory !== 'All' && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[11px] border border-blue-200">
+                        Category: {selectedCategory}
+                        <button onClick={() => setSelectedCategory('All')} className="hover:text-blue-900 cursor-pointer">
+                          <X size={11} weight="bold" />
+                        </button>
+                      </span>
+                    )}
+                    {selectedStatus !== 'All' && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px] border border-slate-200">
+                        Status: {selectedStatus === 'ongoing' ? 'In Progress' : 'Completed'}
+                        <button onClick={() => setSelectedStatus('All')} className="hover:text-slate-900 cursor-pointer">
+                          <X size={11} weight="bold" />
+                        </button>
+                      </span>
+                    )}
+                    {selectedLevel !== 'All' && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px] border border-slate-200">
+                        Level: {selectedLevel}
+                        <button onClick={() => setSelectedLevel('All')} className="hover:text-slate-900 cursor-pointer">
+                          <X size={11} weight="bold" />
+                        </button>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={clearAllFilters}
+                      className="text-xs text-[#0056D2] hover:underline font-bold ml-1 cursor-pointer"
+                    >
+                      Clear all filters
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* ─── TAB 1 & 2 & ALL: COURSES CONTENT ─────────────────────────────────── */}
+            {(activeTab === 'all' || activeTab === 'ongoing' || activeTab === 'completed') && (
+              <div className="w-full flex-1 flex flex-col justify-start">
+                {loadingData ? (
+                  <div className="py-16 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+                    <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                    <span>Loading your enrolled courses...</span>
+                  </div>
+                ) : baseCourses.length === 0 ? (
+                  /* Zero Courses in this tab */
+                  <div className="p-8 sm:p-14 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-4 my-8 max-w-2xl mx-auto w-full">
+                    <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                      <BookOpen size={28} />
+                    </div>
+                    <div className="space-y-1">
                       <h3 className="text-base font-bold text-slate-900">
-                        {enrollment.course.title}
+                        {activeTab === 'completed'
+                          ? 'No completed courses yet'
+                          : activeTab === 'ongoing'
+                            ? 'No active ongoing courses'
+                            : 'No enrolled courses found'}
                       </h3>
-                      <p className="text-xs text-slate-500">
-                        All modules, practical assessments, and production capstone projects approved.
+                      <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                        {activeTab === 'completed'
+                          ? 'Finish your modules and practical capstone deliverables to receive verified certificates.'
+                          : 'Explore our industry-standard career tracks and start your upskilling journey today.'}
                       </p>
                     </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const cert = coursesData.certificates.find(
-                            (c) => c.courseSlug === enrollment.course.slug
-                          )
-                          if (cert) {
-                            setSelectedCertificate(cert)
-                          } else {
-                            setActiveTab('certificates')
-                          }
-                        }}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 hover:text-purple-900 cursor-pointer"
-                      >
-                        <Certificate size={16} />
-                        <span>View Verified Certificate</span>
-                      </button>
-
-                      <Link
-                        href={`/courses/${enrollment.course.slug}`}
-                        className="text-xs font-semibold text-slate-600 hover:text-blue-600"
-                      >
-                        Review Materials →
-                      </Link>
-                    </div>
+                    <Link
+                      href="/courses"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition-all shadow-sm"
+                    >
+                      <span>Explore Programs</span>
+                      <ArrowRight size={16} weight="bold" />
+                    </Link>
                   </div>
-                ))}
+                ) : filteredCourses.length === 0 ? (
+                  /* Filter criteria returned 0 results */
+                  <div className="p-8 sm:p-12 rounded-3xl bg-white border border-slate-200 text-center space-y-3 my-8 max-w-lg mx-auto w-full shadow-2xs">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#0056D2] flex items-center justify-center mx-auto">
+                      <Funnel size={24} />
+                    </div>
+                    <h3 className="text-base font-bold text-slate-900">No courses match your filters</h3>
+                    <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
+                      We couldn&apos;t find any enrolled courses matching your current search query or filter selection.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={clearAllFilters}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0056D2] hover:bg-[#00419e] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    >
+                      <X size={14} weight="bold" />
+                      <span>Reset All Filters</span>
+                    </button>
+                  </div>
+                ) : (
+                  /* Course Grid */
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {filteredCourses.map((enrollment) => {
+                      const isCompleted = enrollment.status === 'COMPLETED'
+                      return (
+                        <div
+                          key={enrollment.id}
+                          className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-2xs hover:shadow-lg transition-all duration-200 flex flex-col justify-between overflow-hidden group"
+                        >
+                          <div>
+                            {/* Course Thumbnail Image */}
+                            {enrollment.course.thumbnail ? (
+                              <div className="relative aspect-16/10 w-full overflow-hidden bg-slate-100">
+                                <img
+                                  src={enrollment.course.thumbnail}
+                                  alt={enrollment.course.title}
+                                  className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
+                                  loading="lazy"
+                                />
+                                <div className="absolute top-2.5 left-2.5">
+                                  <span
+                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md shadow-xs ${isCompleted
+                                      ? 'bg-emerald-500/95 text-white border-emerald-400'
+                                      : 'bg-amber-500/95 text-white border-amber-400'
+                                      }`}
+                                  >
+                                    {isCompleted ? 'Completed' : 'In Progress'}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="p-5 pb-0 flex items-center justify-between">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${isCompleted
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                                    }`}
+                                >
+                                  {isCompleted ? 'Completed' : 'Ongoing • In Progress'}
+                                </span>
+                                <span className="text-xs text-slate-500 font-medium">
+                                  {enrollment.course.duration || '48 Hours'}
+                                </span>
+                              </div>
+                            )}
+
+                            {/* Card Body */}
+                            <div className="p-5 space-y-3">
+                              <h3 className="text-base font-bold font-['Plus_Jakarta_Sans'] text-slate-900 leading-snug group-hover:text-[#0056D2] transition-colors line-clamp-2">
+                                {enrollment.course.title}
+                              </h3>
+
+                              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                                  {enrollment.course.category}
+                                </span>
+                                <span>•</span>
+                                <span className="truncate max-w-[140px]">
+                                  Mentor: {enrollment.course.instructor || 'Senior Architect'}
+                                </span>
+                                {enrollment.course.level && (
+                                  <>
+                                    <span>•</span>
+                                    <span className="capitalize">{enrollment.course.level}</span>
+                                  </>
+                                )}
+                              </div>
+
+                              {/* Progress Indicator */}
+                              <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                                <div className="flex items-center justify-between text-xs font-medium">
+                                  <span className="text-slate-600">Progress</span>
+                                  <span className={`font-bold ${isCompleted ? 'text-emerald-600' : 'text-blue-600'}`}>
+                                    {isCompleted ? '100% Completed' : '65% Completed'}
+                                  </span>
+                                </div>
+                                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full transition-all duration-500 ${isCompleted ? 'bg-emerald-500' : 'bg-[#155EEF]'
+                                      }`}
+                                    style={{ width: isCompleted ? '100%' : '65%' }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Action Footers */}
+                          <div className="p-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
+                            {isCompleted ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const cert = coursesData.certificates.find(
+                                      (c) => c.courseSlug === enrollment.course.slug
+                                    )
+                                    if (cert) {
+                                      setSelectedCertificate(cert)
+                                    } else {
+                                      setActiveTab('certificates')
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 hover:text-purple-900 cursor-pointer"
+                                >
+                                  <Certificate size={16} />
+                                  <span>View Certificate</span>
+                                </button>
+
+                                <Link
+                                  href={`/courses/${enrollment.course.slug}`}
+                                  className="text-xs font-semibold text-slate-600 hover:text-blue-600"
+                                >
+                                  Review Materials →
+                                </Link>
+                              </>
+                            ) : (
+                              <>
+                                <Link
+                                  href={`/courses/${enrollment.course.slug}`}
+                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800"
+                                >
+                                  <PlayCircle size={16} weight="bold" />
+                                  <span>Resume Learning</span>
+                                </Link>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleCompleteCourse(enrollment.id)}
+                                  className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"
+                                  title="Simulate course completion to generate certificate"
+                                >
+                                  Mark Completed
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
 
-        {/* ─── TAB 3: CERTIFICATES ─────────────────────────────────────────── */}
-        {activeTab === 'certificates' && (
-          <div className="w-full flex-1 flex flex-col justify-center my-auto">
-            {coursesData.certificates.length === 0 ? (
-              <div className="p-8 sm:p-14 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-3 my-auto max-w-2xl mx-auto w-full">
-                <Certificate size={32} className="text-slate-300 mx-auto" />
-                <h3 className="text-base font-bold text-slate-900">No certificates issued yet</h3>
-                <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                  Complete your active courses to receive verifiable digital certificates signed by CareerCatch and academic partners.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 my-auto">
-                {coursesData.certificates.map((cert) => (
-                  <div
-                    key={cert.id}
-                    className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-3">
-                      <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-                        <Certificate size={22} weight="duotone" />
+            {/* ─── TAB 3: CERTIFICATES ─────────────────────────────────────────── */}
+            {activeTab === 'certificates' && (
+              <div className="w-full flex-1 flex flex-col justify-start">
+                {coursesData.certificates.length === 0 ? (
+                  <div className="p-8 sm:p-14 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-3 my-8 max-w-2xl mx-auto w-full">
+                    <Certificate size={32} className="text-slate-300 mx-auto" />
+                    <h3 className="text-base font-bold text-slate-900">No certificates issued yet</h3>
+                    <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                      Complete your active courses to receive verifiable digital certificates signed by CareerCatch and
+                      academic partners.
+                    </p>
+                  </div>
+                ) : filteredCertificates.length === 0 ? (
+                  <div className="p-8 sm:p-12 rounded-3xl bg-white border border-slate-200 text-center space-y-3 my-8 max-w-lg mx-auto w-full shadow-2xs">
+                    <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto">
+                      <Certificate size={24} />
+                    </div>
+                    <h3 className="text-base font-bold text-slate-900">No certificates match your search</h3>
+                    <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
+                      We couldn&apos;t find any certificates matching &quot;{searchQuery}&quot;.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={clearAllFilters}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    >
+                      <X size={14} weight="bold" />
+                      <span>Clear Search</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {filteredCertificates.map((cert) => (
+                      <div
+                        key={cert.id}
+                        className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                      >
+                        <div className="space-y-3">
+                          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                            <Certificate size={22} weight="duotone" />
+                          </div>
+                          <div>
+                            <span className="text-[10px] font-mono font-bold text-purple-700 uppercase tracking-wider block">
+                              ID: {cert.id}
+                            </span>
+                            <h4 className="text-sm font-bold text-slate-900 mt-1 leading-snug">
+                              {cert.courseTitle}
+                            </h4>
+                          </div>
+                          <p className="text-xs text-slate-500">
+                            Issued to <strong className="text-slate-700">{cert.studentName}</strong> on{' '}
+                            {new Date(cert.completedDate).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })}
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCertificate(cert)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <ShieldCheck size={14} weight="bold" />
+                            <span>View Certificate</span>
+                          </button>
+
+                          <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                            <CheckCircle size={12} weight="fill" />
+                            <span>Verified</span>
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-[10px] font-mono font-bold text-purple-700 uppercase tracking-wider block">
-                          ID: {cert.id}
-                        </span>
-                        <h4 className="text-sm font-bold text-slate-900 mt-1 leading-snug">
-                          {cert.courseTitle}
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ─── TAB 4: LIVE DEMOS & MENTORSHIP ──────────────────────────────── */}
+            {activeTab === 'demos' && (
+              <div className="w-full flex-1 flex flex-col justify-start">
+                {coursesData.demoBookings.length === 0 ? (
+                  <div className="p-8 sm:p-14 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-3 my-8 max-w-2xl mx-auto w-full">
+                    <VideoCamera size={32} className="text-slate-300 mx-auto" />
+                    <h3 className="text-base font-bold text-slate-900">No sessions scheduled</h3>
+                    <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                      Need personalized roadmap guidance? Explore available programs below or schedule a 1-on-1 session
+                      with a mentor.
+                    </p>
+                    <Link
+                      href="/courses"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition-colors"
+                    >
+                      <Sparkle size={15} weight="fill" />
+                      <span>Explore Courses</span>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {coursesData.demoBookings.map((demo) => (
+                      <div
+                        key={demo.id}
+                        className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                            {demo.status || 'SCHEDULED'}
+                          </span>
+                          <span className="text-xs text-slate-500 font-medium">Mentor Session</span>
+                        </div>
+
+                        <h4 className="text-sm font-bold text-slate-900">
+                          {demo.courseInterest || 'Career Roadmap & Tech Evaluation'}
                         </h4>
+
+                        <div className="text-xs text-slate-600 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <CalendarBlank size={14} className="text-blue-600" />
+                            <span>
+                              Date:{' '}
+                              {demo.preferredDate
+                                ? new Date(demo.preferredDate).toLocaleDateString()
+                                : 'To be confirmed'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Clock size={14} className="text-blue-600" />
+                            <span>Slot: {demo.preferredTime || '4:00 PM IST'}</span>
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                          <span className="text-[11px] text-slate-500">Google Meet</span>
+                          <span className="text-xs font-bold text-blue-600">Mentor Assigned</span>
+                        </div>
                       </div>
-                      <p className="text-xs text-slate-500">
-                        Issued to <strong className="text-slate-700">{cert.studentName}</strong> on{' '}
-                        {new Date(cert.completedDate).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCertificate(cert)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        <ShieldCheck size={14} weight="bold" />
-                        <span>View Certificate</span>
-                      </button>
-
-                      <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                        <CheckCircle size={12} weight="fill" />
-                        <span>Verified</span>
-                      </span>
-                    </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             )}
-          </div>
-        )}
-
-        {/* ─── TAB 4: LIVE DEMOS & MENTORSHIP ──────────────────────────────── */}
-        {activeTab === 'demos' && (
-          <div className="w-full flex-1 flex flex-col justify-center my-auto">
-            {coursesData.demoBookings.length === 0 ? (
-              <div className="p-8 sm:p-14 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-3 my-auto max-w-2xl mx-auto w-full">
-                <VideoCamera size={32} className="text-slate-300 mx-auto" />
-                <h3 className="text-base font-bold text-slate-900">No sessions scheduled</h3>
-                <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                  Need personalized roadmap guidance? Explore available programs below or schedule a 1-on-1 session with a mentor.
-                </p>
-                <Link
-                  href="/courses"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition-colors"
-                >
-                  <Sparkle size={15} weight="fill" />
-                  <span>Explore Courses</span>
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto">
-                {coursesData.demoBookings.map((demo) => (
-                  <div
-                    key={demo.id}
-                    className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                        {demo.status || 'SCHEDULED'}
-                      </span>
-                      <span className="text-xs text-slate-500 font-medium">Mentor Session</span>
-                    </div>
-
-                    <h4 className="text-sm font-bold text-slate-900">
-                      {demo.courseInterest || 'Career Roadmap & Tech Evaluation'}
-                    </h4>
-
-                    <div className="text-xs text-slate-600 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <CalendarBlank size={14} className="text-blue-600" />
-                        <span>Date: {demo.preferredDate ? new Date(demo.preferredDate).toLocaleDateString() : 'To be confirmed'}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock size={14} className="text-blue-600" />
-                        <span>Slot: {demo.preferredTime || '4:00 PM IST'}</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-[11px] text-slate-500">Google Meet</span>
-                      <span className="text-xs font-bold text-blue-600">Mentor Assigned</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
           </div>
         </div>
       </section>
@@ -642,7 +1163,7 @@ export function StudentDashboardView() {
                   type="button"
                   onClick={() => {
                     navigator.clipboard?.writeText(window.location.href)
-                    alert('Certificate verification link copied to clipboard!')
+                    showToast.success('Certificate verification link copied to clipboard!')
                   }}
                   className="flex-1 sm:flex-none px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
