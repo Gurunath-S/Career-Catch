@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'motion/react'
 import {
-  VideoCamera,
   Question,
   TerminalWindow,
   Certificate,
