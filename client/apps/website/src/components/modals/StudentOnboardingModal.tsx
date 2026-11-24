@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion } from 'motion/react'
 import {
   X,
   ArrowRight,
@@ -22,7 +22,6 @@ import {
   MagnifyingGlass,
   Compass,
   Books,
-  Certificate,
   Scroll,
   Buildings,
   Lightbulb,
