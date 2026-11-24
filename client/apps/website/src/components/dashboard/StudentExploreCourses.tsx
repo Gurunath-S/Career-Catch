@@ -8,7 +8,6 @@ import {
   ArrowRight,
   CaretLeft,
   CaretRight,
-  GraduationCap,
   Target,
   TrendUp,
   Fire,
