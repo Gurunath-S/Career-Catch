@@ -17,13 +17,9 @@ import {
   Star,
   Clock,
   Users,
-  CheckCircle,
   CaretDown,
   CaretUp,
-  ShieldCheck,
-  ArrowRight,
   Code,
-  Laptop,
   Certificate,
   Globe,
   DeviceMobile,
@@ -37,11 +33,6 @@ import {
   DownloadSimple,
   Infinity as InfinityIcon,
   X,
-  Copy,
-  Question,
-  Buildings,
-  GraduationCap,
-  Sparkle,
   VideoCamera,
 } from '@phosphor-icons/react'
 
@@ -290,41 +281,6 @@ const COURSE_FAQS = [
   {
     q: 'What kind of placement support is provided?',
     a: 'Our career services include personalized resume optimization, GitHub portfolio reviews, mock technical interview sessions with senior engineers, and direct referrals to over 200+ partner tech companies.',
-  },
-]
-
-const TESTIMONIALS_DATA = [
-  {
-    name: 'Ananya Sharma',
-    role: 'Software Development Engineer',
-    company: 'CRED',
-    avatar: '/images/faculty/priya-sharma.jpg',
-    text: 'CareerCatch provided exactly what college was missing: building real microservices, conducting PR reviews, and thinking like a staff engineer. The direct mentorship helped me crack my dream placement.',
-    rating: 5,
-  },
-  {
-    name: 'Rohit Verma',
-    role: 'Data Analyst & ML Specialist',
-    company: 'PhonePe',
-    avatar: '/images/faculty/ravi-kumar.jpg',
-    text: 'The hands-on capstone projects gave me verifiable proof of work. During the interviews, the panel specifically praised the architecture document and clean GitHub repository I built here.',
-    rating: 5,
-  },
-  {
-    name: 'Siddharth Rao',
-    role: 'Full Stack Engineer',
-    company: 'Razorpay',
-    avatar: '/images/faculty/arjun-mehta.jpg',
-    text: 'The practical approach made all the difference. Building real systems and having line-by-line code reviews beats passive tutorials every single time.',
-    rating: 5,
-  },
-  {
-    name: 'Pooja Gupta',
-    role: 'Frontend Architect',
-    company: 'Swiggy',
-    avatar: '/images/faculty/sneha-patel.jpg',
-    text: 'Got placed with a CTC package I did not think was possible coming from a tier-3 college. CareerCatch completely leveled the playing field for me.',
-    rating: 5,
   },
 ]
 
