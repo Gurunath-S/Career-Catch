@@ -24,7 +24,6 @@ import {
 import Logo from '@/components/common/Logo'
 import { apiService } from '@/services/api'
 import { useStudentAuth } from '@/context/StudentAuthContext'
-import { COURSES } from '@/lib/constants'
 import type { StudentProfile } from '@careercatch/shared-types'
 
 // ─── Step 1: Roles Aligned Strictly With CareerCatch Courses ─────────────────
@@ -142,7 +141,6 @@ export default function OnboardingScreen() {
   // 3-step flow (Step 1 removed as requested)
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [saving, setSaving] = useState(false)
-  const [existingProfile, setExistingProfile] = useState<StudentProfile | null>(null)
 
   // Search queries for Step 1 & 2
   const [roleQuery, setRoleQuery] = useState('')
@@ -160,7 +158,6 @@ export default function OnboardingScreen() {
       try {
         const p = await apiService.getStudentProfile().catch(() => null)
         if (active && p) {
-          setExistingProfile(p)
           if (p.currentRole) {
             setSelectedRole(p.currentRole)
           }
