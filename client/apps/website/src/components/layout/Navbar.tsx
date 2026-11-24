@@ -17,7 +17,6 @@ import {
   Cloud,
   DeviceMobile,
   ShieldCheck,
-  BookOpen,
   ArrowRight,
   ChatCircleDots,
 } from '@phosphor-icons/react'
