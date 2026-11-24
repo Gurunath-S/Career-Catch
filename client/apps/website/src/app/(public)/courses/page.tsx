@@ -100,22 +100,18 @@ function CoursesPageContent() {
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
 
   const [courses, setCourses] = useState<Course[]>(COURSES)
-  const [loadingDb, setLoadingDb] = useState(false)
 
   // Fetch live courses from database via API
   React.useEffect(() => {
     let active = true
     async function loadDbCourses() {
       try {
-        setLoadingDb(true)
         const data = await apiService.getCourses()
         if (active && data && data.length > 0) {
           setCourses(data)
         }
       } catch (err) {
         console.error('Failed to load courses from DB:', err)
-      } finally {
-        if (active) setLoadingDb(false)
       }
     }
     loadDbCourses()
