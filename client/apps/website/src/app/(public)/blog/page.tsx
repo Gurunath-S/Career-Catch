@@ -5,13 +5,12 @@ import Link from 'next/link'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import FloatingEnrollButton from '@/components/common/FloatingEnrollButton'
-import { BLOG_POSTS, BlogPost } from '@/lib/blogData'
+import { BLOG_POSTS } from '@/lib/blogData'
 import {
   MagnifyingGlass,
   BookOpen,
   Clock,
   CalendarBlank,
-  Tag,
   ArrowRight,
   Article,
   Sparkle,
