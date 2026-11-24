@@ -16,14 +16,11 @@ import {
   GraduationCap,
   Check,
   CircleNotch,
-  Briefcase,
   MagnifyingGlass,
   Plus,
   X,
   CaretDown,
   Camera,
-  Sparkle,
-  BookOpen,
   Trash,
 } from '@phosphor-icons/react'
 
