@@ -33,3 +33,9 @@ out/
 
 # Next.js
 next-env.d.ts
+
+# Large media & videos
+*.mp4
+*.mkv
+*.webm
+client/apps/website/public/videos/
