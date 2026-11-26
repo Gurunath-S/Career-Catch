@@ -7,7 +7,7 @@ import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
 import { COURSES } from '@/lib/constants'
-import { apiService } from '@/services/api'
+import { apiService, PaginationMeta } from '@/services/api'
 import type { Course } from '@careercatch/shared-types'
 import {
   Star,
@@ -99,26 +99,54 @@ function CoursesPageContent() {
   const [sortBy, setSortBy] = useState<'popular' | 'rating' | 'newest'>('popular')
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
 
-  const [courses, setCourses] = useState<Course[]>(COURSES)
+  const PAGE_SIZE = 9
+  const [currentPage, setCurrentPage] = useState<number>(1)
+  const [courses, setCourses] = useState<Course[]>(COURSES.slice(0, PAGE_SIZE))
+  const [meta, setMeta] = useState<PaginationMeta>({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: COURSES.length,
+    totalPages: Math.max(1, Math.ceil(COURSES.length / PAGE_SIZE)),
+  })
+  const [loadingPage, setLoadingPage] = useState<boolean>(false)
 
-  // Fetch live courses from database via API
+  // Reset to page 1 when filters or sorting change
+  React.useEffect(() => {
+    setCurrentPage(1)
+  }, [selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedType, sortBy])
+
+  // Fetch paginated courses from backend API
   React.useEffect(() => {
     let active = true
-    async function loadDbCourses() {
+    const timer = setTimeout(async () => {
+      setLoadingPage(true)
       try {
-        const data = await apiService.getCourses()
-        if (active && data && data.length > 0) {
-          setCourses(data)
+        const res = await apiService.getCoursesPaginated({
+          page: currentPage,
+          limit: PAGE_SIZE,
+          category: selectedCategory,
+          search: searchQuery,
+          topic: selectedTopic,
+          level: selectedLevel,
+          certificateType: selectedType,
+          sortBy,
+        })
+        if (active) {
+          setCourses(res.data)
+          setMeta(res.meta)
         }
       } catch (err) {
-        console.error('Failed to load courses from DB:', err)
+        console.error('Failed to load paginated courses:', err)
+      } finally {
+        if (active) setLoadingPage(false)
       }
-    }
-    loadDbCourses()
+    }, 150)
+
     return () => {
       active = false
+      clearTimeout(timer)
     }
-  }, [])
+  }, [currentPage, selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedType, sortBy])
 
   // Update category when URL param changes
   React.useEffect(() => {
@@ -141,58 +169,23 @@ function CoursesPageContent() {
     return DEFAULT_TOPIC_PILLS
   }, [selectedCategory])
 
-  // Filtered course dataset
+  // Apply optional duration filter on the current page's dataset
   const filteredCourses = useMemo(() => {
+    if (selectedDuration === 'All') return courses
     return courses.filter((c) => {
-      // Category filter
-      if (selectedCategory && selectedCategory !== 'All') {
-        const catMatch =
-          c.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
-          selectedCategory.toLowerCase().includes(c.category.toLowerCase())
-        if (!catMatch) return false
-      }
-
-      // Search query filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim()
-        const matchTitle = c.title.toLowerCase().includes(q)
-        const matchCat = c.category.toLowerCase().includes(q)
-        const matchPartner = c.partner?.toLowerCase().includes(q)
-        const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(q))
-        if (!matchTitle && !matchCat && !matchPartner && !matchSkills) return false
-      }
-
-      // Topic pill filter
-      if (selectedTopic) {
-        const t = selectedTopic.toLowerCase()
-        const matchTitle = c.title.toLowerCase().includes(t)
-        const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(t))
-        if (!matchTitle && !matchSkills) return false
-      }
-
-      // Level filter (case-insensitive for both DB enum and string)
-      if (selectedLevel !== 'All') {
-        if (c.level?.toLowerCase() !== selectedLevel.toLowerCase()) return false
-      }
-
-      // Type filter
-      if (selectedType !== 'All') {
-        if (c.certificateType !== selectedType) return false
-      }
-
-      // Duration filter
-      if (selectedDuration !== 'All') {
-        if (selectedDuration === '1-3 Months' && !c.duration.includes('3 Months') && !c.duration.includes('Hours')) return false
-        if (selectedDuration === '3-6 Months' && !c.duration.includes('4 Months') && !c.duration.includes('5 Months') && !c.duration.includes('6 Months')) return false
-      }
-
+      if (selectedDuration === '1-3 Months' && !c.duration.includes('3 Months') && !c.duration.includes('Hours')) return false
+      if (selectedDuration === '3-6 Months' && !c.duration.includes('4 Months') && !c.duration.includes('5 Months') && !c.duration.includes('6 Months')) return false
       return true
-    }).sort((a, b) => {
-      if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
-      if (sortBy === 'newest') return b.id - a.id
-      return (b.reviews || 0) - (a.reviews || 0)
     })
-  }, [courses, selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedType, selectedDuration, sortBy])
+  }, [courses, selectedDuration])
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage < 1 || newPage > meta.totalPages || newPage === currentPage) return
+    setCurrentPage(newPage)
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 240, behavior: 'smooth' })
+    }
+  }
 
   const clearAllFilters = () => {
     setSelectedCategory('')
@@ -261,7 +254,17 @@ function CoursesPageContent() {
         <div className="flex items-center justify-between pb-5 border-b border-slate-200 mb-6">
           <div className="flex items-center gap-3">
             <span className="text-sm font-semibold text-slate-700">
-              Showing <span className="font-bold text-slate-900">{filteredCourses.length}</span> programs
+              {meta.total > 0 ? (
+                <>
+                  Showing{' '}
+                  <span className="font-bold text-slate-900">
+                    {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}
+                  </span>{' '}
+                  of <span className="font-bold text-slate-900">{meta.total}</span> programs
+                </>
+              ) : (
+                <>Showing 0 programs</>
+              )}
             </span>
             {(selectedCategory || selectedTopic || selectedLevel !== 'All' || searchQuery) && (
               <button
@@ -480,8 +483,13 @@ function CoursesPageContent() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {filteredCourses.map((c) => {
+              <>
+                <div
+                  className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 transition-opacity duration-200 ${
+                    loadingPage ? 'opacity-60 pointer-events-none' : 'opacity-100'
+                  }`}
+                >
+                  {filteredCourses.map((c) => {
                   const targetSlug = c.slug || String(c.id)
 
                   return (
@@ -587,7 +595,68 @@ function CoursesPageContent() {
                     </Link>
                   )
                 })}
-              </div>
+                </div>
+
+                {/* Pagination Bar */}
+                {meta.totalPages > 1 && (
+                  <div className="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <p className="text-xs text-slate-500">
+                      Page <span className="font-bold text-slate-900">{meta.page}</span> of{' '}
+                      <span className="font-bold text-slate-900">{meta.totalPages}</span> ({meta.total} total courses)
+                    </p>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage <= 1 || loadingPage}
+                        className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      >
+                        Previous
+                      </button>
+
+                      {Array.from({ length: meta.totalPages }, (_, i) => i + 1)
+                        .filter((p) => {
+                          if (meta.totalPages <= 7) return true
+                          if (p === 1 || p === meta.totalPages) return true
+                          return Math.abs(p - currentPage) <= 1
+                        })
+                        .map((p, idx, arr) => {
+                          const prev = arr[idx - 1]
+                          const showEllipsis = prev && p - prev > 1
+                          return (
+                            <React.Fragment key={p}>
+                              {showEllipsis && (
+                                <span className="px-1.5 text-xs text-slate-400">...</span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handlePageChange(p)}
+                                disabled={loadingPage}
+                                className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                                  p === currentPage
+                                    ? 'bg-[#0056D2] text-white shadow-xs'
+                                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                                }`}
+                              >
+                                {p}
+                              </button>
+                            </React.Fragment>
+                          )
+                        })}
+
+                      <button
+                        type="button"
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage >= meta.totalPages || loadingPage}
+                        className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </main>
         </div>

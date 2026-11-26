@@ -12,6 +12,29 @@ import { COURSES, MENTORS, FAQS, TESTIMONIALS, PROJECTS } from '@/lib/constants'
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1'
 
+export interface PaginationMeta {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+export interface PaginatedCoursesResponse {
+  data: Course[]
+  meta: PaginationMeta
+}
+
+export interface CoursesQueryParams {
+  page?: number
+  limit?: number
+  category?: string
+  search?: string
+  topic?: string
+  level?: string
+  certificateType?: string
+  sortBy?: 'popular' | 'rating' | 'newest'
+}
+
 async function fetchWithFallback<T>(endpoint: string, fallbackData: T): Promise<T> {
   try {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -42,6 +65,81 @@ export const apiService = {
   // ─── Public Content ───────────────────────────────────────────────
   async getCourses(): Promise<Course[]> {
     return fetchWithFallback<Course[]>('/courses', COURSES)
+  },
+
+  async getCoursesPaginated(params: CoursesQueryParams = {}): Promise<PaginatedCoursesResponse> {
+    const page = Math.max(1, params.page ?? 1)
+    const limit = Math.max(1, params.limit ?? 9)
+
+    const qs = new URLSearchParams()
+    qs.set('page', String(page))
+    qs.set('limit', String(limit))
+    if (params.category && params.category !== 'All') qs.set('category', params.category)
+    if (params.search?.trim()) qs.set('search', params.search.trim())
+    if (params.topic?.trim()) qs.set('topic', params.topic.trim())
+    if (params.level && params.level !== 'All') qs.set('level', params.level)
+    if (params.certificateType && params.certificateType !== 'All') {
+      qs.set('certificateType', params.certificateType)
+    }
+    if (params.sortBy) qs.set('sortBy', params.sortBy)
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/courses?${qs.toString()}`, {
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+      })
+      if (res.ok) {
+        const json = await res.json()
+        if (Array.isArray(json.data) && json.meta) {
+          return { data: json.data as Course[], meta: json.meta as PaginationMeta }
+        }
+      }
+    } catch {
+      // Fallback to local constants pagination below
+    }
+
+    // Fallback pagination over local COURSES when API is unavailable
+    const filtered = COURSES.filter((c) => {
+      if (params.category && params.category !== 'All') {
+        const catMatch =
+          c.category.toLowerCase().includes(params.category.toLowerCase()) ||
+          params.category.toLowerCase().includes(c.category.toLowerCase())
+        if (!catMatch) return false
+      }
+      if (params.search?.trim()) {
+        const q = params.search.toLowerCase().trim()
+        const matchTitle = c.title.toLowerCase().includes(q)
+        const matchCat = c.category.toLowerCase().includes(q)
+        const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(q))
+        if (!matchTitle && !matchCat && !matchSkills) return false
+      }
+      if (params.topic?.trim()) {
+        const t = params.topic.toLowerCase().trim()
+        const matchTitle = c.title.toLowerCase().includes(t)
+        const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(t))
+        if (!matchTitle && !matchSkills) return false
+      }
+      if (params.level && params.level !== 'All') {
+        if (c.level?.toLowerCase() !== params.level.toLowerCase()) return false
+      }
+      if (params.certificateType && params.certificateType !== 'All') {
+        if (c.certificateType !== params.certificateType) return false
+      }
+      return true
+    }).sort((a, b) => {
+      if (params.sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
+      if (params.sortBy === 'newest') return b.id - a.id
+      return (b.reviews || 0) - (a.reviews || 0)
+    })
+
+    const total = filtered.length
+    const totalPages = Math.max(1, Math.ceil(total / limit))
+    const safePage = Math.min(page, totalPages)
+    const start = (safePage - 1) * limit
+    return {
+      data: filtered.slice(start, start + limit),
+      meta: { page: safePage, limit, total, totalPages },
+    }
   },
 
   async getCourseBySlug(slug: string): Promise<Course | null> {
