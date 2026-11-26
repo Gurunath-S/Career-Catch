@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { config } from './env'
 
@@ -14,13 +14,30 @@ export interface PresignedUrlResult {
   fileUrl: string
 }
 
-const s3Client = new S3Client({
+export const s3Client = new S3Client({
   region: config.aws.region,
   credentials: {
     accessKeyId: config.aws.accessKeyId,
     secretAccessKey: config.aws.secretAccessKey,
   },
 })
+
+export async function getObjectFromS3(key: string, range?: string) {
+  const command = new GetObjectCommand({
+    Bucket: config.aws.bucketName,
+    Key: key,
+    Range: range,
+  })
+  return await s3Client.send(command)
+}
+
+export async function headObjectFromS3(key: string) {
+  const command = new HeadObjectCommand({
+    Bucket: config.aws.bucketName,
+    Key: key,
+  })
+  return await s3Client.send(command)
+}
 
 export async function generatePresignedUploadUrl({
   fileName,
