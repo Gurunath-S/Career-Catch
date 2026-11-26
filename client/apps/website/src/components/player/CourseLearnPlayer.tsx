@@ -1,0 +1,1283 @@
+'use client'
+
+import React, { useState, useEffect, useRef, useMemo } from 'react'
+import Link from 'next/link'
+import {
+  Play,
+  Pause,
+  CheckCircle,
+  Circle,
+  CaretDown,
+  CaretUp,
+  ShareNetwork,
+  DownloadSimple,
+  Star,
+  MagnifyingGlass,
+  Paperclip,
+  Check,
+  X,
+  SpeakerHigh,
+  SpeakerSlash,
+  CornersOut,
+  CornersIn,
+  ArrowCounterClockwise,
+  ArrowClockwise,
+  CalendarBlank,
+  ThumbsUp,
+  GraduationCap,
+} from '@phosphor-icons/react'
+import { Course } from '@careercatch/shared-types'
+import { showToast } from '@/lib/toast'
+
+interface LectureItem {
+  id: string
+  title: string
+  duration: string
+  preview?: boolean
+  description?: string
+  videoUrl?: string
+}
+
+interface SyllabusSection {
+  module: string
+  weeks?: string
+  duration?: string
+  lecturesCount?: number
+  exercise?: string
+  lectures?: LectureItem[]
+}
+
+const LOCAL_VIDEOS = [
+  '/videos/lecture-1.mp4',
+  '/videos/lecture-2.mp4',
+  '/videos/lecture-3.mp4',
+]
+
+const DEFAULT_SYLLABUS: SyllabusSection[] = [
+  {
+    module: 'Section 1: Course Orientation & Prerequisites',
+    duration: '14m',
+    lectures: [
+      {
+        id: 's1-l1',
+        title: '1. Welcome to the Course & Architecture Roadmap',
+        duration: '04:43',
+        description: 'Understand the end-to-end learning roadmap, tools used, and course milestones.',
+        videoUrl: LOCAL_VIDEOS[0],
+      },
+      {
+        id: 's1-l2',
+        title: '2. Development Environment Setup (VS Code, Node & Git)',
+        duration: '04:07',
+        description: 'Set up your local machine with professional linters, extensions, and CLI tools.',
+        videoUrl: LOCAL_VIDEOS[1],
+      },
+      {
+        id: 's1-l3',
+        title: '3. Understanding Modern Project Architecture',
+        duration: '04:55',
+        description: 'Core concepts, modular abstractions, design systems, and best practices.',
+        videoUrl: LOCAL_VIDEOS[2],
+      },
+    ],
+  },
+  {
+    module: 'Section 2: Deep Dive Core Concepts & Design Systems',
+    duration: '14m',
+    lectures: [
+      {
+        id: 's2-l1',
+        title: '4. Component Architecture & State Management',
+        duration: '04:43',
+        description: 'Building predictable state machines, hooks, and reactive UI elements.',
+        videoUrl: LOCAL_VIDEOS[0],
+      },
+      {
+        id: 's2-l2',
+        title: '5. Styling, Responsive Layouts & Tokens',
+        duration: '04:07',
+        description: 'Implementing token-driven utility styling with responsive breakpoints.',
+        videoUrl: LOCAL_VIDEOS[1],
+      },
+      {
+        id: 's2-l3',
+        title: '6. API Integrations & Data Fetching Patterns',
+        duration: '04:55',
+        description: 'Handling asynchronous workflows, cache invalidation, and error boundaries.',
+        videoUrl: LOCAL_VIDEOS[2],
+      },
+    ],
+  },
+  {
+    module: 'Section 3: Production Testing, Optimization & CI/CD',
+    duration: '14m',
+    lectures: [
+      {
+        id: 's3-l1',
+        title: '7. Automated Testing & Verification Gates',
+        duration: '04:43',
+        description: 'Writing unit and integration tests with reliable regression proofs.',
+        videoUrl: LOCAL_VIDEOS[0],
+      },
+      {
+        id: 's3-l2',
+        title: '8. Performance Profiling & Lighthouse Audits',
+        duration: '04:07',
+        description: 'Measuring Core Web Vitals, tree shaking, and code splitting.',
+        videoUrl: LOCAL_VIDEOS[1],
+      },
+      {
+        id: 's3-l3',
+        title: '9. Deployment to Production & CDN Distribution',
+        duration: '04:55',
+        description: 'Configuring continuous deployment, SSL certificates, and edge caching.',
+        videoUrl: LOCAL_VIDEOS[2],
+      },
+    ],
+  },
+  {
+    module: 'Section 4: Real-World Capstone Project Deliverable',
+    duration: '14m',
+    lectures: [
+      {
+        id: 's4-l1',
+        title: '10. Project Specification & Architecture Breakdown',
+        duration: '04:43',
+        description: 'Designing the database schema, API contracts, and user journey wireframes.',
+        videoUrl: LOCAL_VIDEOS[0],
+      },
+      {
+        id: 's4-l2',
+        title: '11. Building the End-to-End Application',
+        duration: '04:07',
+        description: 'Implementing the core business logic, security middleware, and auth flows.',
+        videoUrl: LOCAL_VIDEOS[1],
+      },
+      {
+        id: 's4-l3',
+        title: '12. Final Code Review & Portfolio Submission',
+        duration: '04:55',
+        description: 'Preparing your GitHub repo for mentor review and verified certification.',
+        videoUrl: LOCAL_VIDEOS[2],
+      },
+    ],
+  },
+]
+
+interface CourseLearnPlayerProps {
+  course: Course
+}
+
+export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
+  // Normalize syllabus
+  const sections: SyllabusSection[] = useMemo(() => {
+    if (course.syllabus && Array.isArray(course.syllabus) && course.syllabus.length > 0) {
+      return (course.syllabus as unknown as Array<{
+        module?: string
+        duration?: string
+        lectures?: Array<{ id?: string; title?: string; duration?: string; description?: string; videoUrl?: string }>
+        topics?: string[]
+      }>).map((sec, sidx) => ({
+        module: sec.module || `Section ${sidx + 1}: Core Deliverables`,
+        duration: sec.duration || '45m',
+        lectures: sec.lectures
+          ? sec.lectures.map((l, lidx) => ({
+              id: l.id || `s${sidx + 1}-l${lidx + 1}`,
+              title: l.title || `${lidx + 1}. Lecture Overview`,
+              duration: l.duration || '12:00',
+              description: l.description || 'Hands-on practice and implementation details.',
+              videoUrl: l.videoUrl || DEFAULT_SYLLABUS[sidx % DEFAULT_SYLLABUS.length]?.lectures?.[lidx % 3]?.videoUrl || DEFAULT_SYLLABUS[0].lectures![0].videoUrl,
+            }))
+          : (sec.topics || []).map((t, tidx) => ({
+              id: `s${sidx + 1}-l${tidx + 1}`,
+              title: `${tidx + 1}. ${t}`,
+              duration: `${10 + tidx * 2}:30`,
+              description: `Deep dive into ${t} with code walkthroughs.`,
+              videoUrl: DEFAULT_SYLLABUS[sidx % DEFAULT_SYLLABUS.length]?.lectures?.[tidx % 3]?.videoUrl || DEFAULT_SYLLABUS[0].lectures![0].videoUrl,
+            })),
+      }))
+    }
+    return DEFAULT_SYLLABUS
+  }, [course])
+
+  // Flatten all lectures
+  const allLectures = useMemo(() => {
+    return sections.flatMap((sec) => sec.lectures || [])
+  }, [sections])
+
+  // Active Lecture State
+  const [currentLecture, setCurrentLecture] = useState<LectureItem>(
+    allLectures[0] || DEFAULT_SYLLABUS[0].lectures![0]
+  )
+  const [videoSrc, setVideoSrc] = useState<string>(
+    allLectures[0]?.videoUrl || DEFAULT_SYLLABUS[0].lectures![0].videoUrl
+  )
+
+  useEffect(() => {
+    if (currentLecture?.videoUrl) {
+      setVideoSrc(currentLecture.videoUrl)
+    }
+  }, [currentLecture])
+
+  // Completed Lectures Set (persisted in localStorage)
+  const storageKey = `careercatch_progress_course_${course.id}`
+  const [completedLectures, setCompletedLectures] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(storageKey)
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        if (Array.isArray(parsed)) {
+          setCompletedLectures(new Set(parsed))
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, [storageKey])
+
+  const toggleCompleteLecture = (lectureId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation()
+    const isAlreadyCompleted = completedLectures.has(lectureId)
+    const updated = new Set(completedLectures)
+    if (isAlreadyCompleted) {
+      updated.delete(lectureId)
+    } else {
+      updated.add(lectureId)
+      showToast.success('Lecture marked as completed!')
+    }
+    setCompletedLectures(updated)
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(Array.from(updated)))
+    } catch {
+      // ignore
+    }
+  }
+
+  // Open Section Accordions
+  const [openSections, setOpenSections] = useState<Set<number>>(new Set([0]))
+  const toggleSection = (sidx: number) => {
+    setOpenSections((prev) => {
+      const updated = new Set(prev)
+      if (updated.has(sidx)) updated.delete(sidx)
+      else updated.add(sidx)
+      return updated
+    })
+  }
+
+  // Video Player Controls & State
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const playerContainerRef = useRef<HTMLDivElement>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [volume, setVolume] = useState(1)
+  const [isMuted, setIsMuted] = useState(false)
+  const [playbackRate, setPlaybackRate] = useState(1)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [showProgressDropdown, setShowProgressDropdown] = useState(false)
+  const [showScheduleBanner, setShowScheduleBanner] = useState(true)
+
+  // Tabs state: Overview, Q&A, Notes, Announcements, Reviews, Learning Tools
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'qa' | 'notes' | 'announcements' | 'reviews' | 'tools'
+  >('overview')
+
+  // Search input inside course
+  const [searchContentQuery, setSearchContentQuery] = useState('')
+
+  // Q&A questions state
+  const [qaList, setQaList] = useState([
+    {
+      id: 'qa-1',
+      author: 'Rohit K.',
+      title: 'How should I structure the environment variables in Next.js 15?',
+      body: 'In module 2 we created .env.local, but should we keep separate files for staging vs production deployments?',
+      replies: 2,
+      votes: 5,
+      timestamp: '2 days ago',
+      answered: true,
+      answer: 'Great question Rohit! Next.js automatically respects .env.production and .env.local. In Vercel or Docker, inject variables directly into the deployment environment rather than checking them into git.',
+    },
+    {
+      id: 'qa-2',
+      author: 'Priya N.',
+      title: 'Can we use PostgreSQL connection pooling on serverless routes?',
+      body: 'I ran into connection exhaustion when running multiple concurrent API requests.',
+      replies: 1,
+      votes: 8,
+      timestamp: '5 days ago',
+      answered: true,
+      answer: 'Yes, absolutely. For serverless functions, use Prisma Accelerate, PgBouncer, or Supabase Pooler (port 6543) with a connection limit of 1-2 per lambda.',
+    },
+  ])
+  const [newQuestionTitle, setNewQuestionTitle] = useState('')
+  const [newQuestionBody, setNewQuestionBody] = useState('')
+  const [isAskingQa, setIsAskingQa] = useState(false)
+
+  // Notes state
+  const [notesList, setNotesList] = useState([
+    {
+      id: 'note-1',
+      time: 45,
+      timeFormatted: '00:45',
+      text: 'Remember to verify the PostgreSQL connection string before migrating schemas.',
+    },
+  ])
+  const [newNoteText, setNewNoteText] = useState('')
+
+  // Progress Calculations
+  const totalLecturesCount = allLectures.length || 1
+  const completedCount = completedLectures.size
+  const progressPercent = Math.min(100, Math.round((completedCount / totalLecturesCount) * 100))
+
+  // Video Event Handlers
+  const togglePlay = () => {
+    if (!videoRef.current) return
+    if (isPlaying) {
+      videoRef.current.pause()
+    } else {
+      videoRef.current.play().catch((err) => {
+        console.warn('Video play error:', err)
+        setIsPlaying(false)
+      })
+    }
+  }
+
+  const handleTimeUpdate = () => {
+    if (!videoRef.current) return
+    setCurrentTime(videoRef.current.currentTime)
+  }
+
+  const handleLoadedMetadata = () => {
+    if (!videoRef.current) return
+    setDuration(videoRef.current.duration)
+  }
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const time = parseFloat(e.target.value)
+    setCurrentTime(time)
+    if (videoRef.current) {
+      videoRef.current.currentTime = time
+    }
+  }
+
+  const skipTime = (seconds: number) => {
+    if (!videoRef.current) return
+    videoRef.current.currentTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seconds))
+  }
+
+  const toggleMute = () => {
+    if (!videoRef.current) return
+    videoRef.current.muted = !isMuted
+    setIsMuted(!isMuted)
+  }
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = parseFloat(e.target.value)
+    setVolume(val)
+    if (videoRef.current) {
+      videoRef.current.volume = val
+      videoRef.current.muted = val === 0
+      setIsMuted(val === 0)
+    }
+  }
+
+  const handleRateChange = (rate: number) => {
+    setPlaybackRate(rate)
+    if (videoRef.current) {
+      videoRef.current.playbackRate = rate
+    }
+  }
+
+  const toggleFullscreen = () => {
+    if (!playerContainerRef.current) return
+    if (!document.fullscreenElement) {
+      playerContainerRef.current.requestFullscreen().catch(() => {})
+      setIsFullscreen(true)
+    } else {
+      document.exitFullscreen().catch(() => {})
+      setIsFullscreen(false)
+    }
+  }
+
+  const formatTime = (secs: number) => {
+    const m = Math.floor(secs / 60)
+    const s = Math.floor(secs % 60)
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
+  }
+
+  // Handle Video Finish
+  const handleVideoEnded = () => {
+    setIsPlaying(false)
+    toggleCompleteLecture(currentLecture.id)
+
+    // Automatically navigate to next lecture if exists
+    const currentIndex = allLectures.findIndex((l) => l.id === currentLecture.id)
+    if (currentIndex >= 0 && currentIndex < allLectures.length - 1) {
+      const nextLecture = allLectures[currentIndex + 1]
+      setCurrentLecture(nextLecture)
+      showToast.success(`Now playing: ${nextLecture.title}`)
+    }
+  }
+
+  // Select Lecture
+  const handleSelectLecture = (lecture: LectureItem, sidx: number) => {
+    setCurrentLecture(lecture)
+    if (!openSections.has(sidx)) {
+      setOpenSections((prev) => new Set(prev).add(sidx))
+    }
+    if (videoRef.current) {
+      videoRef.current.currentTime = 0
+      videoRef.current.play().catch(() => {})
+    }
+  }
+
+  // Add Q&A Question
+  const handleAddQuestion = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newQuestionTitle.trim()) return
+    const newQ = {
+      id: `qa-${Date.now()}`,
+      author: 'You',
+      title: newQuestionTitle.trim(),
+      body: newQuestionBody.trim() || 'No additional details provided.',
+      replies: 0,
+      votes: 1,
+      timestamp: 'Just now',
+      answered: false,
+      answer: '',
+    }
+    setQaList([newQ, ...qaList])
+    setNewQuestionTitle('')
+    setNewQuestionBody('')
+    setIsAskingQa(false)
+    showToast.success('Question posted to mentor community!')
+  }
+
+  // Add Note
+  const handleAddNote = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newNoteText.trim()) return
+    const newN = {
+      id: `note-${Date.now()}`,
+      time: Math.floor(currentTime),
+      timeFormatted: formatTime(currentTime),
+      text: newNoteText.trim(),
+    }
+    setNotesList([newN, ...notesList])
+    setNewNoteText('')
+    showToast.success(`Note saved at ${newN.timeFormatted}`)
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] font-['Inter'] flex flex-col">
+      {/* ══════════════════════════════════════════════════════════════════════
+          1. UDEMY-STYLE TOP HEADER (DARK BANNER)
+         ══════════════════════════════════════════════════════════════════════ */}
+      <header className="sticky top-0 z-40 bg-[#1c1d1f] text-white h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between border-b border-white/10 select-none">
+        {/* Left: Brand & Course Title */}
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <Link
+            href="/my-learning"
+            className="flex items-center gap-2 text-white hover:text-blue-400 transition-colors shrink-0"
+            title="Back to My Learning"
+          >
+            <div className="w-8 h-8 rounded-lg bg-[#0056D2] flex items-center justify-center font-bold text-white shadow-xs">
+              <GraduationCap size={20} weight="bold" />
+            </div>
+            <span className="hidden md:inline font-['Plus_Jakarta_Sans'] font-extrabold text-sm tracking-tight text-white">
+              CareerCatch
+            </span>
+          </Link>
+
+          <span className="text-slate-600 text-lg hidden sm:inline">|</span>
+
+          <h1 className="text-xs sm:text-sm font-semibold text-slate-200 truncate max-w-[280px] sm:max-w-md lg:max-w-xl">
+            {course.title}
+          </h1>
+        </div>
+
+        {/* Right: Progress Dropdown, Share, & Sidebar Toggle */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Your Progress Gauge Button */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowProgressDropdown(!showProgressDropdown)}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-200 border border-white/10 transition-colors cursor-pointer"
+            >
+              <div className="w-4 h-4 rounded-full border-2 border-emerald-400 flex items-center justify-center">
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              </div>
+              <span className="hidden sm:inline">Your progress</span>
+              <span className="font-bold text-emerald-400">{progressPercent}%</span>
+              <CaretDown size={12} weight="bold" />
+            </button>
+
+            {/* Progress Dropdown */}
+            {showProgressDropdown && (
+              <div className="absolute right-0 top-[calc(100%+8px)] w-72 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 text-slate-800 z-50 text-xs animate-in fade-in zoom-in-95">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-slate-900">Course Progress</span>
+                  <span className="font-extrabold text-[#0056D2]">{progressPercent}%</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden mb-3">
+                  <div
+                    className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed mb-3">
+                  {completedCount} of {totalLecturesCount} complete. Complete all lectures to unlock your verified course certificate.
+                </p>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+                  <span className="text-slate-500">Certificate</span>
+                  <span className={`font-bold ${progressPercent === 100 ? 'text-emerald-600' : 'text-slate-400'}`}>
+                    {progressPercent === 100 ? 'Ready to Claim 🎉' : 'Locked (100% required)'}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Share Button */}
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                navigator.clipboard.writeText(window.location.href)
+                showToast.success('Course player link copied to clipboard!')
+              }
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-200 border border-white/10 transition-colors cursor-pointer"
+            title="Share course"
+          >
+            <ShareNetwork size={14} weight="bold" />
+            <span className="hidden sm:inline">Share</span>
+          </button>
+
+          {/* Toggle Sidebar Button */}
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+              sidebarOpen
+                ? 'bg-blue-600 text-white border-blue-500'
+                : 'bg-white/10 text-slate-200 hover:bg-white/15 border-white/10'
+            }`}
+            title={sidebarOpen ? 'Hide Course Content' : 'Show Course Content'}
+          >
+            <Paperclip size={16} weight="bold" />
+          </button>
+        </div>
+      </header>
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          2. MAIN 2-COLUMN UDEMY WORKSPACE (VIDEO ON LEFT, SYLLABUS ON RIGHT)
+         ══════════════════════════════════════════════════════════════════════ */}
+      <div className="flex-1 flex flex-col lg:flex-row w-full max-w-[1920px] mx-auto min-h-0">
+        {/* ─── LEFT COLUMN: VIDEO PLAYER + TABS WORKSPACE ──────────────────── */}
+        <div className="flex-1 min-w-0 flex flex-col bg-[#F8FAFC]">
+          {/* VIDEO PLAYER SCREEN */}
+          <div
+            ref={playerContainerRef}
+            className="relative w-full bg-slate-950 aspect-video max-h-[72vh] flex items-center justify-center overflow-hidden group select-none"
+          >
+            <video
+              ref={videoRef}
+              src={videoSrc}
+              poster={course.thumbnail || undefined}
+              onTimeUpdate={handleTimeUpdate}
+              onLoadedMetadata={handleLoadedMetadata}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onEnded={handleVideoEnded}
+              onError={() => {
+                console.warn('Video load error on:', videoSrc)
+                setIsPlaying(false)
+              }}
+              onClick={togglePlay}
+              className="w-full h-full object-contain cursor-pointer"
+            />
+
+            {/* Big Central Play Button overlay when paused */}
+            {!isPlaying && (
+              <button
+                type="button"
+                onClick={togglePlay}
+                className="absolute inset-0 flex items-center justify-center bg-slate-950/40 backdrop-blur-[2px] transition-all cursor-pointer group-hover:bg-slate-950/50"
+              >
+                <div className="w-16 sm:w-20 h-16 sm:h-20 rounded-full bg-white/95 text-slate-900 shadow-2xl flex items-center justify-center transform transition-transform group-hover:scale-110">
+                  <Play size={28} weight="fill" className="ml-1 text-slate-900" />
+                </div>
+              </button>
+            )}
+
+            {/* Top Video Overlay: Lecture Title */}
+            <div className="absolute top-0 inset-x-0 p-4 bg-gradient-to-b from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-between text-white text-xs sm:text-sm">
+              <span className="font-bold truncate max-w-lg">{currentLecture.title}</span>
+              <span className="text-xs text-slate-300">{course.instructor}</span>
+            </div>
+
+            {/* Bottom Video Controls Overlay */}
+            <div className="absolute bottom-0 inset-x-0 p-3 sm:p-4 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-2">
+              {/* Scrubbing timeline */}
+              <input
+                type="range"
+                min={0}
+                max={duration || 100}
+                value={currentTime}
+                onChange={handleSeek}
+                className="w-full h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-blue-500"
+              />
+
+              {/* Controls bar */}
+              <div className="flex items-center justify-between text-white text-xs sm:text-sm">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    className="hover:text-blue-400 transition-colors p-1"
+                  >
+                    {isPlaying ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => skipTime(-10)}
+                    className="hover:text-blue-400 transition-colors p-1"
+                    title="Rewind 10s"
+                  >
+                    <ArrowCounterClockwise size={16} weight="bold" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => skipTime(10)}
+                    className="hover:text-blue-400 transition-colors p-1"
+                    title="Forward 10s"
+                  >
+                    <ArrowClockwise size={16} weight="bold" />
+                  </button>
+
+                  {/* Volume */}
+                  <div className="flex items-center gap-1.5">
+                    <button type="button" onClick={toggleMute} className="hover:text-blue-400 p-1">
+                      {isMuted || volume === 0 ? (
+                        <SpeakerSlash size={16} weight="fill" />
+                      ) : (
+                        <SpeakerHigh size={16} weight="fill" />
+                      )}
+                    </button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={isMuted ? 0 : volume}
+                      onChange={handleVolumeChange}
+                      className="w-16 h-1 bg-white/30 rounded-lg appearance-none cursor-pointer accent-blue-500 hidden sm:inline-block"
+                    />
+                  </div>
+
+                  <span className="text-[11px] sm:text-xs text-slate-300 ml-1">
+                    {formatTime(currentTime)} / {formatTime(duration || 0)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  {/* Playback speed selector */}
+                  <div className="flex items-center gap-1 text-[11px] font-bold">
+                    {[1, 1.25, 1.5, 2].map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => handleRateChange(r)}
+                        className={`px-1.5 py-0.5 rounded ${
+                          playbackRate === r ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        {r}x
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Fullscreen */}
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    className="hover:text-blue-400 p-1"
+                  >
+                    {isFullscreen ? <CornersIn size={18} /> : <CornersOut size={18} />}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ════════════════════════════════════════════════════════════════════
+              3. UDEMY-STYLE NAV TABS BAR (Overview, Q&A, Notes, Announcements...)
+             ════════════════════════════════════════════════════════════════════ */}
+          <div className="bg-white border-b border-slate-200 px-4 sm:px-8">
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-2 text-xs sm:text-sm font-semibold text-slate-600">
+              {/* Search course content */}
+              <div className="relative mr-2 shrink-0">
+                <MagnifyingGlass
+                  size={14}
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  value={searchContentQuery}
+                  onChange={(e) => setSearchContentQuery(e.target.value)}
+                  placeholder="Search course content..."
+                  className="pl-7 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#0056D2] w-40 sm:w-48"
+                />
+              </div>
+
+              {[
+                { id: 'overview', label: 'Overview' },
+                { id: 'qa', label: 'Q&A' },
+                { id: 'notes', label: 'Notes' },
+                { id: 'announcements', label: 'Announcements' },
+                { id: 'reviews', label: 'Reviews' },
+                { id: 'tools', label: 'Learning Tools' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                  className={`px-3 py-2 border-b-2 transition-colors cursor-pointer shrink-0 font-bold ${
+                    activeTab === tab.id
+                      ? 'border-[#0056D2] text-[#0056D2]'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* ════════════════════════════════════════════════════════════════════
+              4. TAB CONTENT PANELS (MATCHING SCREENSHOT OVERVIEW)
+             ════════════════════════════════════════════════════════════════════ */}
+          <div className="flex-1 p-4 sm:p-8 max-w-5xl">
+            {/* OVERVIEW TAB */}
+            {activeTab === 'overview' && (
+              <div className="space-y-8">
+                {/* Course Headline */}
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 font-['Plus_Jakarta_Sans'] leading-snug">
+                    {course.title}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
+                    {course.description ||
+                      'Master modern engineering and product architecture with hands-on projects, modular design patterns, and mentor feedback.'}
+                  </p>
+                </div>
+
+                {/* Instructor & Meta Details Row (Coursera/Udemy style) */}
+                <div className="flex items-center gap-4 pb-6 border-b border-slate-200 flex-wrap">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-extrabold text-sm flex items-center justify-center overflow-hidden border border-slate-200">
+                      {course.instructorAvatar ? (
+                        <img
+                          src={course.instructorAvatar}
+                          alt={course.instructor}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        course.instructor.charAt(0)
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-900 text-sm">{course.instructor}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#0056D2] border border-blue-200/60 text-[10px] font-bold">
+                          Lead Mentor
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
+                        <span className="flex items-center gap-1 text-amber-500 font-bold">
+                          <Star size={13} weight="fill" />
+                          <span className="text-slate-800">{course.rating || 4.8}</span>
+                        </span>
+                        <span>•</span>
+                        <span>{(course.reviews || 312).toLocaleString()} reviews</span>
+                        <span>•</span>
+                        <span>{course.duration || '48 Hours'} total</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+
+
+                {/* Schedule Learning Time Card (from screenshot) */}
+                {showScheduleBanner && (
+                  <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0056D2] flex items-center justify-center shrink-0 border border-blue-200/60 mt-0.5">
+                        <CalendarBlank size={20} weight="duotone" />
+                      </div>
+                      <div className="space-y-1">
+                        <h4 className="text-xs sm:text-sm font-bold text-slate-900">
+                          Schedule learning time
+                        </h4>
+                        <p className="text-xs text-slate-500 leading-relaxed max-w-2xl">
+                          Learning a little each day adds up. Research shows that students who make learning a daily habit are 3x more likely to reach their career goals. Set time aside and get calendar reminders.
+                        </p>
+                        <div className="flex items-center gap-2 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => showToast.success('Learning reminder added to your student profile!')}
+                            className="px-3 py-1.5 rounded-lg bg-[#0056D2] text-white text-xs font-bold hover:bg-[#00419e] cursor-pointer transition-colors"
+                          >
+                            Set Reminder
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowScheduleBanner(false)}
+                            className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer transition-colors"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* By the numbers (from screenshot) */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">
+                    By the numbers
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                    <div>
+                      <span className="text-slate-400 block mb-0.5">Skill level</span>
+                      <span className="font-bold text-slate-800 text-sm">{course.level || 'Beginner'}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block mb-0.5">Students enrolled</span>
+                      <span className="font-bold text-slate-800 text-sm">
+                        {((course.reviews || 200) * 8 + 420).toLocaleString()}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block mb-0.5">Lectures count</span>
+                      <span className="font-bold text-slate-800 text-sm">{totalLecturesCount} lectures</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block mb-0.5">Video duration</span>
+                      <span className="font-bold text-slate-800 text-sm">{course.duration || '48 Hours'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* What you'll learn checklist */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-3">
+                  <h4 className="text-sm font-bold text-slate-900 font-['Plus_Jakarta_Sans']">
+                    What you will master in this program
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-700">
+                    {(course.skills && course.skills.length > 0
+                      ? course.skills
+                      : ['Full Stack Architecture', 'RESTful API Engineering', 'Database Design', 'Cloud Deployment']
+                    ).map((skill, sidx) => (
+                      <div key={sidx} className="flex items-start gap-2">
+                        <Check size={14} weight="bold" className="text-emerald-600 mt-0.5 shrink-0" />
+                        <span>Build production-grade systems using {skill} with verified capstone proof of work.</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Q&A TAB */}
+            {activeTab === 'qa' && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900 font-['Plus_Jakarta_Sans']">
+                      Questions & Mentor Answers
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Search existing technical answers or ask mentors and fellow students directly.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsAskingQa(!isAskingQa)}
+                    className="px-4 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-bold hover:bg-[#00419e] transition-colors cursor-pointer"
+                  >
+                    {isAskingQa ? 'Cancel' : 'Ask a New Question'}
+                  </button>
+                </div>
+
+                {/* Ask Question Form */}
+                {isAskingQa && (
+                  <form onSubmit={handleAddQuestion} className="bg-white p-5 rounded-2xl border border-blue-200 shadow-sm space-y-3">
+                    <h4 className="text-xs font-bold text-slate-900">Your Technical Question</h4>
+                    <input
+                      type="text"
+                      value={newQuestionTitle}
+                      onChange={(e) => setNewQuestionTitle(e.target.value)}
+                      placeholder="e.g. How does cache revalidation work in this lecture?"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0056D2]"
+                      required
+                    />
+                    <textarea
+                      value={newQuestionBody}
+                      onChange={(e) => setNewQuestionBody(e.target.value)}
+                      placeholder="Add code snippet or details about the error..."
+                      rows={3}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0056D2]"
+                    />
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-bold hover:bg-[#00419e] cursor-pointer"
+                    >
+                      Post Question
+                    </button>
+                  </form>
+                )}
+
+                {/* Q&A List */}
+                <div className="space-y-4">
+                  {qaList.map((qa) => (
+                    <div key={qa.id} className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-slate-100 font-bold text-[11px] text-slate-700 flex items-center justify-center">
+                            {qa.author.charAt(0)}
+                          </div>
+                          <span className="text-xs font-bold text-slate-900">{qa.author}</span>
+                          <span className="text-[10px] text-slate-400">• {qa.timestamp}</span>
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-bold bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-200">
+                          <ThumbsUp size={12} />
+                          <span>{qa.votes}</span>
+                        </span>
+                      </div>
+                      <h4 className="text-xs sm:text-sm font-bold text-slate-900">{qa.title}</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">{qa.body}</p>
+
+                      {qa.answered && (
+                        <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-slate-700 space-y-1">
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#0056D2]">
+                            <GraduationCap size={14} weight="bold" />
+                            <span>Instructor Response</span>
+                          </div>
+                          <p className="text-xs text-slate-700 leading-relaxed">{qa.answer}</p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* NOTES TAB */}
+            {activeTab === 'notes' && (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 font-['Plus_Jakarta_Sans']">
+                    Your Personal Study Notes
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Create notes timestamped to the exact second in the video. Click any timestamp to jump directly to that point.
+                  </p>
+                </div>
+
+                <form onSubmit={handleAddNote} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                    <span>Create note at current timestamp</span>
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-[#0056D2] font-mono">
+                      {formatTime(currentTime)}
+                    </span>
+                  </div>
+                  <textarea
+                    value={newNoteText}
+                    onChange={(e) => setNewNoteText(e.target.value)}
+                    placeholder="Type your notes or key takeaways here..."
+                    rows={3}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0056D2]"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-bold hover:bg-[#00419e] cursor-pointer"
+                  >
+                    Save Note
+                  </button>
+                </form>
+
+                <div className="space-y-3">
+                  {notesList.map((note) => (
+                    <div key={note.id} className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (videoRef.current) {
+                              videoRef.current.currentTime = note.time
+                              videoRef.current.play().catch(() => {})
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-[#0056D2] bg-blue-50 px-2 py-0.5 rounded border border-blue-200 hover:bg-blue-100 transition-colors cursor-pointer"
+                        >
+                          <Play size={10} weight="fill" />
+                          <span>{note.timeFormatted}</span>
+                        </button>
+                        <p className="text-xs text-slate-700 leading-relaxed pt-1">{note.text}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ANNOUNCEMENTS TAB */}
+            {activeTab === 'announcements' && (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 font-['Plus_Jakarta_Sans']">
+                    Instructor Announcements
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Important curriculum updates, live mentor session schedules, and release notes.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-900">Weekend Live Hackathon & System Design Q&A</span>
+                    <span className="text-slate-400">3 days ago</span>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Join us this Saturday at 11:00 AM IST for our live code-along session. We will build a distributed task queue with Redis and Node.js. Meeting links have been dispatched to enrolled student emails.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* REVIEWS TAB */}
+            {activeTab === 'reviews' && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center text-amber-500 font-extrabold text-2xl">
+                    <Star size={24} weight="fill" />
+                    <span className="ml-1 text-slate-900">{course.rating || 4.8}</span>
+                  </div>
+                  <span className="text-xs text-slate-500 font-medium">
+                    Course rating based on {(course.reviews || 312).toLocaleString()} verified reviews
+                  </span>
+                </div>
+
+                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-800">Karthik V.</span>
+                    <span className="text-slate-400">Oct 2026</span>
+                  </div>
+                  <div className="flex items-center text-amber-500 text-xs">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star key={s} size={12} weight="fill" />
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    The syllabus is extraordinarily up to date. We built real production-grade code with TypeScript, Next.js, and PostgreSQL. Mentors reviewed my pull requests with actionable feedback.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* LEARNING TOOLS TAB */}
+            {activeTab === 'tools' && (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 font-['Plus_Jakarta_Sans']">
+                    Student Resources & CLI Tools
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Download starter kits, GitHub repository boilerplates, and cheat sheets.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2">
+                    <h4 className="font-bold text-slate-900">GitHub Starter Template</h4>
+                    <p className="text-slate-500 text-[11px]">
+                      Complete boilerplate with TypeScript, Tailwind CSS, ESLint, and Docker Compose.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => showToast.success('Repository link copied!')}
+                      className="inline-flex items-center gap-1.5 font-bold text-[#0056D2] hover:underline"
+                    >
+                      <DownloadSimple size={14} weight="bold" />
+                      <span>Download Starter Kit</span>
+                    </button>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2">
+                    <h4 className="font-bold text-slate-900">API Documentation Cheat Sheet</h4>
+                    <p className="text-slate-500 text-[11px]">
+                      Quick reference card for REST conventions, status codes, and JWT handling.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => showToast.success('Documentation cheat sheet opened!')}
+                      className="inline-flex items-center gap-1.5 font-bold text-[#0056D2] hover:underline"
+                    >
+                      <DownloadSimple size={14} weight="bold" />
+                      <span>Download PDF</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ─── RIGHT COLUMN: UDEMY-STYLE "COURSE CONTENT" SYLLABUS ACCORDION ── */}
+        {sidebarOpen && (
+          <aside className="w-full lg:w-[380px] xl:w-[420px] bg-white border-l border-slate-200 flex flex-col shrink-0 select-none">
+            {/* Header */}
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+              <span className="font-['Plus_Jakarta_Sans'] font-bold text-slate-900 text-sm">
+                Course content
+              </span>
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+                title="Close sidebar"
+              >
+                <X size={16} weight="bold" />
+              </button>
+            </div>
+
+            {/* Accordions List */}
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-200 max-h-[calc(100vh-64px)]">
+              {sections.map((section, sidx) => {
+                const isOpen = openSections.has(sidx)
+                const lectures = section.lectures || []
+                const completedInSection = lectures.filter((l) => completedLectures.has(l.id)).length
+
+                return (
+                  <div key={sidx} className="bg-white">
+                    {/* Section Header Button */}
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(sidx)}
+                      className="w-full p-4 flex items-start justify-between gap-3 text-left bg-slate-50/60 hover:bg-slate-100/70 transition-colors cursor-pointer"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <h4 className="text-xs font-bold text-slate-900 leading-snug">
+                          {section.module}
+                        </h4>
+                        <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-1">
+                          <span>
+                            {completedInSection} / {lectures.length}
+                          </span>
+                          <span>•</span>
+                          <span>{section.duration}</span>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 text-slate-500 pt-0.5">
+                        {isOpen ? <CaretUp size={14} weight="bold" /> : <CaretDown size={14} weight="bold" />}
+                      </div>
+                    </button>
+
+                    {/* Section Lectures */}
+                    {isOpen && (
+                      <div className="divide-y divide-slate-100 bg-white">
+                        {lectures.map((lecture) => {
+                          const isCurrent = currentLecture.id === lecture.id
+                          const isDone = completedLectures.has(lecture.id)
+
+                          return (
+                            <div
+                              key={lecture.id}
+                              onClick={() => handleSelectLecture(lecture, sidx)}
+                              className={`p-3.5 flex items-start gap-3 transition-colors cursor-pointer group ${
+                                isCurrent
+                                  ? 'bg-blue-50/80 border-l-4 border-l-[#0056D2]'
+                                  : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              {/* Checkbox */}
+                              <button
+                                type="button"
+                                onClick={(e) => toggleCompleteLecture(lecture.id, e)}
+                                className="mt-0.5 shrink-0 text-slate-400 hover:text-emerald-600 transition-colors cursor-pointer"
+                                title={isDone ? 'Mark as incomplete' : 'Mark as complete'}
+                              >
+                                {isDone ? (
+                                  <CheckCircle size={18} weight="fill" className="text-emerald-600" />
+                                ) : (
+                                  <Circle size={18} weight="bold" className="text-slate-300 hover:text-slate-500" />
+                                )}
+                              </button>
+
+                              {/* Lecture Title & Duration */}
+                              <div className="flex-1 min-w-0">
+                                <h5
+                                  className={`text-xs leading-snug ${
+                                    isCurrent ? 'font-bold text-[#0056D2]' : 'font-medium text-slate-800'
+                                  }`}
+                                >
+                                  {lecture.title}
+                                </h5>
+
+                                <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-1">
+                                  <Play size={10} weight="fill" />
+                                  <span>{lecture.duration}</span>
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </aside>
+        )}
+      </div>
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          5. FOOTER (DARK THEME MATCHING UDEMY SCREENSHOT)
+         ══════════════════════════════════════════════════════════════════════ */}
+      <footer className="bg-[#1c1d1f] text-slate-400 text-xs py-8 px-4 sm:px-8 border-t border-white/10 mt-auto">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-sm text-white">CareerCatch</span>
+            <span>•</span>
+            <span>&copy; {new Date().getFullYear()} CareerCatch Technologies Pvt Ltd.</span>
+          </div>
+          <div className="flex items-center gap-4 text-slate-400 text-xs">
+            <Link href="/my-learning" className="hover:text-white transition-colors">
+              My Learning
+            </Link>
+            <Link href="/courses" className="hover:text-white transition-colors">
+              Explore Programs
+            </Link>
+            <Link href="/student/notifications" className="hover:text-white transition-colors">
+              Notifications
+            </Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
+}
