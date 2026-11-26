@@ -11,7 +11,7 @@ let fallbackEnquiries: Enquiry[] = [
     email: 'rahul.varma@example.com',
     phone: '9845123456',
     course: 'Full Stack Web Development',
-    message: 'Interested in the upcoming weekend cohort with placement guarantee.',
+    message: 'Interested in the upcoming weekend batch with placement guarantee.',
     source: 'Website Hero Form',
     status: 'NEW',
     notes: 'Called once, requested call back at 6pm.',
