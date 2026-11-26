@@ -47,7 +47,7 @@ const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: 'notif-admissions',
-    title: 'Upcoming Cohort Admissions Open',
+    title: 'Upcoming Batch Admissions Open',
     message: 'Explore our industry-mentored programs in Full Stack, AI & Cloud Engineering.',
     type: 'announcement',
     timestamp: '1 day ago',
