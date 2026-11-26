@@ -94,7 +94,7 @@ export function DashboardOverview({
             {totalRegistrations}
           </div>
           <span className="text-[11px] font-semibold text-purple-600 mt-1 block">
-            Across all cohorts
+            Across all batches
           </span>
         </div>
 
