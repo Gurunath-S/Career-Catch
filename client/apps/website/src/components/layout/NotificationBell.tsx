@@ -11,7 +11,6 @@ import {
   Sparkle,
   X,
   Check,
-  Trash,
 } from '@phosphor-icons/react'
 import { useNotifications, NotificationItem, NotificationType } from '@/context/NotificationContext'
 
@@ -22,11 +21,9 @@ export default function NotificationBell({ className = '' }: { className?: strin
     markAsRead,
     markAllAsRead,
     removeNotification,
-    clearAll,
   } = useNotifications()
 
   const [isOpen, setIsOpen] = useState(false)
-  const [activeFilter, setActiveFilter] = useState<'all' | 'unread'>('all')
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   // Close on outside click
@@ -44,8 +41,7 @@ export default function NotificationBell({ className = '' }: { className?: strin
     }
   }, [isOpen])
 
-  const filteredNotifications =
-    activeFilter === 'unread' ? notifications.filter((n) => !n.read) : notifications
+  const recentUnread = notifications.filter((n) => !n.read).slice(0, 5)
 
   const renderIcon = (type: NotificationType) => {
     switch (type) {
@@ -142,48 +138,20 @@ export default function NotificationBell({ className = '' }: { className?: strin
               )}
             </div>
 
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-1 px-3 pt-2.5 pb-1 border-b border-slate-100 bg-white text-xs">
-              <button
-                type="button"
-                onClick={() => setActiveFilter('all')}
-                className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
-                  activeFilter === 'all'
-                    ? 'bg-slate-100 text-slate-900'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                All ({notifications.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveFilter('unread')}
-                className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
-                  activeFilter === 'unread'
-                    ? 'bg-slate-100 text-[#0056D2]'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                Unread ({unreadCount})
-              </button>
-            </div>
-
-            {/* Notifications List */}
+            {/* Notifications List (Recent Unread Only) */}
             <div className="max-h-[340px] overflow-y-auto divide-y divide-slate-100">
-              {filteredNotifications.length === 0 ? (
+              {recentUnread.length === 0 ? (
                 <div className="py-10 px-4 text-center space-y-2">
                   <div className="w-12 h-12 rounded-full bg-slate-50 text-slate-400 flex items-center justify-center mx-auto border border-slate-200">
                     <CheckCircle size={28} weight="duotone" className="text-emerald-500" />
                   </div>
                   <p className="text-xs font-bold text-slate-700">All caught up!</p>
                   <p className="text-[11px] text-slate-400 max-w-[220px] mx-auto">
-                    {activeFilter === 'unread'
-                      ? 'No unread notifications at the moment.'
-                      : 'You do not have any notifications right now.'}
+                    No unread notifications at the moment.
                   </p>
                 </div>
               ) : (
-                filteredNotifications.map((n: NotificationItem) => (
+                recentUnread.map((n: NotificationItem) => (
                   <div
                     key={n.id}
                     onClick={() => markAsRead(n.id)}
@@ -215,21 +183,18 @@ export default function NotificationBell({ className = '' }: { className?: strin
 
                       <div className="flex items-center gap-2 mt-1.5 text-[10px] text-slate-400">
                         <span>{n.timestamp}</span>
-                        {n.link && (
-                          <>
-                            <span>•</span>
-                            <Link
-                              href={n.link}
-                              onClick={() => {
-                                markAsRead(n.id)
-                                setIsOpen(false)
-                              }}
-                              className="font-bold text-[#0056D2] hover:underline"
-                            >
-                              View details →
-                            </Link>
-                          </>
-                        )}
+                        <span>•</span>
+                        <Link
+                          href={`/student/notifications?id=${encodeURIComponent(n.id)}`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            markAsRead(n.id)
+                            setIsOpen(false)
+                          }}
+                          className="font-bold text-[#0056D2] hover:underline"
+                        >
+                          View details →
+                        </Link>
                       </div>
                     </div>
 
@@ -251,26 +216,15 @@ export default function NotificationBell({ className = '' }: { className?: strin
             </div>
 
             {/* Footer */}
-            {notifications.length > 0 && (
-              <div className="p-2.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs px-4">
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                >
-                  <Trash size={12} />
-                  <span>Clear all</span>
-                </button>
-
-                <Link
-                  href="/my-learning"
-                  onClick={() => setIsOpen(false)}
-                  className="text-[11px] font-bold text-[#0056D2] hover:underline"
-                >
-                  Go to My Learning →
-                </Link>
-              </div>
-            )}
+            <div className="p-2.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end text-xs px-4">
+              <Link
+                href="/student/notifications"
+                onClick={() => setIsOpen(false)}
+                className="text-[11px] font-bold text-[#0056D2] hover:underline"
+              >
+                View all notifications →
+              </Link>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
