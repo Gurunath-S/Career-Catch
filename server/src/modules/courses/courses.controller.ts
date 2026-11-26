@@ -6,23 +6,65 @@ import { AuthRequest } from '../../middlewares/auth'
 
 export async function listCourses(req: Request, res: Response, next: NextFunction) {
   try {
-    const { category, search, publishedOnly, page = '1', limit = '50' } = req.query
-    const pageNum = Math.max(1, parseInt(page as string, 10))
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit as string, 10)))
+    const {
+      category,
+      search,
+      topic,
+      level,
+      certificateType,
+      sortBy,
+      publishedOnly,
+      page = '1',
+      limit = '12',
+    } = req.query
 
-    const where: any = {}
+    const pageNum = Math.max(1, parseInt(page as string, 10) || 1)
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit as string, 10) || 12))
+
+    const andConditions: Record<string, unknown>[] = []
+
     if (publishedOnly !== 'false') {
-      where.isPublished = true
+      andConditions.push({ isPublished: true })
     }
-    if (category && typeof category === 'string' && category !== 'ALL') {
-      where.category = { contains: category, mode: 'insensitive' }
+    if (category && typeof category === 'string' && category !== 'ALL' && category !== 'All') {
+      andConditions.push({ category: { contains: category, mode: 'insensitive' } })
     }
-    if (search && typeof search === 'string') {
-      where.OR = [
-        { title: { contains: search, mode: 'insensitive' } },
-        { description: { contains: search, mode: 'insensitive' } },
-        { instructor: { contains: search, mode: 'insensitive' } },
-      ]
+    if (level && typeof level === 'string' && level !== 'All') {
+      andConditions.push({ level: level.toUpperCase() })
+    }
+    if (certificateType && typeof certificateType === 'string' && certificateType !== 'All') {
+      andConditions.push({ certificateType: { equals: certificateType, mode: 'insensitive' } })
+    }
+    if (topic && typeof topic === 'string' && topic.trim()) {
+      const t = topic.trim()
+      andConditions.push({
+        OR: [
+          { title: { contains: t, mode: 'insensitive' } },
+          { category: { contains: t, mode: 'insensitive' } },
+        ],
+      })
+    }
+    if (search && typeof search === 'string' && search.trim()) {
+      const s = search.trim()
+      andConditions.push({
+        OR: [
+          { title: { contains: s, mode: 'insensitive' } },
+          { description: { contains: s, mode: 'insensitive' } },
+          { instructor: { contains: s, mode: 'insensitive' } },
+          { category: { contains: s, mode: 'insensitive' } },
+        ],
+      })
+    }
+
+    const where = andConditions.length > 0 ? { AND: andConditions } : {}
+
+    let orderBy: Record<string, 'asc' | 'desc'>[] = [{ rating: 'desc' }, { id: 'asc' }]
+    if (sortBy === 'popular') {
+      orderBy = [{ reviews: 'desc' }, { rating: 'desc' }, { id: 'asc' }]
+    } else if (sortBy === 'rating') {
+      orderBy = [{ rating: 'desc' }, { reviews: 'desc' }, { id: 'asc' }]
+    } else if (sortBy === 'newest') {
+      orderBy = [{ createdAt: 'desc' }, { id: 'desc' }]
     }
 
     const [total, courses] = await Promise.all([
@@ -31,7 +73,7 @@ export async function listCourses(req: Request, res: Response, next: NextFunctio
         where,
         skip: (pageNum - 1) * limitNum,
         take: limitNum,
-        orderBy: [{ rating: 'desc' }, { id: 'asc' }],
+        orderBy,
       }),
     ])
 
