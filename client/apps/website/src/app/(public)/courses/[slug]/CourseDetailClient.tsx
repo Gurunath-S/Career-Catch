@@ -360,7 +360,32 @@ export default function CourseDetailClient({
   const [previewModalOpen, setPreviewModalOpen] = useState(false)
   const [previewLectureTitle, setPreviewLectureTitle] = useState('')
   const [enrolling, setEnrolling] = useState(false)
+  const [isEnrolled, setIsEnrolled] = useState(false)
   const [wishlist, setWishlist] = useState<Record<number, boolean>>({})
+
+  // Check if currently enrolled
+  useEffect(() => {
+    let active = true
+    async function checkEnrollment() {
+      if (!user || !course) return
+      try {
+        const studentData = await apiService.getStudentCourses()
+        if (active && studentData?.all) {
+          const enrolled = studentData.all.some(
+            (e: { courseId?: number; course?: { id?: number; slug?: string } }) =>
+              e.courseId === course.id || e.course?.id === course.id || e.course?.slug === course.slug
+          )
+          setIsEnrolled(enrolled)
+        }
+      } catch {
+        // ignore
+      }
+    }
+    checkEnrollment()
+    return () => {
+      active = false
+    }
+  }, [user, course])
 
   // Coupon state
   const [couponCode, setCouponCode] = useState('')
@@ -426,19 +451,19 @@ export default function CourseDetailClient({
     setEnrolling(true)
     try {
       await apiService.enrollInCourse(course.id)
-      showToast.success('Enrolled successfully! Redirecting to your Student Hub...')
+      showToast.success('Enrolled successfully! Redirecting to Course Player...')
       addNotification({
         title: `Enrolled in ${course.title}`,
-        message: 'Your curriculum and mentor access are now active in My Learning.',
+        message: 'Your curriculum and video player are now active.',
         type: 'course',
-        link: '/my-learning',
+        link: `/courses/${course.slug}/learn`,
         showToastNotification: false,
       })
       setTimeout(() => {
-        router.push(`/student/dashboard?enrolled=${course.id}`)
-      }, 900)
+        router.push(`/courses/${course.slug}/learn`)
+      }, 700)
     } catch {
-      router.push(`/student/dashboard?enrolled=${course.id}`)
+      router.push(`/courses/${course.slug}/learn`)
     } finally {
       setEnrolling(false)
     }
@@ -451,7 +476,7 @@ export default function CourseDetailClient({
     } catch {
       // Ignored if already enrolled
     }
-    router.push(`/student/dashboard?enrolled=${course.id}`)
+    router.push(`/courses/${course.slug}/learn`)
   }
 
   // Toggle single section
@@ -636,14 +661,24 @@ export default function CourseDetailClient({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleEnrollClick}
-                  disabled={enrolling}
-                  className="px-5 py-2.5 rounded-md bg-[#0056D2] hover:bg-[#00419e] text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap"
-                >
-                  {enrolling ? 'Enrolling...' : 'Enroll Now'}
-                </button>
+                {isEnrolled ? (
+                  <Link
+                    href={`/courses/${course.slug}/learn`}
+                    className="px-5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+                  >
+                    <Play size={14} weight="fill" />
+                    <span>Resume Learning</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleEnrollClick}
+                    disabled={enrolling}
+                    className="px-5 py-2.5 rounded-md bg-[#0056D2] hover:bg-[#00419e] text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap"
+                  >
+                    {enrolling ? 'Enrolling...' : 'Enroll Now'}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -909,14 +944,24 @@ export default function CourseDetailClient({
                     <span>1 day left at this price!</span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleEnrollClick}
-                    disabled={enrolling}
-                    className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer"
-                  >
-                    {enrolling ? 'Enrolling...' : 'Enroll for Free'}
-                  </button>
+                  {isEnrolled ? (
+                    <Link
+                      href={`/courses/${course.slug}/learn`}
+                      className="w-full py-3.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
+                    >
+                      <Play size={16} weight="fill" />
+                      <span>Resume Learning</span>
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleEnrollClick}
+                      disabled={enrolling}
+                      className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer"
+                    >
+                      {enrolling ? 'Enrolling...' : 'Enroll for Free'}
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -1579,14 +1624,24 @@ export default function CourseDetailClient({
 
                     {/* Primary & Secondary Action CTAs */}
                     <div className="space-y-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={handleEnrollClick}
-                        disabled={enrolling}
-                        className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center block"
-                      >
-                        {enrolling ? 'Enrolling...' : 'Enroll for Free'}
-                      </button>
+                      {isEnrolled ? (
+                        <Link
+                          href={`/courses/${course.slug}/learn`}
+                          className="w-full py-3.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
+                        >
+                          <Play size={16} weight="fill" />
+                          <span>Resume Learning</span>
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleEnrollClick}
+                          disabled={enrolling}
+                          className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center block"
+                        >
+                          {enrolling ? 'Enrolling...' : 'Enroll for Free'}
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -1732,7 +1787,7 @@ export default function CourseDetailClient({
                 playsInline
                 className="w-full h-full object-contain"
                 poster={course.thumbnail || '/images/courses/fullstack-web.jpg'}
-                src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                src="/videos/lecture-1.mp4"
               >
                 Your browser does not support HTML5 video preview.
               </video>

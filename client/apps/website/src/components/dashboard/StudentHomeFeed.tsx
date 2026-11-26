@@ -9,6 +9,7 @@ import {
   ArrowRight,
   CaretLeft,
   CaretRight,
+  Play,
   PlayCircle,
   PencilSimple,
   Sparkle,
@@ -1374,32 +1375,55 @@ export function StudentHomeFeed() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {enrolledOngoing.slice(0, 2).map((item) => (
-                <div
-                  key={item.id}
-                  className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 flex items-center justify-between gap-4"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                      In Progress • Active
-                    </span>
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                      {item.course.title}
-                    </h4>
-                    <p className="text-[11px] text-slate-500 truncate">
-                      Mentor: {item.course.instructor} • {item.course.duration}
-                    </p>
-                  </div>
+              {enrolledOngoing.slice(0, 2).map((item) => {
+                const courseThumb =
+                  item.course.thumbnail ||
+                  courses.find((c) => c.id === item.course.id || c.slug === item.course.slug)?.thumbnail
 
+                return (
                   <Link
-                    href={`/courses/${item.course.slug}`}
-                    className="px-3.5 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-bold hover:bg-[#00419e] shrink-0 transition-colors flex items-center gap-1.5 shadow-xs"
+                    key={item.id}
+                    href={`/courses/${item.course.slug}/learn`}
+                    className="group flex bg-white border border-slate-200 hover:border-blue-300 hover:shadow-md transition-all rounded-xl overflow-hidden h-[132px] sm:h-[144px]"
                   >
-                    <PlayCircle size={15} weight="bold" />
-                    <span>Resume</span>
+                    {/* Left Thumbnail with Centered Play Button */}
+                    <div className="w-[136px] sm:w-[164px] shrink-0 relative bg-slate-800 overflow-hidden">
+                      {courseThumb ? (
+                        <img
+                          src={courseThumb}
+                          alt={item.course.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-85"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-slate-700 to-slate-900" />
+                      )}
+                      <div className="absolute inset-0 bg-slate-900/30 flex items-center justify-center">
+                        <div className="w-11 h-11 rounded-full bg-white/95 text-slate-900 shadow-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Play size={18} weight="fill" className="ml-0.5" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right Course Content */}
+                    <div className="flex-1 min-w-0 p-3.5 sm:p-4 flex flex-col justify-between">
+                      <div>
+                        <p className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">
+                          {item.course.category}
+                        </p>
+                        <h4 className="text-sm sm:text-[15px] font-bold text-slate-900 group-hover:text-[#0056D2] transition-colors line-clamp-2 leading-snug mt-1">
+                          {item.course.title}
+                        </h4>
+                      </div>
+
+                      <div className="text-[11px] sm:text-xs font-medium text-slate-500 flex items-center gap-1.5 truncate">
+                        <span>{item.course.instructor}</span>
+                        <span>•</span>
+                        <span>{item.course.duration}</span>
+                      </div>
+                    </div>
                   </Link>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         )}

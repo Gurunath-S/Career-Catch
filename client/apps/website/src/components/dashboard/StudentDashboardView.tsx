@@ -904,7 +904,7 @@ export function StudentDashboardView() {
                                 </button>
 
                                 <Link
-                                  href={`/courses/${enrollment.course.slug}`}
+                                  href={`/courses/${enrollment.course.slug}/learn`}
                                   className="text-xs font-semibold text-slate-600 hover:text-blue-600"
                                 >
                                   Review Materials →
@@ -913,7 +913,7 @@ export function StudentDashboardView() {
                             ) : (
                               <>
                                 <Link
-                                  href={`/courses/${enrollment.course.slug}`}
+                                  href={`/courses/${enrollment.course.slug}/learn`}
                                   className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800"
                                 >
                                   <PlayCircle size={16} weight="bold" />
