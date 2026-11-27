@@ -353,6 +353,7 @@ export default function CourseDetailClient({
 
   // Sticky sub-navbar state
   const [isSticky, setIsSticky] = useState(false)
+  const [showBannerEnroll, setShowBannerEnroll] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
 
   // Modals state
@@ -410,6 +411,19 @@ export default function CourseDetailClient({
         window.requestAnimationFrame(() => {
           setIsSticky(window.scrollY > 340)
 
+          // Only show banner enroll button when the price summary enroll button is hidden/scrolled past
+          const isDesktop = window.innerWidth >= 1024
+          const targetBtn = document.getElementById(
+            isDesktop ? 'desktop-price-summary-enroll-btn' : 'mobile-price-summary-enroll-btn'
+          )
+          if (targetBtn) {
+            const rect = targetBtn.getBoundingClientRect()
+            const isHiddenUnderBanner = rect.bottom <= 100 || rect.top < 90
+            setShowBannerEnroll(isHiddenUnderBanner)
+          } else {
+            setShowBannerEnroll(window.scrollY > 500)
+          }
+
           const tabs = ['overview', 'curriculum', 'instructor', 'reviews', 'faqs']
           for (const tab of [...tabs].reverse()) {
             const el = document.getElementById(tab)
@@ -427,6 +441,7 @@ export default function CourseDetailClient({
       }
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
@@ -1651,7 +1666,7 @@ export default function CourseDetailClient({
                     </div>
 
                     {/* Primary & Secondary Action CTAs */}
-                    <div className="space-y-2 pt-1">
+                    <div id="desktop-price-summary-enroll-btn" className="space-y-2 pt-1">
                       {isEnrolled ? (
                         <Link
                           href={`/courses/${course.slug}/learn`}
