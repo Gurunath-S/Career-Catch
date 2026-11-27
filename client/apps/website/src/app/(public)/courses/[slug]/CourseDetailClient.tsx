@@ -1260,8 +1260,8 @@ export default function CourseDetailClient({
             </div>
 
             {/* ─── RIGHT COLUMN: FLOATING VIDEO & ENROLL CARD (DESKTOP) ─── */}
-            <div className="hidden lg:block lg:col-span-4 relative">
-              <div className="relative -mt-52 lg:-mt-64 z-20">
+            <div className="hidden lg:block lg:col-span-4 relative h-full">
+              <div className="sticky top-28 -mt-52 lg:-mt-64 z-20">
                 <div className="bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
 
                   {/* Video Preview Box with Play Overlay */}
