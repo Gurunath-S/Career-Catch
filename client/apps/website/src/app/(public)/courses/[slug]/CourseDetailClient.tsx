@@ -403,7 +403,7 @@ export default function CourseDetailClient({
     loadCourse()
   }, [slug, initialCourse])
 
-  // Scroll listener for sticky sub-navbar and tab highlighting
+  // Scroll listener for sticky sub-navbar, tab highlighting, and enroll button visibility
   useEffect(() => {
     let ticking = false
     const handleScroll = () => {
@@ -418,6 +418,8 @@ export default function CourseDetailClient({
           )
           if (targetBtn) {
             const rect = targetBtn.getBoundingClientRect()
+            // Banner height is ~90px. If the button's bottom edge is <= 100px or its top is above the banner, it's scrolled out/covered.
+            // Also if rect.bottom < 0 or rect.top < 90, it is no longer visible below the banner
             const isHiddenUnderBanner = rect.bottom <= 100 || rect.top < 90
             setShowBannerEnroll(isHiddenUnderBanner)
           } else {
@@ -613,16 +615,7 @@ export default function CourseDetailClient({
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between">
-        <Navbar className={isSticky ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} />
-
-      {/* ─── Breadcrumb Navigation ──────────────────────────────────── */}
-      <Breadcrumbs
-        items={[
-          { label: 'Browse', href: '/courses' },
-          { label: course.category, href:  },
-          { label: course.title },
-        ]}
-      />
+        <Navbar />
         <div className="flex flex-col items-center justify-center py-32 gap-3">
           <div className="w-9 h-9 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-semibold text-slate-500">Loading course curriculum...</p>
@@ -635,16 +628,7 @@ export default function CourseDetailClient({
   if (!course) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between">
-        <Navbar className={isSticky ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} />
-
-      {/* ─── Breadcrumb Navigation ──────────────────────────────────── */}
-      <Breadcrumbs
-        items={[
-          { label: 'Browse', href: '/courses' },
-          { label: course.category, href:  },
-          { label: course.title },
-        ]}
-      />
+        <Navbar />
         <div className="flex flex-col items-center justify-center py-32 px-4 text-center">
           <h2 className="text-2xl font-bold text-slate-900 mb-2">Course Not Found</h2>
           <p className="text-sm text-slate-600 mb-6 max-w-md">
@@ -673,12 +657,12 @@ export default function CourseDetailClient({
       <Breadcrumbs
         items={[
           { label: 'Browse', href: '/courses' },
-          { label: course.category, href:  },
+          { label: course.category, href: `/courses?category=${encodeURIComponent(course.category)}` },
           { label: course.title },
         ]}
       />
 
-      {/* ─── Sticky Sub-Navbar on Scroll ────────────────────────────── */}
+      {/* ─── Sticky Sub-Navbar on Scroll (Replaces Main Navbar at top: 0) ─── */}
       {isSticky && (
         <div className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-md transition-all duration-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -694,35 +678,37 @@ export default function CourseDetailClient({
                 </div>
               </div>
 
-              <div className="shrink-0 flex items-center gap-3">
-                <div className="text-right hidden sm:block">
-                  <div className="text-base font-bold text-slate-900">
-                    ₹{course.price.toLocaleString('en-IN')}
+              {showBannerEnroll && (
+                <div className="shrink-0 flex items-center gap-3 transition-opacity duration-200">
+                  <div className="text-right hidden sm:block">
+                    <div className="text-base font-bold text-slate-900">
+                      ₹{course.price.toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-[11px] text-slate-400 line-through">
+                      ₹{originalPrice.toLocaleString('en-IN')}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-slate-400 line-through">
-                    ₹{originalPrice.toLocaleString('en-IN')}
-                  </div>
-                </div>
 
-                {isEnrolled ? (
-                  <Link
-                    href={`/courses/${course.slug}/learn`}
-                    className="px-5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
-                  >
-                    <Play size={14} weight="fill" />
-                    <span>Resume Learning</span>
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleEnrollClick}
-                    disabled={enrolling}
-                    className="px-5 py-2.5 rounded-md bg-[#0056D2] hover:bg-[#00419e] text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap"
-                  >
-                    {enrolling ? 'Enrolling...' : 'Enroll Now'}
-                  </button>
-                )}
-              </div>
+                  {isEnrolled ? (
+                    <Link
+                      href={`/courses/${course.slug}/learn`}
+                      className="px-5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+                    >
+                      <Play size={14} weight="fill" />
+                      <span>Resume Learning</span>
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleEnrollClick}
+                      disabled={enrolling}
+                      className="px-5 py-2.5 rounded-md bg-[#0056D2] hover:bg-[#00419e] text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap"
+                    >
+                      {enrolling ? 'Enrolling...' : 'Enroll Now'}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Navigation Tabs */}
@@ -792,55 +778,6 @@ export default function CourseDetailClient({
 
               {/* Left Column (Hero Information, ~68% width on desktop) */}
               <div className="lg:col-span-8 space-y-4">
-
-                {/* Partner / Organization Logo Badge */}
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200/90 shadow-2xs">
-                    <div className="w-5 h-5 rounded-full flex items-center justify-center shrink-0">
-                      <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
-                        <path
-                          d="M16 4C9.37 4 4 9.37 4 16C4 22.63 9.37 28 16 28C21.4 28 25.95 24.45 27.5 19.5"
-                          stroke="#155EEF"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M27.8 13.5C27.2 9.8 24.6 6.8 21.2 5.2"
-                          stroke="#FF9F1C"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                        />
-                        <circle cx="15.5" cy="16" r="3" fill="#155EEF" />
-                        <circle cx="19.5" cy="12" r="1.6" fill="#FF9F1C" />
-                      </svg>
-                    </div>
-                    <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-xs text-[#101B3C]">
-                      CareerCatch
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-medium pl-1 border-l border-slate-200">
-                      Industry Partner
-                    </span>
-                  </div>
-                </div>
-
-                {/* Breadcrumb Links */}
-                <nav className="flex items-center gap-2 text-xs text-[#0056D2] font-semibold flex-wrap">
-                  <Link href="/courses" className="hover:underline">
-                    Browse
-                  </Link>
-                  <span className="text-slate-400">›</span>
-                  <Link
-                    href={`/courses?category=${encodeURIComponent(course.category)}`}
-                    className="hover:underline"
-                  >
-                    {course.category}
-                  </Link>
-                  <span className="text-slate-400">›</span>
-                  <span className="text-slate-600 truncate max-w-[240px] sm:max-w-none">
-                    {course.title}
-                  </span>
-                </nav>
-
                 {/* Course Title */}
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-['Plus_Jakarta_Sans'] text-[#101B3C] tracking-tight leading-tight">
                   {course.title}
@@ -880,7 +817,7 @@ export default function CourseDetailClient({
 
                   <span className="text-slate-300">•</span>
 
-                  {/* Student Count */}
+                  {/* Learners Count */}
                   <span className="text-slate-700 font-medium">
                     {(course.reviews * 12 + 1420).toLocaleString()} students enrolled
                   </span>
@@ -987,24 +924,26 @@ export default function CourseDetailClient({
                     <span>1 day left at this price!</span>
                   </div>
 
-                  {isEnrolled ? (
-                    <Link
-                      href={`/courses/${course.slug}/learn`}
-                      className="w-full py-3.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
-                    >
-                      <Play size={16} weight="fill" />
-                      <span>Resume Learning</span>
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleEnrollClick}
-                      disabled={enrolling}
-                      className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer"
-                    >
-                      {enrolling ? 'Enrolling...' : 'Enroll for Free'}
-                    </button>
-                  )}
+                  <div id="mobile-price-summary-enroll-btn">
+                    {isEnrolled ? (
+                      <Link
+                        href={`/courses/${course.slug}/learn`}
+                        className="w-full py-3.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
+                      >
+                        <Play size={16} weight="fill" />
+                        <span>Resume Learning</span>
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleEnrollClick}
+                        disabled={enrolling}
+                        className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer"
+                      >
+                        {enrolling ? 'Enrolling...' : 'Enroll for Free'}
+                      </button>
+                    )}
+                  </div>
 
                   <button
                     type="button"
@@ -1318,6 +1257,184 @@ export default function CourseDetailClient({
                 </button>
               </div>
 
+            </div>
+
+            {/* ─── RIGHT COLUMN: FLOATING VIDEO & ENROLL CARD (DESKTOP) ─── */}
+            <div className="hidden lg:block lg:col-span-4 relative">
+              <div className="relative -mt-52 lg:-mt-64 z-20">
+                <div className="bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
+
+                  {/* Video Preview Box with Play Overlay */}
+                  <div
+                    onClick={() => handleOpenPreview()}
+                    className="relative aspect-video w-full overflow-hidden bg-slate-900 cursor-pointer group"
+                  >
+                    <img
+                      src={course.thumbnail || '/images/courses/fullstack-web.jpg'}
+                      alt={course.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/30 group-hover:from-black/70 transition-all flex flex-col items-center justify-center">
+                      <div className="w-16 h-16 rounded-full bg-white/95 text-slate-900 shadow-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Play size={28} weight="fill" className="ml-1 text-[#0056D2]" />
+                      </div>
+                      <span className="text-white font-bold text-xs mt-3 tracking-wide drop-shadow">
+                        Preview this course
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Card Content & Action Area */}
+                  <div className="p-6 space-y-4">
+
+                    {/* Price Row */}
+                    <div>
+                      <div className="flex items-baseline gap-3">
+                        <span className="text-3xl font-extrabold text-slate-900 font-['Plus_Jakarta_Sans']">
+                          ₹{course.price.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-sm font-semibold text-slate-400 line-through">
+                          ₹{originalPrice.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
+                          {discountPercent}% off
+                        </span>
+                      </div>
+
+                      <div className="text-xs font-semibold text-rose-600 flex items-center gap-1.5 mt-1.5">
+                        <Clock size={14} weight="bold" />
+                        <span>1 day left at this price!</span>
+                      </div>
+                    </div>
+
+                    {/* Primary & Secondary Action CTAs */}
+                    <div id="desktop-price-summary-enroll-btn" className="space-y-2 pt-1">
+                      {isEnrolled ? (
+                        <Link
+                          href={`/courses/${course.slug}/learn`}
+                          className="w-full py-3.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
+                        >
+                          <Play size={16} weight="fill" />
+                          <span>Resume Learning</span>
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleEnrollClick}
+                          disabled={enrolling}
+                          className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center block"
+                        >
+                          {enrolling ? 'Enrolling...' : 'Enroll for Free'}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setDemoModalOpen(true)}
+                        className="w-full py-2.5 px-4 rounded-lg border border-slate-900 hover:bg-slate-50 text-slate-900 font-bold text-xs transition-colors cursor-pointer text-center block"
+                      >
+                        Schedule Free 1-on-1 Consultation
+                      </button>
+                    </div>
+
+                    <div className="text-[11px] text-center text-slate-500 font-medium">
+                      30-Day Money-Back Guarantee
+                    </div>
+
+                    {/* "This course includes:" List (Udemy Reference) */}
+                    <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                      <h4 className="text-xs font-bold text-slate-900">This course includes:</h4>
+                      <ul className="space-y-2 text-xs text-slate-700">
+                        <li className="flex items-center gap-2.5">
+                          <Play size={14} weight="bold" className="text-slate-600 shrink-0" />
+                          <span>{course.duration || '48 Hours'} on-demand video</span>
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <FileText size={14} weight="bold" className="text-slate-600 shrink-0" />
+                          <span>24 practical assignments &amp; labs</span>
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <DownloadSimple size={14} weight="bold" className="text-slate-600 shrink-0" />
+                          <span>Downloadable starter code &amp; PRDs</span>
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <DeviceMobile size={14} weight="bold" className="text-slate-600 shrink-0" />
+                          <span>Access on mobile and desktop</span>
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <InfinityIcon size={14} weight="bold" className="text-slate-600 shrink-0" />
+                          <span>Full lifetime access</span>
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <Certificate size={14} weight="bold" className="text-slate-600 shrink-0" />
+                          <span>Certificate of completion</span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    {/* Share / Gift / Coupon Links */}
+                    <div className="pt-3 border-t border-slate-100 space-y-3">
+                      <div className="flex items-center justify-around text-xs font-bold text-[#0056D2]">
+                        <button
+                          type="button"
+                          onClick={handleShare}
+                          className="hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <ShareNetwork size={14} />
+                          <span>Share</span>
+                        </button>
+                        <span>•</span>
+                        <button
+                          type="button"
+                          onClick={() => setDemoModalOpen(true)}
+                          className="hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <Gift size={14} />
+                          <span>Gift this course</span>
+                        </button>
+                        <span>•</span>
+                        <button
+                          type="button"
+                          onClick={() => setCouponApplied(false)}
+                          className="hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <Tag size={14} />
+                          <span>Apply Coupon</span>
+                        </button>
+                      </div>
+
+                      {/* Coupon Code Input */}
+                      <form onSubmit={handleApplyCoupon} className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value)}
+                          placeholder="Enter Coupon Code"
+                          className="flex-1 px-3 py-1.5 border border-slate-300 rounded text-xs uppercase font-medium focus:outline-none focus:border-[#0056D2]"
+                        />
+                        <button
+                          type="submit"
+                          className="px-4 py-1.5 bg-slate-900 text-white rounded text-xs font-bold hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                          Apply
+                        </button>
+                      </form>
+                      {couponApplied && (
+                        <p className="text-[11px] font-bold text-emerald-600">
+                          Coupon applied successfully!
+                        </p>
+                      )}
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          {/* ─── FULL-WIDTH SECTIONS: "STUDENTS ALSO BOUGHT" AND BELOW ─── */}
+          <div className="w-full space-y-12 mt-14 pt-12 border-t border-slate-200">
               {/* ─────────────────────────────────────────────────────────────
                   SECTION 7: "STUDENTS ALSO BOUGHT" (Udemy Reference Course List)
                  ───────────────────────────────────────────────────────────── */}
@@ -1548,7 +1665,7 @@ export default function CourseDetailClient({
                 {/* Verified Reviews Cards */}
                 <div className="space-y-4 pt-2">
                   <h3 className="text-base font-bold text-slate-900">Reviews</h3>
-                  <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {VERIFIED_REVIEWS.map((rev, idx) => (
                       <div
                         key={idx}
@@ -1614,181 +1731,6 @@ export default function CourseDetailClient({
                   })}
                 </div>
               </section>
-
-            </div>
-
-            {/* ─── RIGHT COLUMN: FLOATING STICKY VIDEO & ENROLL CARD (DESKTOP) ─── */}
-            <div className="hidden lg:block lg:col-span-4 relative">
-              <div className="sticky top-24 -mt-52 lg:-mt-64 z-30">
-                <div className="bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-
-                  {/* Video Preview Box with Play Overlay */}
-                  <div
-                    onClick={() => handleOpenPreview()}
-                    className="relative aspect-video w-full overflow-hidden bg-slate-900 cursor-pointer group"
-                  >
-                    <img
-                      src={course.thumbnail || '/images/courses/fullstack-web.jpg'}
-                      alt={course.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/30 group-hover:from-black/70 transition-all flex flex-col items-center justify-center">
-                      <div className="w-16 h-16 rounded-full bg-white/95 text-slate-900 shadow-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <Play size={28} weight="fill" className="ml-1 text-[#0056D2]" />
-                      </div>
-                      <span className="text-white font-bold text-xs mt-3 tracking-wide drop-shadow">
-                        Preview this course
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Card Content & Action Area */}
-                  <div className="p-6 space-y-4">
-
-                    {/* Price Row */}
-                    <div>
-                      <div className="flex items-baseline gap-3">
-                        <span className="text-3xl font-extrabold text-slate-900 font-['Plus_Jakarta_Sans']">
-                          ₹{course.price.toLocaleString('en-IN')}
-                        </span>
-                        <span className="text-sm font-semibold text-slate-400 line-through">
-                          ₹{originalPrice.toLocaleString('en-IN')}
-                        </span>
-                        <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
-                          {discountPercent}% off
-                        </span>
-                      </div>
-
-                      <div className="text-xs font-semibold text-rose-600 flex items-center gap-1.5 mt-1.5">
-                        <Clock size={14} weight="bold" />
-                        <span>1 day left at this price!</span>
-                      </div>
-                    </div>
-
-                    {/* Primary & Secondary Action CTAs */}
-                    <div id="desktop-price-summary-enroll-btn" className="space-y-2 pt-1">
-                      {isEnrolled ? (
-                        <Link
-                          href={`/courses/${course.slug}/learn`}
-                          className="w-full py-3.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
-                        >
-                          <Play size={16} weight="fill" />
-                          <span>Resume Learning</span>
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleEnrollClick}
-                          disabled={enrolling}
-                          className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center block"
-                        >
-                          {enrolling ? 'Enrolling...' : 'Enroll for Free'}
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => setDemoModalOpen(true)}
-                        className="w-full py-2.5 px-4 rounded-lg border border-slate-900 hover:bg-slate-50 text-slate-900 font-bold text-xs transition-colors cursor-pointer text-center block"
-                      >
-                        Schedule Free 1-on-1 Consultation
-                      </button>
-                    </div>
-
-                    <div className="text-[11px] text-center text-slate-500 font-medium">
-                      30-Day Money-Back Guarantee
-                    </div>
-
-                    {/* "This course includes:" List (Udemy Reference) */}
-                    <div className="pt-3 border-t border-slate-100 space-y-2.5">
-                      <h4 className="text-xs font-bold text-slate-900">This course includes:</h4>
-                      <ul className="space-y-2 text-xs text-slate-700">
-                        <li className="flex items-center gap-2.5">
-                          <Play size={14} weight="bold" className="text-slate-600 shrink-0" />
-                          <span>{course.duration || '48 Hours'} on-demand video</span>
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <FileText size={14} weight="bold" className="text-slate-600 shrink-0" />
-                          <span>24 practical assignments &amp; labs</span>
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <DownloadSimple size={14} weight="bold" className="text-slate-600 shrink-0" />
-                          <span>Downloadable starter code &amp; PRDs</span>
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <DeviceMobile size={14} weight="bold" className="text-slate-600 shrink-0" />
-                          <span>Access on mobile and desktop</span>
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <InfinityIcon size={14} weight="bold" className="text-slate-600 shrink-0" />
-                          <span>Full lifetime access</span>
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <Certificate size={14} weight="bold" className="text-slate-600 shrink-0" />
-                          <span>Certificate of completion</span>
-                        </li>
-                      </ul>
-                    </div>
-
-                    {/* Share / Gift / Coupon Links */}
-                    <div className="pt-3 border-t border-slate-100 space-y-3">
-                      <div className="flex items-center justify-around text-xs font-bold text-[#0056D2]">
-                        <button
-                          type="button"
-                          onClick={handleShare}
-                          className="hover:underline flex items-center gap-1 cursor-pointer"
-                        >
-                          <ShareNetwork size={14} />
-                          <span>Share</span>
-                        </button>
-                        <span>•</span>
-                        <button
-                          type="button"
-                          onClick={() => setDemoModalOpen(true)}
-                          className="hover:underline flex items-center gap-1 cursor-pointer"
-                        >
-                          <Gift size={14} />
-                          <span>Gift this course</span>
-                        </button>
-                        <span>•</span>
-                        <button
-                          type="button"
-                          onClick={() => setCouponApplied(false)}
-                          className="hover:underline flex items-center gap-1 cursor-pointer"
-                        >
-                          <Tag size={14} />
-                          <span>Apply Coupon</span>
-                        </button>
-                      </div>
-
-                      {/* Coupon Code Input */}
-                      <form onSubmit={handleApplyCoupon} className="flex gap-2 pt-1">
-                        <input
-                          type="text"
-                          value={couponCode}
-                          onChange={(e) => setCouponCode(e.target.value)}
-                          placeholder="Enter Coupon Code"
-                          className="flex-1 px-3 py-1.5 border border-slate-300 rounded text-xs uppercase font-medium focus:outline-none focus:border-[#0056D2]"
-                        />
-                        <button
-                          type="submit"
-                          className="px-4 py-1.5 bg-slate-900 text-white rounded text-xs font-bold hover:bg-slate-800 transition-colors cursor-pointer"
-                        >
-                          Apply
-                        </button>
-                      </form>
-                      {couponApplied && (
-                        <p className="text-[11px] font-bold text-emerald-600">
-                          Coupon applied successfully!
-                        </p>
-                      )}
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-            </div>
-
           </div>
         </div>
       </main>
