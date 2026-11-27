@@ -210,7 +210,7 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
     allLectures[0] || DEFAULT_SYLLABUS[0].lectures![0]
   )
   const [videoSrc, setVideoSrc] = useState<string>(
-    allLectures[0]?.videoUrl || DEFAULT_SYLLABUS[0].lectures![0].videoUrl
+    allLectures[0]?.videoUrl || DEFAULT_SYLLABUS[0].lectures![0].videoUrl || ''
   )
 
   useEffect(() => {
