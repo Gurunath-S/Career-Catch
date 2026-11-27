@@ -415,7 +415,7 @@ export default function CourseDetailClient({
             const el = document.getElementById(tab)
             if (el) {
               const rect = el.getBoundingClientRect()
-              if (rect.top <= 220) {
+              if (rect.top <= 140) {
                 setActiveTab(tab)
                 break
               }
@@ -434,7 +434,7 @@ export default function CourseDetailClient({
     setActiveTab(id)
     const el = document.getElementById(id)
     if (el) {
-      const yOffset = -140
+      const yOffset = -90
       const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset
       window.scrollTo({ top: y, behavior: 'smooth' })
     }
@@ -598,7 +598,7 @@ export default function CourseDetailClient({
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between">
-        <Navbar />
+        <Navbar className={isSticky ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} />
 
       {/* ─── Breadcrumb Navigation ──────────────────────────────────── */}
       <Breadcrumbs
@@ -620,7 +620,7 @@ export default function CourseDetailClient({
   if (!course) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between">
-        <Navbar />
+        <Navbar className={isSticky ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} />
 
       {/* ─── Breadcrumb Navigation ──────────────────────────────────── */}
       <Breadcrumbs
@@ -652,7 +652,7 @@ export default function CourseDetailClient({
 
   return (
     <div className="bg-[#FFFFFF] min-h-screen flex flex-col justify-between font-['Inter'] text-slate-900">
-      <Navbar />
+      <Navbar className={isSticky ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} />
 
       {/* ─── Breadcrumb Navigation ──────────────────────────────────── */}
       <Breadcrumbs
@@ -665,7 +665,7 @@ export default function CourseDetailClient({
 
       {/* ─── Sticky Sub-Navbar on Scroll ────────────────────────────── */}
       {isSticky && (
-        <div className="fixed top-[68px] left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-md transition-all duration-200">
+        <div className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-md transition-all duration-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between py-2.5 gap-4">
               <div className="flex flex-col min-w-0 pr-4">
