@@ -265,15 +265,15 @@ const DEFAULT_SYLLABUS: SyllabusSection[] = [
 const COURSE_FAQS = [
   {
     q: 'Who is eligible to join this course?',
-    a: 'College students (B.Tech, BCA, MCA, B.Sc), fresh graduates, and working professionals looking to transition into high-growth software engineering or data roles are eligible. No prior advanced programming experience is required as we build progressively from fundamentals.',
+    a: 'Learners (B.Tech, BCA, MCA, B.Sc), fresh graduates, and working professionals looking to transition into high-growth software engineering or data roles are eligible. No prior advanced programming experience is required as we build progressively from fundamentals.',
   },
   {
     q: 'How does course enrollment work?',
-    a: 'Once you enroll, you get immediate access to your student dashboard, onboarding orientation, curriculum materials, and community channels.',
+    a: 'Once you enroll, you get immediate access to your learning dashboard, onboarding orientation, curriculum materials, and community channels.',
   },
   {
     q: 'What is the schedule and weekly time commitment?',
-    a: 'Sessions and coursework are structured flexibly with complete access on your student dashboard. We recommend dedicating 6 to 8 hours per week for learning modules, coding assignments, and capstone project development.',
+    a: 'Sessions and coursework are structured flexibly with complete access on your learning dashboard. We recommend dedicating 6 to 8 hours per week for learning modules, coding assignments, and capstone project development.',
   },
   {
     q: 'Will I receive a verifiable certificate upon completion?',
@@ -313,7 +313,7 @@ const VERIFIED_REVIEWS = [
     name: 'Aditya M.',
     date: 'Reviewed Sep 28, 2026',
     rating: 5,
-    text: 'Excellent pacing for working professionals and students alike. The flexible curriculum and practical assignments allowed me to upskill without disturbing my college schedule.',
+    text: 'Excellent pacing for working professionals and learners alike. The flexible curriculum and practical assignments allowed me to upskill without disturbing my busy schedule.',
   },
 ]
 
@@ -674,7 +674,7 @@ export default function CourseDetailClient({
                 <div className="flex items-center gap-2 text-xs text-slate-600">
                   <span className="font-bold text-amber-500">{course.rating || 4.8} ★</span>
                   <span className="text-slate-400">({(course.reviews || 312).toLocaleString()} ratings)</span>
-                  <span className="hidden sm:inline text-slate-400">• {(course.reviews * 12 + 1420).toLocaleString()} students</span>
+                  <span className="hidden sm:inline text-slate-400">• {(course.reviews * 12 + 1420).toLocaleString()} learners</span>
                 </div>
               </div>
 
@@ -819,7 +819,7 @@ export default function CourseDetailClient({
 
                   {/* Learners Count */}
                   <span className="text-slate-700 font-medium">
-                    {(course.reviews * 12 + 1420).toLocaleString()} students enrolled
+                    {(course.reviews * 12 + 1420).toLocaleString()} learners enrolled
                   </span>
                 </div>
 
@@ -1229,7 +1229,7 @@ export default function CourseDetailClient({
                     }`}
                 >
                   <p>
-                    Welcome to <strong>{course.title}</strong>, an intensive career-launchpad program built specifically for aspiring engineers, computer science students, and career switchers wanting to build production software.
+                    Welcome to <strong>{course.title}</strong>, an intensive career-launchpad program built specifically for aspiring engineers, graduates, and career switchers wanting to build production software.
                   </p>
                   <p>
                     Unlike generic tutorial courses that only cover theoretical syntax, this track is completely centered around <strong>building and shipping real production systems</strong>. You will design database schemas, write modular RESTful APIs, configure Docker containers, and set up continuous integration pipelines.
@@ -1241,9 +1241,9 @@ export default function CourseDetailClient({
                     <strong>Who this course is for:</strong>
                   </p>
                   <ul className="list-disc pl-5 space-y-1">
-                    <li>College students (B.Tech, BCA, MCA, B.Sc) aiming for high-paying product company placements.</li>
+                    <li>Aspiring professionals and graduates aiming for high-paying product company placements.</li>
                     <li>Frontend developers wanting to transition into high-scale Full Stack engineering.</li>
-                    <li>Professionals seeking to upskill into modern architectures, cloud deployment, and system design.</li>
+                    <li>Developers seeking to upskill into modern architectures, cloud deployment, and system design.</li>
                   </ul>
                 </div>
 
@@ -1433,14 +1433,14 @@ export default function CourseDetailClient({
 
           </div>
 
-          {/* ─── FULL-WIDTH SECTIONS: "STUDENTS ALSO BOUGHT" AND BELOW ─── */}
+          {/* ─── FULL-WIDTH SECTIONS: "PEOPLE ALSO BOUGHT" AND BELOW ─── */}
           <div className="w-full space-y-12 mt-14 pt-12 border-t border-slate-200">
               {/* ─────────────────────────────────────────────────────────────
-                  SECTION 7: "STUDENTS ALSO BOUGHT" (Udemy Reference Course List)
+                  SECTION 7: "PEOPLE ALSO BOUGHT"
                  ───────────────────────────────────────────────────────────── */}
               <div className="space-y-4">
                 <h2 className="text-xl sm:text-2xl font-bold font-['Plus_Jakarta_Sans'] text-slate-900">
-                  Students also bought
+                  People also bought
                 </h2>
 
                 <div className="divide-y divide-slate-200 border-y border-slate-200">
@@ -1603,7 +1603,7 @@ export default function CourseDetailClient({
                       </div>
                       <div className="flex items-center gap-2">
                         <Users size={14} weight="duotone" className="text-blue-600" />
-                        <span>{(course.reviews * 18 + 5000).toLocaleString()} Students</span>
+                        <span>{(course.reviews * 18 + 5000).toLocaleString()} Learners</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Play size={14} weight="fill" className="text-blue-600" />
@@ -1619,11 +1619,11 @@ export default function CourseDetailClient({
               </section>
 
               {/* ─────────────────────────────────────────────────────────────
-                  SECTION 10: "STUDENT FEEDBACK & REVIEWS" (Udemy Breakdown)
+                  SECTION 10: "REVIEWS & RATING BREAKDOWN"
                  ───────────────────────────────────────────────────────────── */}
               <section id="reviews" className="scroll-mt-36 space-y-6">
                 <h2 className="text-xl sm:text-2xl font-bold font-['Plus_Jakarta_Sans'] text-slate-900">
-                  Student feedback
+                  Reviews &amp; Ratings
                 </h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
