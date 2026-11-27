@@ -71,7 +71,11 @@ const EXPLORE_CATEGORIES = [
   },
 ]
 
-export default function Navbar() {
+interface NavbarProps {
+  className?: string
+}
+
+export default function Navbar({ className = '' }: NavbarProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user, logout } = useStudentAuth()
@@ -168,7 +172,7 @@ export default function Navbar() {
       <header
         className={`sticky top-0 z-50 transition-all duration-200 bg-white font-['Inter'] ${
           scrolled ? 'shadow-xs border-b border-slate-200/90' : 'border-b border-slate-200'
-        }`}
+        } ${className}`}
         style={{ height: '68px' }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3 sm:gap-6">
