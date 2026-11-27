@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
+import Breadcrumbs from '@/components/layout/Breadcrumbs'
 import Footer from '@/components/layout/Footer'
 import { apiService } from '@/services/api'
 import { Course } from '@careercatch/shared-types'
@@ -598,6 +599,15 @@ export default function CourseDetailClient({
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between">
         <Navbar />
+
+      {/* ─── Breadcrumb Navigation ──────────────────────────────────── */}
+      <Breadcrumbs
+        items={[
+          { label: 'Browse', href: '/courses' },
+          { label: course.category, href:  },
+          { label: course.title },
+        ]}
+      />
         <div className="flex flex-col items-center justify-center py-32 gap-3">
           <div className="w-9 h-9 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-semibold text-slate-500">Loading course curriculum...</p>
@@ -611,6 +621,15 @@ export default function CourseDetailClient({
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between">
         <Navbar />
+
+      {/* ─── Breadcrumb Navigation ──────────────────────────────────── */}
+      <Breadcrumbs
+        items={[
+          { label: 'Browse', href: '/courses' },
+          { label: course.category, href:  },
+          { label: course.title },
+        ]}
+      />
         <div className="flex flex-col items-center justify-center py-32 px-4 text-center">
           <h2 className="text-2xl font-bold text-slate-900 mb-2">Course Not Found</h2>
           <p className="text-sm text-slate-600 mb-6 max-w-md">
@@ -634,6 +653,15 @@ export default function CourseDetailClient({
   return (
     <div className="bg-[#FFFFFF] min-h-screen flex flex-col justify-between font-['Inter'] text-slate-900">
       <Navbar />
+
+      {/* ─── Breadcrumb Navigation ──────────────────────────────────── */}
+      <Breadcrumbs
+        items={[
+          { label: 'Browse', href: '/courses' },
+          { label: course.category, href:  },
+          { label: course.title },
+        ]}
+      />
 
       {/* ─── Sticky Sub-Navbar on Scroll ────────────────────────────── */}
       {isSticky && (
