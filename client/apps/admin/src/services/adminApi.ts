@@ -1,27 +1,182 @@
-import { Event, Enquiry, PresignedUploadResponse } from '@careercatch/shared-types'
+import { Event, Enquiry, PresignedUploadResponse, Course, DemoRequest } from '@careercatch/shared-types'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'
 
-function getAuthHeader(): Record<string, string> {
-  const token = localStorage.getItem('careercatch_admin_token')
-  return token ? { Authorization: `Bearer ${token}` } : {}
+function getAdminMutationHeaders(): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+  }
+}
+
+export interface AdminUser {
+  id: string
+  email: string
+  name: string
+  role: 'SUPER_ADMIN' | 'ADMIN' | 'EDITOR' | 'STUDENT'
+  avatar?: string | null
+}
+
+export interface StudentListItem {
+  id: string
+  name: string
+  email: string
+  avatar?: string | null
+  createdAt: string
+  studentProfile?: {
+    phone?: string | null
+    college?: string | null
+    education?: string | null
+    graduationYear?: number | null
+    skills?: string[]
+    _count?: { eventRegistrations: number }
+  } | null
+  enrollments: {
+    total: number
+    active: number
+    completed: number
+  }
+}
+
+export interface StudentDetail {
+  id: string
+  name: string
+  email: string
+  avatar?: string | null
+  createdAt: string
+  studentProfile?: {
+    phone?: string | null
+    education?: string | null
+    college?: string | null
+    graduationYear?: number | null
+    currentRole?: string | null
+    learningGoal?: string | null
+    desiredRoles?: string[]
+    interestedCourse?: string | null
+    bio?: string | null
+    resumeUrl?: string | null
+    skills: string[]
+    eventRegistrations?: Array<{
+      id: string
+      eventId: string
+      createdAt: string
+      event: {
+        id: string
+        title: string
+        slug: string
+        eventDate: string
+        duration: string
+        location: string
+      }
+    }>
+  } | null
+  enrollments: Array<{
+    id: number
+    studentName: string
+    email: string
+    phone: string
+    courseId: number
+    status: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED'
+    paymentId?: string | null
+    amount?: number | null
+    createdAt: string
+    course: {
+      id: number
+      title: string
+      slug: string
+      category: string
+      duration: string
+      thumbnail?: string | null
+      isArchived?: boolean
+    }
+  }>
+}
+
+export interface EnrollmentItem {
+  id: number
+  studentName: string
+  email: string
+  phone: string
+  courseId: number
+  status: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED'
+  paymentId?: string | null
+  amount?: number | null
+  createdAt: string
+  course: {
+    id: number
+    title: string
+    slug: string
+    category: string
+    thumbnail?: string | null
+    isArchived?: boolean
+  }
+}
+
+export interface AuditLogItem {
+  id: number
+  action: string
+  entity: string
+  entityId?: string | null
+  actorId: string
+  actorEmail: string
+  details?: any
+  ipAddress?: string | null
+  createdAt: string
+}
+
+export interface PaginatedResult<T> {
+  data: T[]
+  meta: {
+    total: number
+    page: number
+    limit: number
+    totalPages: number
+  }
 }
 
 export const adminApi = {
-  async login(email: string, password: string) {
+  async getMe(): Promise<AdminUser> {
+    const res = await fetch(`${API_BASE}/auth/admin/me`, {
+      credentials: 'include',
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Session verification failed')
+    return data.data
+  },
+
+  async login(email: string, password: string): Promise<AdminUser> {
     const res = await fetch(`${API_BASE}/auth/admin/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      credentials: 'include',
       body: JSON.stringify({ email, password }),
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.message || 'Login failed')
-    return data.data
+    return data.data.user
+  },
+
+  async logout(): Promise<void> {
+    const res = await fetch(`${API_BASE}/auth/admin/logout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      credentials: 'include',
+    })
+    if (!res.ok) {
+      const data = await res.json()
+      throw new Error(data.message || 'Logout failed')
+    }
   },
 
   async listEvents(): Promise<Event[]> {
     const res = await fetch(`${API_BASE}/events?publishedOnly=false`, {
-      headers: { ...getAuthHeader() },
+      credentials: 'include',
     })
     const data = await res.json()
     return data.data || []
@@ -30,7 +185,8 @@ export const adminApi = {
   async createEvent(eventData: Partial<Event>): Promise<Event> {
     const res = await fetch(`${API_BASE}/events`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
       body: JSON.stringify(eventData),
     })
     const data = await res.json()
@@ -41,7 +197,8 @@ export const adminApi = {
   async updateEvent(id: string, eventData: Partial<Event>): Promise<Event> {
     const res = await fetch(`${API_BASE}/events/${id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
       body: JSON.stringify(eventData),
     })
     const data = await res.json()
@@ -52,7 +209,8 @@ export const adminApi = {
   async deleteEvent(id: string): Promise<void> {
     const res = await fetch(`${API_BASE}/events/${id}`, {
       method: 'DELETE',
-      headers: { ...getAuthHeader() },
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
     })
     if (!res.ok) {
       const data = await res.json()
@@ -63,7 +221,8 @@ export const adminApi = {
   async togglePublish(id: string, isPublished: boolean): Promise<Event> {
     const res = await fetch(`${API_BASE}/events/${id}/publish`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
       body: JSON.stringify({ isPublished }),
     })
     const data = await res.json()
@@ -73,7 +232,8 @@ export const adminApi = {
   async getPresignedUploadUrl(fileName: string, fileType: string, folder = 'events'): Promise<PresignedUploadResponse> {
     const res = await fetch(`${API_BASE}/uploads/presigned-url`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
       body: JSON.stringify({ fileName, fileType, folder, fileSize: 4 * 1024 * 1024 }),
     })
     const data = await res.json()
@@ -89,23 +249,224 @@ export const adminApi = {
     })
   },
 
-  async listEnquiries(): Promise<Enquiry[]> {
-    const res = await fetch(`${API_BASE}/enquiries`, {
-      headers: { ...getAuthHeader() },
+  async listEnquiries(query?: { page?: number; limit?: number; search?: string; status?: string }): Promise<PaginatedResult<Enquiry>> {
+    const params = new URLSearchParams()
+    if (query?.page) params.set('page', String(query.page))
+    if (query?.limit) params.set('limit', String(query.limit))
+    if (query?.search) params.set('search', query.search)
+    if (query?.status && query.status !== 'ALL') params.set('status', query.status)
+
+    const res = await fetch(`${API_BASE}/enquiries?${params.toString()}`, {
+      credentials: 'include',
     })
     const data = await res.json()
-    return data.data || []
+    return {
+      data: data.data || [],
+      meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
+    }
+  },
+
+  async listAuditLogs(query?: { page?: number; limit?: number; search?: string; entity?: string; action?: string }): Promise<PaginatedResult<AuditLogItem>> {
+    const params = new URLSearchParams()
+    if (query?.page) params.set('page', String(query.page))
+    if (query?.limit) params.set('limit', String(query.limit))
+    if (query?.search) params.set('search', query.search)
+    if (query?.entity && query.entity !== 'ALL') params.set('entity', query.entity)
+    if (query?.action && query.action !== 'ALL') params.set('action', query.action)
+
+    const res = await fetch(`${API_BASE}/audit-logs?${params.toString()}`, {
+      credentials: 'include',
+    })
+    const data = await res.json()
+    return {
+      data: data.data || [],
+      meta: data.meta || { total: (data.data || []).length, page: 1, limit: 25, totalPages: 1 },
+    }
   },
 
   async updateEnquiryStatus(id: number, status: string, notes?: string): Promise<void> {
     const res = await fetch(`${API_BASE}/enquiries/${id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
       body: JSON.stringify({ status, notes }),
     })
     if (!res.ok) {
       const data = await res.json()
       throw new Error(data.message || 'Failed to update enquiry')
     }
+  },
+
+  async listCourses(): Promise<PaginatedResult<Course>> {
+    const res = await fetch(`${API_BASE}/courses?publishedOnly=false&limit=100`, {
+      credentials: 'include',
+    })
+    const data = await res.json()
+    return {
+      data: data.data || [],
+      meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
+    }
+  },
+
+  async getCourse(idOrSlug: string | number): Promise<Course> {
+    const res = await fetch(`${API_BASE}/courses/${idOrSlug}`, {
+      credentials: 'include',
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch course')
+    return data.data
+  },
+
+  async createCourse(courseData: Partial<Course>): Promise<Course> {
+    const res = await fetch(`${API_BASE}/courses`, {
+      method: 'POST',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(courseData),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to create course')
+    return data.data
+  },
+
+  async updateCourse(id: number, courseData: Partial<Course>): Promise<Course> {
+    const res = await fetch(`${API_BASE}/courses/${id}`, {
+      method: 'PUT',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(courseData),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to update course')
+    return data.data
+  },
+
+  async deleteCourse(id: number): Promise<void> {
+    const res = await fetch(`${API_BASE}/courses/${id}`, {
+      method: 'DELETE',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to delete course')
+  },
+
+  async toggleCoursePublish(id: number, isPublished: boolean): Promise<Course> {
+    const res = await fetch(`${API_BASE}/courses/${id}/publish`, {
+      method: 'PATCH',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({ isPublished }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to update course publish status')
+    return data.data
+  },
+
+  async archiveCourse(id: number, isArchived: boolean): Promise<Course> {
+    const res = await fetch(`${API_BASE}/courses/${id}/archive`, {
+      method: 'PATCH',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({ isArchived }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to update course archive status')
+    return data.data
+  },
+
+  async listStudents(query?: { page?: number; limit?: number; search?: string }): Promise<PaginatedResult<StudentListItem>> {
+    const params = new URLSearchParams()
+    if (query?.page) params.set('page', String(query.page))
+    if (query?.limit) params.set('limit', String(query.limit))
+    if (query?.search) params.set('search', query.search)
+
+    const res = await fetch(`${API_BASE}/students?${params.toString()}`, {
+      credentials: 'include',
+    })
+    const data = await res.json()
+    return {
+      data: data.data || [],
+      meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
+    }
+  },
+
+  async getStudentById(id: string): Promise<StudentDetail> {
+    const res = await fetch(`${API_BASE}/students/${id}`, {
+      credentials: 'include',
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch student details')
+    return data.data
+  },
+
+  async listEnrollments(query?: { page?: number; limit?: number; search?: string; status?: string }): Promise<PaginatedResult<EnrollmentItem>> {
+    const params = new URLSearchParams()
+    if (query?.page) params.set('page', String(query.page))
+    if (query?.limit) params.set('limit', String(query.limit))
+    if (query?.search) params.set('search', query.search)
+    if (query?.status && query.status !== 'ALL') params.set('status', query.status)
+
+    const res = await fetch(`${API_BASE}/students/admin/enrollments?${params.toString()}`, {
+      credentials: 'include',
+    })
+    const data = await res.json()
+    return {
+      data: data.data || [],
+      meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
+    }
+  },
+
+  async updateEnrollmentStatus(id: number, status: string): Promise<EnrollmentItem> {
+    const res = await fetch(`${API_BASE}/students/admin/enrollments/${id}/status`, {
+      method: 'PATCH',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({ status }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to update enrollment status')
+    return data.data
+  },
+
+  async listDemos(query?: { page?: number; limit?: number; search?: string; status?: string }): Promise<PaginatedResult<DemoRequest>> {
+    const params = new URLSearchParams()
+    if (query?.page) params.set('page', String(query.page))
+    if (query?.limit) params.set('limit', String(query.limit))
+    if (query?.search) params.set('search', query.search)
+    if (query?.status && query.status !== 'ALL') params.set('status', query.status)
+
+    const res = await fetch(`${API_BASE}/demos?${params.toString()}`, {
+      credentials: 'include',
+    })
+    const data = await res.json()
+    return {
+      data: data.data || [],
+      meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
+    }
+  },
+
+  async updateDemoStatus(id: number, payload: { status?: string; notes?: string; assignedTo?: string }): Promise<DemoRequest> {
+    const res = await fetch(`${API_BASE}/demos/${id}/status`, {
+      method: 'PATCH',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to update demo booking')
+    return data.data
+  },
+
+  async enrollStudent(payload: { email: string; courseId: number; studentName?: string; phone?: string; enquiryId?: number }) {
+    const res = await fetch(`${API_BASE}/students/admin/enroll`, {
+      method: 'POST',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to enroll student')
+    return data
   },
 }
