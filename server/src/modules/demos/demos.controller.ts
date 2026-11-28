@@ -3,6 +3,7 @@ import { prisma } from '../../config/db'
 import { successResponse, paginatedResponse } from '../../utils/apiResponse'
 import { ApiError } from '../../utils/apiError'
 import { AuthRequest } from '../../middlewares/auth'
+import { logAuditEvent } from '../audit/audit.service'
 
 let fallbackDemoRequests: any[] = []
 
@@ -101,6 +102,15 @@ export async function updateDemoStatus(req: AuthRequest, res: Response, next: Ne
         notes: notes !== undefined ? notes : undefined,
         assignedTo: assignedTo !== undefined ? assignedTo : undefined,
       },
+    })
+
+    logAuditEvent({
+      action: 'DEMO_STATUS_UPDATED',
+      entity: 'DemoRequest',
+      entityId: updated.id,
+      actorId: req.user?.id || 'admin',
+      actorEmail: req.user?.email || 'admin@careercatch.in',
+      details: { status: updated.status, assignedTo: updated.assignedTo },
     })
 
     return successResponse(res, updated, 'Demo request status updated successfully')
