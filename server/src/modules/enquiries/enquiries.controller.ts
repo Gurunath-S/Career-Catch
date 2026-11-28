@@ -3,33 +3,8 @@ import { prisma } from '../../config/db'
 import { successResponse, paginatedResponse } from '../../utils/apiResponse'
 import { ApiError } from '../../utils/apiError'
 import { Enquiry } from '@careercatch/shared-types'
-
-let fallbackEnquiries: Enquiry[] = [
-  {
-    id: 1,
-    fullName: 'Rahul Varma',
-    email: 'rahul.varma@example.com',
-    phone: '9845123456',
-    course: 'Full Stack Web Development',
-    message: 'Interested in the upcoming weekend batch with placement guarantee.',
-    source: 'Website Hero Form',
-    status: 'NEW',
-    notes: 'Called once, requested call back at 6pm.',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 2,
-    fullName: 'Ananya Sen',
-    email: 'ananya.sen@example.com',
-    phone: '9731298765',
-    course: 'Data Science & Machine Learning',
-    message: 'Looking for syllabus details and EMI payment plans.',
-    source: 'Floating CTA',
-    status: 'CONTACTED',
-    notes: 'Counselor demo scheduled.',
-    createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-  },
-]
+import { logAuditEvent } from '../audit/audit.service'
+import { AuthRequest } from '../../middlewares/auth'
 
 export async function submitEnquiry(req: Request, res: Response, next: NextFunction) {
   try {
@@ -48,21 +23,11 @@ export async function submitEnquiry(req: Request, res: Response, next: NextFunct
       course: course ? String(course).trim() : null,
       message: message ? String(message).trim() : null,
       source: source || 'Course Enquiry Form',
+      status: 'NEW' as const,
     }
 
-    try {
-      const created = await prisma.enquiry.create({ data: payload })
-      return successResponse(res, created, 'Course enquiry submitted successfully', 201)
-    } catch {
-      const newEnquiry: Enquiry = {
-        id: fallbackEnquiries.length + 1,
-        ...payload,
-        status: 'NEW',
-        createdAt: new Date().toISOString(),
-      }
-      fallbackEnquiries.unshift(newEnquiry)
-      return successResponse(res, newEnquiry, 'Course enquiry submitted successfully', 201)
-    }
+    const created = await prisma.enquiry.create({ data: payload })
+    return successResponse(res, created, 'Course enquiry submitted successfully', 201)
   } catch (error) {
     next(error)
   }
@@ -70,59 +35,68 @@ export async function submitEnquiry(req: Request, res: Response, next: NextFunct
 
 export async function listEnquiries(req: Request, res: Response, next: NextFunction) {
   try {
-    const { status, page = '1', limit = '10' } = req.query
-    const pageNum = parseInt(page as string, 10)
-    const limitNum = parseInt(limit as string, 10)
+    const { status, search, page = '1', limit = '20' } = req.query
+    const pageNum = Math.max(1, parseInt(page as string, 10))
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit as string, 10)))
 
-    try {
-      const where: Record<string, unknown> = {}
-      if (status && typeof status === 'string') where.status = status
+    const andConditions: any[] = []
 
-      const [total, data] = await Promise.all([
-        prisma.enquiry.count({ where }),
-        prisma.enquiry.findMany({
-          where,
-          skip: (pageNum - 1) * limitNum,
-          take: limitNum,
-          orderBy: { createdAt: 'desc' },
-        }),
-      ])
-
-      if (total > 0) {
-        return paginatedResponse(res, data as Enquiry[], pageNum, limitNum, total)
-      }
-    } catch {
-      // DB offline fallback
+    if (status && typeof status === 'string' && status !== 'ALL') {
+      andConditions.push({ status })
     }
 
-    let filtered = [...fallbackEnquiries]
-    if (status && typeof status === 'string') {
-      filtered = filtered.filter((e) => e.status === status)
+    if (search && typeof search === 'string' && search.trim()) {
+      const s = search.trim()
+      andConditions.push({
+        OR: [
+          { fullName: { contains: s, mode: 'insensitive' } },
+          { email: { contains: s, mode: 'insensitive' } },
+          { phone: { contains: s, mode: 'insensitive' } },
+          { college: { contains: s, mode: 'insensitive' } },
+          { course: { contains: s, mode: 'insensitive' } },
+        ],
+      })
     }
 
-    return paginatedResponse(res, filtered, pageNum, limitNum, filtered.length)
+    const where = andConditions.length > 0 ? { AND: andConditions } : {}
+
+    const [total, data] = await Promise.all([
+      prisma.enquiry.count({ where }),
+      prisma.enquiry.findMany({
+        where,
+        skip: (pageNum - 1) * limitNum,
+        take: limitNum,
+        orderBy: { createdAt: 'desc' },
+      }),
+    ])
+
+    return paginatedResponse(res, data as Enquiry[], pageNum, limitNum, total)
   } catch (error) {
     next(error)
   }
 }
 
-export async function updateEnquiry(req: Request, res: Response, next: NextFunction) {
+export async function updateEnquiry(req: AuthRequest, res: Response, next: NextFunction) {
   try {
     const id = parseInt(req.params.id as string, 10)
+    if (isNaN(id)) throw ApiError.badRequest('Invalid enquiry ID')
     const data = req.body
 
-    try {
-      const updated = await prisma.enquiry.update({
-        where: { id },
-        data,
-      })
-      return successResponse(res, updated, 'Enquiry updated successfully')
-    } catch {
-      const idx = fallbackEnquiries.findIndex((e) => e.id === id)
-      if (idx === -1) throw ApiError.notFound('Enquiry not found')
-      fallbackEnquiries[idx] = { ...fallbackEnquiries[idx], ...data }
-      return successResponse(res, fallbackEnquiries[idx], 'Enquiry updated successfully')
-    }
+    const updated = await prisma.enquiry.update({
+      where: { id },
+      data,
+    })
+
+    logAuditEvent({
+      action: 'ENQUIRY_UPDATED',
+      entity: 'Enquiry',
+      entityId: updated.id,
+      actorId: req.user?.id || 'admin',
+      actorEmail: req.user?.email || 'admin@careercatch.in',
+      details: { status: updated.status, notes: updated.notes },
+    })
+
+    return successResponse(res, updated, 'Enquiry updated successfully')
   } catch (error) {
     next(error)
   }
