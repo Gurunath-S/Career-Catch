@@ -6,6 +6,7 @@ import { prisma } from '../../config/db'
 import { config } from '../../config/env'
 import { ApiError } from '../../utils/apiError'
 import { successResponse } from '../../utils/apiResponse'
+import { logAuditEvent } from '../audit/audit.service'
 import { AuthRequest } from '../../middlewares/auth'
 
 const googleOAuthClient = new OAuth2Client()
@@ -54,6 +55,18 @@ export async function adminLogin(req: Request, res: Response, next: NextFunction
       { expiresIn: '7d' }
     )
 
+    setAdminSessionCookie(res, token)
+
+    logAuditEvent({
+      action: 'ADMIN_LOGIN',
+      entity: 'User',
+      entityId: user.id,
+      actorId: user.id,
+      actorEmail: user.email,
+      details: { role: user.role },
+      ipAddress: req.ip,
+    })
+
     return successResponse(
       res,
       {
@@ -65,6 +78,25 @@ export async function adminLogin(req: Request, res: Response, next: NextFunction
   } catch (error) {
     next(error)
   }
+}
+
+function setAdminSessionCookie(res: Response, token: string) {
+  res.cookie('careercatch_admin_session', token, {
+    httpOnly: true,
+    secure: config.nodeEnv === 'production',
+    sameSite: 'lax',
+    maxAge: 8 * 60 * 60 * 1000, // 8-hour shift window
+    path: '/',
+  })
+}
+
+export async function adminLogout(req: Request, res: Response) {
+  res.clearCookie('careercatch_admin_session', { path: '/' })
+  return successResponse(res, null, 'Admin logged out successfully')
+}
+
+export async function getAdminMe(req: AuthRequest, res: Response) {
+  return successResponse(res, req.user)
 }
 
 function setStudentSessionCookie(res: Response, token: string) {
