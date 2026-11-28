@@ -75,7 +75,7 @@ export function EventsList() {
   )
 
   return (
-    <div className="space-y-6 max-w-7xl font-inter">
+    <div className="space-y-6 w-full min-w-0 font-inter">
       {/* Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
