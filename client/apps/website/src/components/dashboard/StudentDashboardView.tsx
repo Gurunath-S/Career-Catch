@@ -178,17 +178,29 @@ export function StudentDashboardView() {
     }
   }
 
-  // Dynamic available categories
+  // Dynamic available categories from enrolled courses only
   const availableCategories = useMemo(() => {
     const cats = new Set<string>()
     coursesData.all.forEach((enrollment) => {
-      if (enrollment.course?.category) {
-        cats.add(enrollment.course.category)
+      const cat = enrollment.course?.category?.trim()
+      if (cat) {
+        cats.add(cat)
       }
     })
-    const standardCategories = ['Full Stack', 'Data Science', 'Cloud Computing', 'UI/UX Design', 'DevOps']
-    standardCategories.forEach((cat) => cats.add(cat))
     return Array.from(cats).sort()
+  }, [coursesData.all])
+
+  // Dynamic available levels from enrolled courses only
+  const availableLevels = useMemo(() => {
+    const levels = new Set<string>()
+    coursesData.all.forEach((enrollment) => {
+      const lvl = enrollment.course?.level?.trim()
+      if (lvl) {
+        const formatted = lvl.charAt(0).toUpperCase() + lvl.slice(1).toLowerCase()
+        levels.add(formatted)
+      }
+    })
+    return Array.from(levels).sort()
   }, [coursesData.all])
 
   // Determine active base course collection based on tab
@@ -586,9 +598,11 @@ export function StudentDashboardView() {
                         className="appearance-none pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:border-slate-400 focus:outline-none focus:border-[#0056D2] cursor-pointer shadow-2xs"
                       >
                         <option value="All">All Levels</option>
-                        <option value="Beginner">Beginner</option>
-                        <option value="Intermediate">Intermediate</option>
-                        <option value="Advanced">Advanced</option>
+                        {availableLevels.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            {lvl}
+                          </option>
+                        ))}
                       </select>
                       <GraduationCap
                         size={14}
@@ -643,8 +657,8 @@ export function StudentDashboardView() {
                 </div>
               </div>
 
-              {/* Quick Category Pills (Courses only) */}
-              {activeTab !== 'certificates' && activeTab !== 'demos' && (
+              {/* Quick Category Pills (Courses only - shown only when categories exist) */}
+              {activeTab !== 'certificates' && activeTab !== 'demos' && availableCategories.length > 0 && (
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none pt-1">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
                     Quick Filters:
