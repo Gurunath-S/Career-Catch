@@ -9,23 +9,43 @@ import {
   completeCourse,
   listStudents,
   getStudentById,
+  listEnrollments,
+  updateEnrollmentStatus,
+  adminEnrollStudent,
 } from './students.controller'
-import { authenticate, requireRole } from '../../middlewares/auth'
+import { authenticate, requireRole, requireAdminCsrf } from '../../middlewares/auth'
 
 export const studentsRouter = Router()
 
 // Student Self-Service Routes
-studentsRouter.get('/me', authenticate, getStudentProfile)
-studentsRouter.get('/profile', authenticate, getStudentProfile)
-studentsRouter.put('/me/profile', authenticate, updateStudentProfile)
-studentsRouter.put('/profile', authenticate, updateStudentProfile)
-studentsRouter.get('/me/events', authenticate, getRegisteredEvents)
-studentsRouter.post('/events/:eventId/register', authenticate, registerForEvent)
-studentsRouter.get('/me/courses', authenticate, getStudentCourses)
-studentsRouter.post('/me/enroll/:courseId', authenticate, enrollInCourse)
-studentsRouter.post('/me/enroll', authenticate, enrollInCourse)
-studentsRouter.post('/me/courses/:enrollmentId/complete', authenticate, completeCourse)
+studentsRouter.get('/me', authenticate('student'), getStudentProfile)
+studentsRouter.get('/profile', authenticate('student'), getStudentProfile)
+studentsRouter.put('/me/profile', authenticate('student'), updateStudentProfile)
+studentsRouter.put('/profile', authenticate('student'), updateStudentProfile)
+studentsRouter.get('/me/events', authenticate('student'), getRegisteredEvents)
+studentsRouter.post('/events/:eventId/register', authenticate('student'), registerForEvent)
+studentsRouter.get('/me/courses', authenticate('student'), getStudentCourses)
+studentsRouter.get('/courses', authenticate('student'), getStudentCourses)
+studentsRouter.post('/me/enroll/:courseId', authenticate('student'), enrollInCourse)
+studentsRouter.post('/me/enroll', authenticate('student'), enrollInCourse)
+studentsRouter.post('/enroll', authenticate('student'), enrollInCourse)
+studentsRouter.post('/me/courses/:enrollmentId/complete', authenticate('student'), completeCourse)
 
-// Admin Management Routes
-studentsRouter.get('/', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), listStudents)
-studentsRouter.get('/:id', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), getStudentById)
+// Admin Management Routes (specific paths before parameterized /:id)
+studentsRouter.get('/admin/enrollments', authenticate('admin'), requireRole('SUPER_ADMIN', 'ADMIN'), listEnrollments)
+studentsRouter.patch(
+  '/admin/enrollments/:id/status',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  requireAdminCsrf,
+  updateEnrollmentStatus
+)
+studentsRouter.post(
+  '/admin/enroll',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  requireAdminCsrf,
+  adminEnrollStudent
+)
+studentsRouter.get('/', authenticate('admin'), requireRole('SUPER_ADMIN', 'ADMIN'), listStudents)
+studentsRouter.get('/:id', authenticate('admin'), requireRole('SUPER_ADMIN', 'ADMIN'), getStudentById)
