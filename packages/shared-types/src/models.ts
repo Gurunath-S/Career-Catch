@@ -1,6 +1,6 @@
 // CareerCatch Domain Models & Shared TypeScript Interfaces
 
-export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'EDITOR'
+export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'EDITOR' | 'STUDENT'
 
 export interface User {
   id: string
@@ -34,22 +34,25 @@ export interface Course {
   title: string
   category: string
   instructor: string
-  instructorAvatar: string
-  thumbnail: string
+  instructorAvatar?: string | null
+  thumbnail?: string | null
   rating: number
   reviews: number
   duration: string
-  level: 'Beginner' | 'Intermediate' | 'Advanced'
+  level: 'Beginner' | 'Intermediate' | 'Advanced' | 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
   price: number
   originalPrice: number
   slug?: string
-  description?: string
+  description?: string | null
   isPublished?: boolean
+  isArchived?: boolean
   syllabus?: any
-  partner?: string
-  partnerLogo?: string
-  certificateType?: string
+  partner?: string | null
+  partnerLogo?: string | null
+  certificateType?: string | null
   skills?: string[]
+  createdAt?: string | Date
+  updatedAt?: string | Date
 }
 
 export interface Mentor {
