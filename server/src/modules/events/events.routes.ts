@@ -8,7 +8,7 @@ import {
   togglePublish,
   registerForEvent,
 } from './events.controller'
-import { authenticate, requireRole } from '../../middlewares/auth'
+import { authenticate, requireRole, requireAdminCsrf } from '../../middlewares/auth'
 import { validateRequest } from '../../middlewares/validate'
 import { eventSchema } from '@careercatch/shared-types'
 
@@ -19,10 +19,36 @@ eventsRouter.get('/', listEvents)
 eventsRouter.get('/:id', getEvent)
 
 // Authenticated Student route
-eventsRouter.post('/:id/register', authenticate, registerForEvent)
+eventsRouter.post('/:id/register', authenticate('student'), registerForEvent)
 
-// Protected Admin routes
-eventsRouter.post('/', authenticate, requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'), validateRequest(eventSchema), createEvent)
-eventsRouter.put('/:id', authenticate, requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'), validateRequest(eventSchema), updateEvent)
-eventsRouter.delete('/:id', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), deleteEvent)
-eventsRouter.patch('/:id/publish', authenticate, requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'), togglePublish)
+// Protected Admin routes with CSRF validation
+eventsRouter.post(
+  '/',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'),
+  requireAdminCsrf,
+  validateRequest(eventSchema),
+  createEvent
+)
+eventsRouter.put(
+  '/:id',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'),
+  requireAdminCsrf,
+  validateRequest(eventSchema),
+  updateEvent
+)
+eventsRouter.delete(
+  '/:id',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  requireAdminCsrf,
+  deleteEvent
+)
+eventsRouter.patch(
+  '/:id/publish',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'),
+  requireAdminCsrf,
+  togglePublish
+)
