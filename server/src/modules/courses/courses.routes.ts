@@ -5,9 +5,10 @@ import {
   createCourse,
   updateCourse,
   deleteCourse,
+  archiveCourse,
   toggleCoursePublish,
 } from './courses.controller'
-import { authenticate, requireRole } from '../../middlewares/auth'
+import { authenticate, requireRole, requireAdminCsrf } from '../../middlewares/auth'
 import { validateRequest } from '../../middlewares/validate'
 import { courseSchema } from '@careercatch/shared-types'
 
@@ -17,8 +18,41 @@ export const coursesRouter = Router()
 coursesRouter.get('/', listCourses)
 coursesRouter.get('/:idOrSlug', getCourse)
 
-// Protected Admin routes
-coursesRouter.post('/', authenticate, requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'), validateRequest(courseSchema), createCourse)
-coursesRouter.put('/:id', authenticate, requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'), validateRequest(courseSchema), updateCourse)
-coursesRouter.delete('/:id', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), deleteCourse)
-coursesRouter.patch('/:id/publish', authenticate, requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'), toggleCoursePublish)
+// Protected Admin routes with CSRF validation
+coursesRouter.post(
+  '/',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'),
+  requireAdminCsrf,
+  validateRequest(courseSchema),
+  createCourse
+)
+coursesRouter.put(
+  '/:id',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN', 'EDITOR'),
+  requireAdminCsrf,
+  validateRequest(courseSchema),
+  updateCourse
+)
+coursesRouter.delete(
+  '/:id',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  requireAdminCsrf,
+  deleteCourse
+)
+coursesRouter.patch(
+  '/:id/archive',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  requireAdminCsrf,
+  archiveCourse
+)
+coursesRouter.patch(
+  '/:id/publish',
+  authenticate('admin'),
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  requireAdminCsrf,
+  toggleCoursePublish
+)
