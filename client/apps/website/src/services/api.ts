@@ -270,11 +270,24 @@ export const apiService = {
     return json.data || { all: [], ongoing: [], completed: [], certificates: [], demoBookings: [] }
   },
 
-  async enrollInCourse(courseId: number): Promise<unknown> {
+  async enrollInCourse(
+    courseId: number,
+    paymentData?: {
+      amount?: number
+      paymentId?: string
+      phone?: string
+      studentName?: string
+      paymentMethod?: string
+    }
+  ): Promise<unknown> {
     const res = await fetch(`${API_BASE_URL}/students/me/enroll/${courseId}`, {
       method: 'POST',
       credentials: 'include',
-      headers: getAuthHeaders(),
+      headers: {
+        ...getAuthHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(paymentData || {}),
     })
     const json = await res.json()
     if (!res.ok) {
