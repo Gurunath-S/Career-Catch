@@ -120,6 +120,7 @@ model Course {
   price            Float
   originalPrice    Float
   isPublished      Boolean      @default(false)
+  isArchived       Boolean      @default(false)
   syllabus         Json?
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
@@ -350,4 +351,21 @@ model LearningPathCourse {
 
   @@unique([learningPathId, courseId])
   @@index([learningPathId, sortOrder])
+}
+
+// ─── AUDIT LOGS ───────────────────────────────────
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  action     String
+  entity     String
+  entityId   String?
+  actorId    String
+  actorEmail String
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([action])
+  @@index([entity])
+  @@index([createdAt])
 }
