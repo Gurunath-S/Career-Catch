@@ -18,7 +18,7 @@ export const config = {
     'http://127.0.0.1:3000',
     'http://127.0.0.1:5173',
     ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()) : []),
-  ].filter(Boolean),
+  ].filter((o): o is string => Boolean(o) && o !== '*'),
   cookieSecret: process.env.COOKIE_SECRET || 'careercatch_cookie_secret_2026',
   aws: {
     region: process.env.AWS_REGION || 'ap-south-1',
