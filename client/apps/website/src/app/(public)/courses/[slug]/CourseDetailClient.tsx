@@ -27,8 +27,6 @@ import {
   Check,
   Play,
   ShareNetwork,
-  Gift,
-  Tag,
   Heart,
   FileText,
   DownloadSimple,
@@ -293,7 +291,17 @@ const REVIEWS_BREAKDOWN = [
   { stars: 1, percent: 0 },
 ]
 
-const VERIFIED_REVIEWS = [
+interface CourseReviewItem {
+  id?: string
+  initials: string
+  name: string
+  date: string
+  rating: number
+  text: string
+  isUserReview?: boolean
+}
+
+const VERIFIED_REVIEWS: CourseReviewItem[] = [
   {
     initials: 'KV',
     name: 'Karthik V.',
@@ -389,9 +397,29 @@ export default function CourseDetailClient({
     }
   }, [user, course])
 
-  // Coupon state
-  const [couponCode, setCouponCode] = useState('')
-  const [couponApplied, setCouponApplied] = useState(false)
+  // Reviews state (supports enrolled student reviews)
+  const [reviewsList, setReviewsList] = useState<CourseReviewItem[]>(VERIFIED_REVIEWS)
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewHoverRating, setReviewHoverRating] = useState<number | null>(null)
+  const [reviewText, setReviewText] = useState('')
+  const [reviewSubmitting, setReviewSubmitting] = useState(false)
+  const [showReviewForm, setShowReviewForm] = useState(false)
+
+  // Load custom student reviews from local storage
+  useEffect(() => {
+    if (!course?.id) return
+    try {
+      const stored = localStorage.getItem(`careercatch_reviews_${course.id}`)
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setReviewsList([...parsed, ...VERIFIED_REVIEWS])
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, [course?.id])
 
   useEffect(() => {
     async function loadCourse() {
@@ -457,7 +485,7 @@ export default function CourseDetailClient({
     }
   }
 
-  // Enrollment handler
+  // Enrollment handler - redirects to Razorpay payment checkout
   const handleEnrollClick = async () => {
     if (!course) return
 
@@ -466,35 +494,12 @@ export default function CourseDetailClient({
       return
     }
 
-    setEnrolling(true)
-    try {
-      await apiService.enrollInCourse(course.id)
-      showToast.success('Enrolled successfully! Redirecting to Course Player...')
-      addNotification({
-        title: `Enrolled in ${course.title}`,
-        message: 'Your curriculum and video player are now active.',
-        type: 'course',
-        link: `/courses/${course.slug}/learn`,
-        showToastNotification: false,
-      })
-      setTimeout(() => {
-        router.push(`/courses/${course.slug}/learn`)
-      }, 700)
-    } catch {
-      router.push(`/courses/${course.slug}/learn`)
-    } finally {
-      setEnrolling(false)
-    }
+    router.push(`/courses/${course.slug}/checkout`)
   }
 
   const handleAuthSuccess = async () => {
     if (!course) return
-    try {
-      await apiService.enrollInCourse(course.id)
-    } catch {
-      // Ignored if already enrolled
-    }
-    router.push(`/courses/${course.slug}/learn`)
+    router.push(`/courses/${course.slug}/checkout`)
   }
 
   // Toggle single section
@@ -551,11 +556,65 @@ export default function CourseDetailClient({
     setWishlist((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
+  // Submit review handler for enrolled students
+  const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!couponCode.trim()) return
-    setCouponApplied(true)
-    showToast.success(`Coupon "${couponCode.toUpperCase()}" applied!`)
+    if (!course) return
+    if (!user) {
+      setAuthModalOpen(true)
+      return
+    }
+    if (!isEnrolled) {
+      showToast.error('Only enrolled students can review this course.')
+      return
+    }
+    if (reviewText.trim().length < 5) {
+      showToast.error('Please write a short review sharing your learning experience.')
+      return
+    }
+
+    setReviewSubmitting(true)
+    try {
+      const initials = (user.name || 'Student')
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+
+      const newReview = {
+        initials: initials || 'ST',
+        name: user.name || 'Enrolled Student',
+        date: `Reviewed ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`,
+        rating: reviewRating,
+        text: reviewText.trim(),
+        isUserReview: true,
+      }
+
+      const updated = [newReview, ...reviewsList]
+      setReviewsList(updated)
+
+      try {
+        const existingStored = localStorage.getItem(`careercatch_reviews_${course.id}`)
+        const storedArr = existingStored ? JSON.parse(existingStored) : []
+        localStorage.setItem(`careercatch_reviews_${course.id}`, JSON.stringify([newReview, ...storedArr]))
+      } catch {
+        // ignore
+      }
+
+      setReviewText('')
+      setShowReviewForm(false)
+      showToast.success('🎉 Thank you! Your review has been submitted.')
+      addNotification({
+        title: `Review Published — ${course.title}`,
+        message: `Your ${reviewRating}-star review has been published for ${course.title}.`,
+        type: 'course',
+        link: `/courses/${course.slug}#reviews`,
+        showToastNotification: false,
+      })
+    } finally {
+      setReviewSubmitting(false)
+    }
   }
 
   // Normalized syllabus with fallback
@@ -940,7 +999,7 @@ export default function CourseDetailClient({
                         disabled={enrolling}
                         className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer"
                       >
-                        {enrolling ? 'Enrolling...' : 'Enroll for Free'}
+                        {enrolling ? 'Enrolling...' : 'Enroll Now'}
                       </button>
                     )}
                   </div>
@@ -987,58 +1046,29 @@ export default function CourseDetailClient({
               </section>
 
               {/* ─────────────────────────────────────────────────────────────
-                  SECTION 2: "EXPLORE RELATED TOPICS" (Pill Tags)
+                  SECTION 2: "SKILLS YOU WILL LEARN FROM THIS COURSE"
                  ───────────────────────────────────────────────────────────── */}
               <div className="space-y-3">
-                <h3 className="text-base sm:text-lg font-bold font-['Plus_Jakarta_Sans'] text-slate-900">
-                  Explore related topics
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    course.category,
-                    'Full Stack Development',
-                    'System Design',
-                    'REST APIs',
-                    'TypeScript & React',
-                    'PostgreSQL & Databases',
-                    'Cloud Deployment & DevOps',
-                    'Coding Interviews',
-                  ].map((topic, tidx) => (
-                    <Link
-                      key={tidx}
-                      href={`/courses?category=${encodeURIComponent(topic)}`}
-                      className="px-3.5 py-1.5 rounded-full border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold font-['Plus_Jakarta_Sans'] text-slate-900">
+                    Skills you will learn from this course
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Industry-relevant skills and practical competencies you will gain upon completing this program.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {(course.skills && course.skills.length > 0
+                    ? course.skills
+                    : [course.category, 'Practical Implementation', 'Problem Solving', 'Real-world Project Workflow']
+                  ).map((skill, sidx) => (
+                    <span
+                      key={sidx}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-blue-200 bg-blue-50/80 text-xs font-semibold text-blue-800 shadow-2xs"
                     >
-                      {topic}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              {/* ─────────────────────────────────────────────────────────────
-                  SECTION 3: "TOP COMPANIES OFFER THIS COURSE" (Enterprise Endorsement)
-                 ───────────────────────────────────────────────────────────── */}
-              <div className="p-5 sm:p-6 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                      Top companies offer this course to their engineering teams
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Alumni and professionals from leading tech enterprises build skills with CareerCatch.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-6 sm:gap-8 pt-2 opacity-80">
-                  {['razorpay', 'swiggy', 'amazon', 'infosys', 'cred'].map((slug) => (
-                    <img
-                      key={slug}
-                      src={`https://cdn.simpleicons.org/${slug}/0F172A`}
-                      alt={slug}
-                      className="h-5 sm:h-6 w-auto object-contain grayscale hover:grayscale-0 transition-all opacity-70 hover:opacity-100"
-                      loading="lazy"
-                    />
+                      <Check size={13} weight="bold" className="text-blue-600" />
+                      <span>{skill}</span>
+                    </span>
                   ))}
                 </div>
               </div>
@@ -1324,7 +1354,7 @@ export default function CourseDetailClient({
                           disabled={enrolling}
                           className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center block"
                         >
-                          {enrolling ? 'Enrolling...' : 'Enroll for Free'}
+                          {enrolling ? 'Enrolling...' : 'Enroll Now'}
                         </button>
                       )}
 
@@ -1372,58 +1402,16 @@ export default function CourseDetailClient({
                       </ul>
                     </div>
 
-                    {/* Share / Gift / Coupon Links */}
-                    <div className="pt-3 border-t border-slate-100 space-y-3">
-                      <div className="flex items-center justify-around text-xs font-bold text-[#0056D2]">
-                        <button
-                          type="button"
-                          onClick={handleShare}
-                          className="hover:underline flex items-center gap-1 cursor-pointer"
-                        >
-                          <ShareNetwork size={14} />
-                          <span>Share</span>
-                        </button>
-                        <span>•</span>
-                        <button
-                          type="button"
-                          onClick={() => setDemoModalOpen(true)}
-                          className="hover:underline flex items-center gap-1 cursor-pointer"
-                        >
-                          <Gift size={14} />
-                          <span>Gift this course</span>
-                        </button>
-                        <span>•</span>
-                        <button
-                          type="button"
-                          onClick={() => setCouponApplied(false)}
-                          className="hover:underline flex items-center gap-1 cursor-pointer"
-                        >
-                          <Tag size={14} />
-                          <span>Apply Coupon</span>
-                        </button>
-                      </div>
-
-                      {/* Coupon Code Input */}
-                      <form onSubmit={handleApplyCoupon} className="flex gap-2 pt-1">
-                        <input
-                          type="text"
-                          value={couponCode}
-                          onChange={(e) => setCouponCode(e.target.value)}
-                          placeholder="Enter Coupon Code"
-                          className="flex-1 px-3 py-1.5 border border-slate-300 rounded text-xs uppercase font-medium focus:outline-none focus:border-[#0056D2]"
-                        />
-                        <button
-                          type="submit"
-                          className="px-4 py-1.5 bg-slate-900 text-white rounded text-xs font-bold hover:bg-slate-800 transition-colors cursor-pointer"
-                        >
-                          Apply
-                        </button>
-                      </form>
-                      {couponApplied && (
-                        <p className="text-[11px] font-bold text-emerald-600">
-                          Coupon applied successfully!
-                        </p>
-                      )}
+                    {/* Share Link */}
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-center">
+                      <button
+                        type="button"
+                        onClick={handleShare}
+                        className="hover:underline flex items-center gap-1.5 text-xs font-bold text-[#0056D2] cursor-pointer py-1"
+                      >
+                        <ShareNetwork size={15} />
+                        <span>Share this course</span>
+                      </button>
                     </div>
 
                   </div>
@@ -1662,11 +1650,127 @@ export default function CourseDetailClient({
                   </div>
                 </div>
 
+                {/* Write Review Prompt & Form (Only for logged-in and enrolled students) */}
+                {user && isEnrolled && (
+                  <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xs">
+                    {!showReviewForm ? (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
+                            <Star size={20} weight="fill" />
+                          </div>
+                          <div>
+                            <h4 className="text-sm sm:text-base font-bold text-slate-900">
+                              Share Your Student Feedback
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Share your honest experience and feedback with the community.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowReviewForm(true)}
+                          className="px-5 py-2.5 rounded-xl bg-[#0056D2] hover:bg-[#00419e] text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap text-center"
+                        >
+                          Write a Review
+                        </button>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleReviewSubmit} className="space-y-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                          <div>
+                            <h4 className="text-sm sm:text-base font-bold text-slate-900">
+                              Write Your Course Review
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Posting as <span className="font-semibold text-slate-700">{user?.name}</span> ({user?.email})
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowReviewForm(false)}
+                            className="text-xs font-semibold text-slate-400 hover:text-slate-600 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+
+                        {/* Interactive Star Picker */}
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-bold text-slate-700">Overall Rating</label>
+                          <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1">
+                              {[1, 2, 3, 4, 5].map((starVal) => {
+                                const activeStar =
+                                  (reviewHoverRating !== null ? reviewHoverRating : reviewRating) >= starVal
+                                return (
+                                  <button
+                                    key={starVal}
+                                    type="button"
+                                    onMouseEnter={() => setReviewHoverRating(starVal)}
+                                    onMouseLeave={() => setReviewHoverRating(null)}
+                                    onClick={() => setReviewRating(starVal)}
+                                    className="p-1 text-amber-400 hover:scale-110 transition-transform cursor-pointer"
+                                  >
+                                    <Star size={24} weight={activeStar ? 'fill' : 'regular'} />
+                                  </button>
+                                )
+                              })}
+                            </div>
+                            <span className="text-xs font-bold text-amber-600 ml-1">
+                              {reviewRating === 5
+                                ? '5 Stars - Excellent'
+                                : reviewRating === 4
+                                ? '4 Stars - Very Good'
+                                : reviewRating === 3
+                                ? '3 Stars - Average'
+                                : reviewRating === 2
+                                ? '2 Stars - Fair'
+                                : '1 Star - Poor'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Review Content Textarea */}
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-bold text-slate-700">Your Review</label>
+                          <textarea
+                            rows={3}
+                            value={reviewText}
+                            onChange={(e) => setReviewText(e.target.value)}
+                            placeholder="Tell other students what you liked about the syllabus, instructors, assignments, and real-world projects..."
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
+                          />
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center justify-end gap-2.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setShowReviewForm(false)}
+                            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={reviewSubmitting || !reviewText.trim()}
+                            className="px-5 py-2 rounded-xl bg-[#0056D2] hover:bg-[#00419e] text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                          >
+                            {reviewSubmitting ? 'Publishing...' : 'Publish Review'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
+
                 {/* Verified Reviews Cards */}
                 <div className="space-y-4 pt-2">
-                  <h3 className="text-base font-bold text-slate-900">Reviews</h3>
+                  <h3 className="text-base font-bold text-slate-900">Reviews ({reviewsList.length})</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {VERIFIED_REVIEWS.map((rev, idx) => (
+                    {reviewsList.map((rev, idx) => (
                       <div
                         key={idx}
                         className="p-4 rounded-xl border border-slate-200 bg-white space-y-2 shadow-2xs"
@@ -1677,7 +1781,14 @@ export default function CourseDetailClient({
                               {rev.initials}
                             </div>
                             <div>
-                              <div className="text-xs font-bold text-slate-900">{rev.name}</div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-slate-900">{rev.name}</span>
+                                {rev.isUserReview && (
+                                  <span className="text-[9px] font-bold px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded">
+                                    Your Review
+                                  </span>
+                                )}
+                              </div>
                               <div className="text-[10px] text-slate-400">{rev.date}</div>
                             </div>
                           </div>
