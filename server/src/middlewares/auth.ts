@@ -18,24 +18,42 @@ export interface AuthRequest<
   }
 }
 
-export function authenticate(req: AuthRequest, res: Response, next: NextFunction) {
+function executeAuth(
+  audience: 'admin' | 'student',
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) {
   let token: string | undefined
+  let isWrongAudienceCookie = false
 
-  // 1. Check HttpOnly cookie (website client)
-  if (req.cookies && req.cookies.careercatch_student_session) {
-    token = req.cookies.careercatch_student_session
+  // 1. Bearer header (highest precedence for non-browser tooling & automated tests)
+  const authHeader = req.headers.authorization
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.split(' ')[1]
   }
 
-  // 2. Fallback to Authorization: Bearer header (admin SPA / API clients)
-  if (!token) {
-    const authHeader = req.headers.authorization
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.split(' ')[1]
+  // 2. Cookie selection based on the route's required audience
+  if (!token && req.cookies) {
+    if (audience === 'student') {
+      token = req.cookies.careercatch_student_session
+      // If student cookie is absent but admin cookie is presented, inspect for boundary enforcement
+      if (!token && req.cookies.careercatch_admin_session) {
+        token = req.cookies.careercatch_admin_session
+        isWrongAudienceCookie = true
+      }
+    } else {
+      token = req.cookies.careercatch_admin_session
+      // If admin cookie is absent but student cookie is presented, inspect for boundary enforcement
+      if (!token && req.cookies.careercatch_student_session) {
+        token = req.cookies.careercatch_student_session
+        isWrongAudienceCookie = true
+      }
     }
   }
 
   if (!token) {
-    return next(ApiError.unauthorized('Authentication token is required'))
+    return next(ApiError.unauthorized(`Authentication required (${audience} session missing)`))
   }
 
   try {
@@ -45,10 +63,33 @@ export function authenticate(req: AuthRequest, res: Response, next: NextFunction
       name: string
       role: Role
     }
+
+    // Strict identity & role isolation
+    if (audience === 'student' && decoded.role !== 'STUDENT') {
+      return next(ApiError.forbidden('Administrative identities cannot access student self-service routes'))
+    }
+    if (audience === 'admin' && decoded.role === 'STUDENT') {
+      return next(ApiError.forbidden('Student identities cannot access administrative management routes'))
+    }
+
+    if (isWrongAudienceCookie) {
+      return next(ApiError.forbidden(`Cross-boundary access denied: ${audience} route cannot be accessed using this session`))
+    }
+
     req.user = decoded
     next()
   } catch {
-    return next(ApiError.unauthorized('Invalid or expired authentication token'))
+    return next(ApiError.unauthorized('Invalid or expired authentication session'))
+  }
+}
+
+/**
+ * Parameterized authentication middleware supporting explicit audience isolation ('admin' | 'student').
+ * Defaults to 'admin' when invoked as authenticate().
+ */
+export function authenticate(audience: 'admin' | 'student' = 'admin') {
+  return (req: Request, res: Response, next: NextFunction) => {
+    executeAuth(audience, req as AuthRequest, res, next)
   }
 }
 
@@ -62,4 +103,32 @@ export function requireRole(...roles: Role[]) {
     }
     next()
   }
+}
+
+/**
+ * Lightweight CSRF and Origin protection for state-changing administrative operations.
+ * Enforces X-Requested-With: XMLHttpRequest header and validates request Origin against CORS allowlist.
+ */
+export function requireAdminCsrf(req: Request, res: Response, next: NextFunction) {
+  // Only enforce on state-changing methods
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    // 1. Enforce X-Requested-With: XMLHttpRequest custom header
+    const requestedWith = req.headers['x-requested-with']
+    if (!requestedWith || requestedWith !== 'XMLHttpRequest') {
+      return next(
+        ApiError.forbidden('CSRF Protection: Missing or invalid X-Requested-With header on state-changing admin request')
+      )
+    }
+
+    // 2. Validate Origin against configured CORS allowlist
+    const origin = req.headers.origin || (req.headers.referer ? new URL(req.headers.referer).origin : undefined)
+    if (origin) {
+      if (!config.corsOrigins.includes(origin)) {
+        return next(
+          ApiError.forbidden(`CSRF Protection: Request origin '${origin}' is not in the approved CORS allowlist`)
+        )
+      }
+    }
+  }
+  next()
 }
