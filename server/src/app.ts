@@ -2,6 +2,7 @@ import express, { Express } from 'express'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import { config } from './config/env'
+import { ApiError } from './utils/apiError'
 import { errorHandler } from './middlewares/error'
 import { authRouter } from './modules/auth/auth.routes'
 import { eventsRouter } from './modules/events/events.routes'
@@ -10,6 +11,7 @@ import { enquiriesRouter } from './modules/enquiries/enquiries.routes'
 import { contentRouter } from './modules/content/content.routes'
 import { uploadsRouter } from './modules/uploads/uploads.routes'
 import { studentsRouter } from './modules/students/students.routes'
+import { auditRouter } from './modules/audit/audit.routes'
 
 import { coursesRouter } from './modules/courses/courses.routes'
 import { demosRouter } from './modules/demos/demos.routes'
@@ -22,10 +24,10 @@ export function createApp(): Express {
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || config.corsOrigins.includes('*') || config.corsOrigins.includes(origin)) {
+        if (!origin || config.corsOrigins.includes(origin)) {
           return callback(null, true)
         }
-        return callback(new Error(`Origin ${origin} is not allowed by CORS`))
+        return callback(ApiError.forbidden(`Origin ${origin} is not allowed by CORS`))
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -60,6 +62,7 @@ export function createApp(): Express {
   app.use('/api/v1/content', contentRouter)
   app.use('/api/v1/uploads', uploadsRouter)
   app.use('/api/v1/students', studentsRouter)
+  app.use('/api/v1/audit-logs', auditRouter)
 
   // Global Error Handler
   app.use(errorHandler)
