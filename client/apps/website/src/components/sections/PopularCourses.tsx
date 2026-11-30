@@ -155,7 +155,7 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
               {/* Thumbnail Container */}
               <Link href={`/courses/${course.slug || course.id}`} className="relative aspect-16/10 overflow-hidden bg-slate-100 block">
                 <img
-                  src={course.thumbnail}
+                  src={course.thumbnail || '/images/courses/fullstack-web.jpg'}
                   alt={course.title}
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                   loading="lazy"
@@ -179,7 +179,7 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                 {/* Instructor Row: Pure 2-Column Grid */}
                 <div className="grid grid-cols-[auto_1fr] items-center gap-2.5">
                   <img
-                    src={course.instructorAvatar}
+                    src={course.instructorAvatar || '/images/faculty/ravi-kumar.jpg'}
                     alt={course.instructor}
                     className="w-7 h-7 rounded-full object-cover ring-2 ring-blue-100"
                   />

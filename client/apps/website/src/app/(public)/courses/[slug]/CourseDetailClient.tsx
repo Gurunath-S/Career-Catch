@@ -34,6 +34,13 @@ import {
   X,
   VideoCamera,
 } from '@phosphor-icons/react'
+import {
+  isAwsS3Course,
+  getLectureVideoUrl,
+  getCoursePreviewVideo,
+  resolveVideoUrl,
+  AWS_COURSE_SYLLABUS,
+} from '@/lib/video'
 
 interface LectureItem {
   id: string
@@ -41,6 +48,7 @@ interface LectureItem {
   duration: string
   preview: boolean
   description: string
+  videoUrl?: string
 }
 
 interface SyllabusSection {
@@ -369,6 +377,7 @@ export default function CourseDetailClient({
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [previewModalOpen, setPreviewModalOpen] = useState(false)
   const [previewLectureTitle, setPreviewLectureTitle] = useState('')
+  const [previewVideoUrl, setPreviewVideoUrl] = useState('')
   const [enrolling, setEnrolling] = useState(false)
   const [isEnrolled, setIsEnrolled] = useState(false)
   const [wishlist, setWishlist] = useState<Record<number, boolean>>({})
@@ -539,8 +548,9 @@ export default function CourseDetailClient({
   }
 
   // Trigger video preview modal
-  const handleOpenPreview = (lectureTitle?: string) => {
+  const handleOpenPreview = (lectureTitle?: string, videoUrl?: string) => {
     setPreviewLectureTitle(lectureTitle || 'Course Overview & Curriculum Preview')
+    setPreviewVideoUrl(videoUrl ? resolveVideoUrl(videoUrl) : getCoursePreviewVideo(course))
     setPreviewModalOpen(true)
   }
 
@@ -619,9 +629,11 @@ export default function CourseDetailClient({
 
   // Normalized syllabus with fallback
   const syllabus: SyllabusSection[] = useMemo(() => {
+    const isAws = isAwsS3Course(course)
     if (course?.syllabus && Array.isArray(course.syllabus) && course.syllabus.length > 0) {
       return (course.syllabus as unknown as Array<{
         module?: string
+        title?: string
         weeks?: string
         duration?: string
         exercise?: string
@@ -630,35 +642,51 @@ export default function CourseDetailClient({
           title?: string
           duration?: string
           preview?: boolean
+          isPreview?: boolean
           description?: string
+          videoUrl?: string
+        }>
+        lessons?: Array<{
+          id?: string
+          title?: string
+          duration?: string
+          preview?: boolean
+          isPreview?: boolean
+          description?: string
+          videoUrl?: string
         }>
         topics?: string[]
-      }>).map((item, i: number) => ({
-        module: item.module || `Section ${i + 1}: Core Fundamentals`,
-        weeks: item.weeks || `Module ${i + 1}`,
-        duration: item.duration || '3h 30m',
-        lecturesCount: item.lectures?.length || item.topics?.length || 5,
-        exercise: item.exercise,
-        lectures: item.lectures
-          ? item.lectures.map((l, lidx: number) => ({
-            id: l.id || `s${i + 1}-l${lidx + 1}`,
-            title: l.title || `${lidx + 1}. Lecture Overview`,
-            duration: l.duration || '12:00',
-            preview: l.preview ?? (lidx === 0 || lidx === 1),
-            description:
-              l.description ||
-              'Examine core architectural patterns, design principles, modular abstractions, and hands-on implementations for this module deliverable.',
-          }))
-          : (item.topics || []).map((t: string, tidx: number) => ({
-            id: `s${i + 1}-l${tidx + 1}`,
-            title: `${tidx + 1}. ${t}`,
-            duration: `${10 + tidx * 3}:00`,
-            preview: tidx === 0 || tidx === 1,
-            description: `Deep dive into ${t}. Learn practical techniques, modular patterns, and industry-standard best practices.`,
-          })),
-      }))
+      }>).map((item, i: number) => {
+        const rawItems = item.lectures || item.lessons
+        return {
+          module: item.module || item.title || `Section ${i + 1}: Core Fundamentals`,
+          weeks: item.weeks || `Module ${i + 1}`,
+          duration: item.duration || '3h 30m',
+          lecturesCount: rawItems?.length || item.topics?.length || 5,
+          exercise: item.exercise,
+          lectures: rawItems
+            ? rawItems.map((l, lidx: number) => ({
+                id: l.id || `s${i + 1}-l${lidx + 1}`,
+                title: l.title || `${lidx + 1}. Lecture Overview`,
+                duration: l.duration || '12:00',
+                preview: l.preview ?? l.isPreview ?? (lidx === 0 || lidx === 1),
+                description:
+                  l.description ||
+                  'Examine core architectural patterns, design principles, modular abstractions, and hands-on implementations for this module deliverable.',
+                videoUrl: getLectureVideoUrl(course, l.videoUrl, lidx),
+              }))
+            : (item.topics || []).map((t: string, tidx: number) => ({
+                id: `s${i + 1}-l${tidx + 1}`,
+                title: `${tidx + 1}. ${t}`,
+                duration: `${10 + tidx * 3}:00`,
+                preview: tidx === 0 || tidx === 1,
+                description: `Deep dive into ${t}. Learn practical techniques, modular patterns, and industry-standard best practices.`,
+                videoUrl: getLectureVideoUrl(course, null, tidx),
+              })),
+        }
+      })
     }
-    return DEFAULT_SYLLABUS
+    return isAws ? (AWS_COURSE_SYLLABUS as SyllabusSection[]) : DEFAULT_SYLLABUS
   }, [course])
 
   // Total lecture count & total course duration
@@ -1169,7 +1197,7 @@ export default function CourseDetailClient({
                                           type="button"
                                           onClick={(e) => {
                                             e.stopPropagation()
-                                            handleOpenPreview(lec.title)
+                                            handleOpenPreview(lec.title, lec.videoUrl)
                                           }}
                                           className="text-xs font-bold text-[#0056D2] hover:underline cursor-pointer px-1 py-0.5 rounded hover:bg-blue-50"
                                         >
@@ -1188,7 +1216,7 @@ export default function CourseDetailClient({
                                         <div className="pt-1">
                                           <button
                                             type="button"
-                                            onClick={() => handleOpenPreview(lec.title)}
+                                            onClick={() => handleOpenPreview(lec.title, lec.videoUrl)}
                                             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0056D2] hover:underline cursor-pointer"
                                           >
                                             <Play size={12} weight="fill" />
@@ -1858,9 +1886,16 @@ export default function CourseDetailClient({
             {/* Modal Header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
               <div className="min-w-0 pr-4">
-                <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">
-                  Course Preview
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">
+                    Course Preview
+                  </span>
+                  {isAwsS3Course(course) && (
+                    <span className="bg-amber-500/90 text-black text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded tracking-wide">
+                      AWS S3 Stream
+                    </span>
+                  )}
+                </div>
                 <h3 className="text-sm sm:text-base font-bold text-white truncate">
                   {previewLectureTitle}
                 </h3>
@@ -1878,12 +1913,13 @@ export default function CourseDetailClient({
             {/* Video Player Area */}
             <div className="relative aspect-video w-full bg-black flex items-center justify-center overflow-hidden">
               <video
+                key={previewVideoUrl || getCoursePreviewVideo(course)}
                 controls
                 autoPlay
                 playsInline
                 className="w-full h-full object-contain"
                 poster={course.thumbnail || '/images/courses/fullstack-web.jpg'}
-                src="/videos/lecture-1.mp4"
+                src={previewVideoUrl || getCoursePreviewVideo(course)}
               >
                 Your browser does not support HTML5 video preview.
               </video>
