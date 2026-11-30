@@ -1,4 +1,5 @@
 import type { Course, Mentor, Testimonial, FAQItem, Project } from '@careercatch/shared-types'
+import { AWS_COURSE_SYLLABUS } from './video'
 
 // CareerCatch Site Constants
 // All sample/mock data. Replace with real API data in production.
@@ -183,6 +184,7 @@ export const COURSES: Course[] = [
     partner: "CareerCatch",
     certificateType: "Professional Certificate",
     skills: ["AWS EC2", "S3", "IAM", "Lambda", "VPC & CloudWatch"],
+    syllabus: AWS_COURSE_SYLLABUS,
   },
   {
     id: 5,
