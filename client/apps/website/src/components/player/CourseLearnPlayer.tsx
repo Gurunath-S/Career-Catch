@@ -28,6 +28,12 @@ import {
 } from '@phosphor-icons/react'
 import { Course } from '@careercatch/shared-types'
 import { showToast } from '@/lib/toast'
+import {
+  isAwsS3Course,
+  getLectureVideoUrl,
+  resolveVideoUrl,
+  AWS_COURSE_SYLLABUS,
+} from '@/lib/video'
 
 interface LectureItem {
   id: string
@@ -171,33 +177,39 @@ interface CourseLearnPlayerProps {
 export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
   // Normalize syllabus
   const sections: SyllabusSection[] = useMemo(() => {
+    const isAws = isAwsS3Course(course)
     if (course.syllabus && Array.isArray(course.syllabus) && course.syllabus.length > 0) {
       return (course.syllabus as unknown as Array<{
         module?: string
+        title?: string
         duration?: string
         lectures?: Array<{ id?: string; title?: string; duration?: string; description?: string; videoUrl?: string }>
+        lessons?: Array<{ id?: string; title?: string; duration?: string; description?: string; videoUrl?: string }>
         topics?: string[]
-      }>).map((sec, sidx) => ({
-        module: sec.module || `Section ${sidx + 1}: Core Deliverables`,
-        duration: sec.duration || '45m',
-        lectures: sec.lectures
-          ? sec.lectures.map((l, lidx) => ({
-              id: l.id || `s${sidx + 1}-l${lidx + 1}`,
-              title: l.title || `${lidx + 1}. Lecture Overview`,
-              duration: l.duration || '12:00',
-              description: l.description || 'Hands-on practice and implementation details.',
-              videoUrl: l.videoUrl || DEFAULT_SYLLABUS[sidx % DEFAULT_SYLLABUS.length]?.lectures?.[lidx % 3]?.videoUrl || DEFAULT_SYLLABUS[0].lectures![0].videoUrl,
-            }))
-          : (sec.topics || []).map((t, tidx) => ({
-              id: `s${sidx + 1}-l${tidx + 1}`,
-              title: `${tidx + 1}. ${t}`,
-              duration: `${10 + tidx * 2}:30`,
-              description: `Deep dive into ${t} with code walkthroughs.`,
-              videoUrl: DEFAULT_SYLLABUS[sidx % DEFAULT_SYLLABUS.length]?.lectures?.[tidx % 3]?.videoUrl || DEFAULT_SYLLABUS[0].lectures![0].videoUrl,
-            })),
-      }))
+      }>).map((sec, sidx) => {
+        const rawItems = sec.lectures || sec.lessons
+        return {
+          module: sec.module || sec.title || `Section ${sidx + 1}: Core Deliverables`,
+          duration: sec.duration || '45m',
+          lectures: rawItems
+            ? rawItems.map((l, lidx) => ({
+                id: l.id || `s${sidx + 1}-l${lidx + 1}`,
+                title: l.title || `${lidx + 1}. Lecture Overview`,
+                duration: l.duration || '12:00',
+                description: l.description || 'Hands-on practice and implementation details.',
+                videoUrl: getLectureVideoUrl(course, l.videoUrl, lidx),
+              }))
+            : (sec.topics || []).map((t, tidx) => ({
+                id: `s${sidx + 1}-l${tidx + 1}`,
+                title: `${tidx + 1}. ${t}`,
+                duration: `${10 + tidx * 2}:30`,
+                description: `Deep dive into ${t} with code walkthroughs.`,
+                videoUrl: getLectureVideoUrl(course, null, tidx),
+              })),
+        }
+      })
     }
-    return DEFAULT_SYLLABUS
+    return isAws ? AWS_COURSE_SYLLABUS : DEFAULT_SYLLABUS
   }, [course])
 
   // Flatten all lectures
@@ -206,16 +218,20 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
   }, [sections])
 
   // Active Lecture State
-  const [currentLecture, setCurrentLecture] = useState<LectureItem>(
-    allLectures[0] || DEFAULT_SYLLABUS[0].lectures![0]
-  )
-  const [videoSrc, setVideoSrc] = useState<string>(
-    allLectures[0]?.videoUrl || DEFAULT_SYLLABUS[0].lectures![0].videoUrl || ''
-  )
+  const [currentLecture, setCurrentLecture] = useState<LectureItem>(() => {
+    return allLectures[0] || (isAwsS3Course(course) ? AWS_COURSE_SYLLABUS[0].lectures![0] : DEFAULT_SYLLABUS[0].lectures![0])
+  })
+  const [videoSrc, setVideoSrc] = useState<string>(() => {
+    return resolveVideoUrl(
+      allLectures[0]?.videoUrl ||
+      (isAwsS3Course(course) ? AWS_COURSE_SYLLABUS[0].lectures![0].videoUrl : DEFAULT_SYLLABUS[0].lectures![0].videoUrl) ||
+      ''
+    )
+  })
 
   useEffect(() => {
     if (currentLecture?.videoUrl) {
-      setVideoSrc(currentLecture.videoUrl)
+      setVideoSrc(resolveVideoUrl(currentLecture.videoUrl))
     }
   }, [currentLecture])
 
