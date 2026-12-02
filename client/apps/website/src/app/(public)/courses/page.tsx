@@ -148,17 +148,13 @@ function CoursesPageContent() {
     }
   }, [currentPage, selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedType, sortBy])
 
-  // Update category when URL param changes
+  // Sync category and search when URL params change
   React.useEffect(() => {
-    if (rawCategoryParam) {
-      setSelectedCategory(rawCategoryParam)
-    }
+    setSelectedCategory(rawCategoryParam)
   }, [rawCategoryParam])
 
   React.useEffect(() => {
-    if (rawSearchParam) {
-      setSearchQuery(rawSearchParam)
-    }
+    setSearchQuery(rawSearchParam)
   }, [rawSearchParam])
 
   // Topics for the active category
@@ -351,7 +347,10 @@ function CoursesPageContent() {
               </label>
               <div className="space-y-1.5 text-xs">
                 {['All', 'Data Science', 'Full Stack', 'UI/UX Design', 'Cloud Computing', 'DevOps'].map((cat) => {
-                  const isChecked = (!selectedCategory && cat === 'All') || selectedCategory === cat
+                  const isChecked =
+                    (!selectedCategory && cat === 'All') ||
+                    selectedCategory === cat ||
+                    (selectedCategory === 'Cloud' && cat === 'Cloud Computing')
                   return (
                     <label
                       key={cat}

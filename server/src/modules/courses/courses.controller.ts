@@ -35,7 +35,16 @@ export async function listCourses(req: Request, res: Response, next: NextFunctio
       }
     }
     if (category && typeof category === 'string' && category !== 'ALL' && category !== 'All') {
-      andConditions.push({ category: { contains: category, mode: 'insensitive' } })
+      if (category.toLowerCase() === 'cloud') {
+        andConditions.push({
+          OR: [
+            { category: { contains: 'Cloud', mode: 'insensitive' } },
+            { category: { contains: 'DevOps', mode: 'insensitive' } },
+          ],
+        })
+      } else {
+        andConditions.push({ category: { contains: category, mode: 'insensitive' } })
+      }
     }
     if (level && typeof level === 'string' && level !== 'All') {
       andConditions.push({ level: level.toUpperCase() })

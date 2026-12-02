@@ -91,19 +91,41 @@ export const apiService = {
       if (res.ok) {
         const json = await res.json()
         if (Array.isArray(json.data) && json.meta) {
-          return { data: json.data as Course[], meta: json.meta as PaginationMeta }
+          if (json.data.length > 0) {
+            return { data: json.data as Course[], meta: json.meta as PaginationMeta }
+          }
+          const hasFilters = Boolean(
+            (params.category && params.category !== 'All') ||
+              params.search?.trim() ||
+              params.topic?.trim() ||
+              (params.level && params.level !== 'All') ||
+              (params.certificateType && params.certificateType !== 'All')
+          )
+          if (hasFilters) {
+            const probeRes = await fetch(`${API_BASE_URL}/courses?limit=1`, {
+              cache: 'no-store',
+              headers: { 'Content-Type': 'application/json' },
+            }).catch(() => null)
+            const probeJson = probeRes?.ok ? await probeRes.json().catch(() => null) : null
+            if (Array.isArray(probeJson?.data) && probeJson.data.length > 0) {
+              return { data: [], meta: json.meta as PaginationMeta }
+            }
+          }
         }
       }
     } catch {
       // Fallback to local constants pagination below
     }
 
-    // Fallback pagination over local COURSES when API is unavailable
+    // Fallback pagination over local COURSES when API is unavailable or DB has no courses
     const filtered = COURSES.filter((c) => {
       if (params.category && params.category !== 'All') {
+        const reqCat = params.category.toLowerCase()
+        const courseCat = c.category.toLowerCase()
         const catMatch =
-          c.category.toLowerCase().includes(params.category.toLowerCase()) ||
-          params.category.toLowerCase().includes(c.category.toLowerCase())
+          courseCat.includes(reqCat) ||
+          reqCat.includes(courseCat) ||
+          (reqCat === 'cloud' && (courseCat.includes('cloud') || courseCat.includes('devops')))
         if (!catMatch) return false
       }
       if (params.search?.trim()) {
