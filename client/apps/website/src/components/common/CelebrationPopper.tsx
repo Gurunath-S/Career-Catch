@@ -81,7 +81,7 @@ export default function CelebrationPopper() {
       })
     }
 
-    let startTime = Date.now()
+    const startTime = Date.now()
 
     const render = () => {
       ctx.clearRect(0, 0, width, height)
@@ -98,7 +98,6 @@ export default function CelebrationPopper() {
 
         // Simulated 3D tumbling paper illusion
         const cosTilt = Math.cos(p.tilt)
-        const sinTilt = Math.sin(p.rotation)
 
         ctx.save()
         ctx.translate(p.x, p.y)

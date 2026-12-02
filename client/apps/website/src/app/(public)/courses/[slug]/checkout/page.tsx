@@ -12,15 +12,12 @@ import {
   Wallet,
   CheckCircle,
   ArrowLeft,
-  Sparkle,
   Info,
   Clock,
   Receipt,
-  DeviceMobile,
   Check,
   Play,
   Copy,
-  WarningCircle,
 } from '@phosphor-icons/react'
 import { apiService } from '@/services/api'
 import { COURSES } from '@/lib/constants'
@@ -32,6 +29,13 @@ import { AuthModal } from '@/components/modals/AuthModal'
 import CelebrationPopper from '@/components/common/CelebrationPopper'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+
+interface StudentEnrollmentItem {
+  courseId?: number
+  course?: {
+    slug?: string
+  }
+}
 
 export default function CourseCheckoutPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = use(params)
@@ -54,7 +58,6 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'netbanking' | 'wallet'>('upi')
   const [upiType, setUpiType] = useState<'qr' | 'id'>('qr')
   const [upiId, setUpiId] = useState('')
-  const [upiApp, setUpiApp] = useState<'gpay' | 'phonepe' | 'paytm' | 'cred'>('gpay')
 
   // Card details
   const [cardNumber, setCardNumber] = useState('')
@@ -90,8 +93,9 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
         setCourse(activeCourse)
 
         if (studentCourses?.all && activeCourse) {
-          const already = (studentCourses.all as any[]).some(
-            (e: any) => e.courseId === activeCourse.id || e.course?.slug === activeCourse.slug
+          const enrollments = studentCourses.all as StudentEnrollmentItem[]
+          const already = enrollments.some(
+            (e) => e.courseId === activeCourse.id || e.course?.slug === activeCourse.slug
           )
           setIsEnrolled(already)
         }
@@ -102,8 +106,8 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
         }
         if (profile?.phone) {
           setStudentPhone(profile.phone)
-        } else if (!studentPhone) {
-          setStudentPhone('9876543210')
+        } else {
+          setStudentPhone((prev) => prev || '9876543210')
         }
       } catch {
         const fallback = COURSES.find((c) => c.slug === slug || String(c.id) === slug) || null
@@ -121,8 +125,8 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
   // Update name/email when user logs in
   useEffect(() => {
     if (user) {
-      if (!studentName) setStudentName(user.name || '')
-      if (!studentEmail) setStudentEmail(user.email || '')
+      setStudentName((prev) => prev || user.name || '')
+      setStudentEmail((prev) => prev || user.email || '')
     }
   }, [user])
 
