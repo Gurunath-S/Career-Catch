@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { adminApi, type PaginatedResult } from '../../services/adminApi'
+import { adminApi } from '../../services/adminApi'
 import type { AdminTab } from '../../components/layout/AdminLayout'
-import type { Event, Enquiry, Course, DemoRequest } from '@careercatch/shared-types'
+import type { Event, Enquiry, DemoRequest } from '@careercatch/shared-types'
 import {
   Users,
   GraduationCap,
@@ -9,10 +9,11 @@ import {
   CalendarCheck,
   CalendarBlank,
   ArrowRight,
-  Clock,
   WarningCircle,
   ArrowClockwise,
-  CheckCircle,
+  ClockCounterClockwise,
+  Gear,
+  Plus,
 } from '@phosphor-icons/react'
 
 interface DashboardOverviewProps {
@@ -27,7 +28,6 @@ interface DashboardState {
   demos: DemoRequest[]
   demosTotal: number | null
   events: Event[]
-  eventsTotal: number | null
 }
 
 export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
@@ -39,7 +39,6 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
     demos: [],
     demosTotal: null,
     events: [],
-    eventsTotal: null,
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -57,7 +56,7 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
       ])
 
       const coursesList = coursesRes.data || []
-      const publishedCoursesCount = coursesList.filter((c) => c.isPublished).length
+      const publishedCoursesCount = coursesList.filter((c) => c.isPublished && !c.isArchived).length
 
       setData({
         studentsTotal: studentsRes.meta?.total ?? studentsRes.data.length,
@@ -67,10 +66,9 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
         demos: demosRes.data || [],
         demosTotal: demosRes.meta?.total ?? demosRes.data.length,
         events: eventsRes || [],
-        eventsTotal: eventsRes.length,
       })
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to retrieve administrative data'
+      const msg = err instanceof Error ? err.message : 'Failed to load dashboard data'
       setError(msg)
     } finally {
       setLoading(false)
@@ -81,34 +79,24 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
     loadDashboardData()
   }, [])
 
-  // Derived metrics from real records
   const newEnquiriesCount = data.enquiries.filter((e) => e.status === 'NEW').length
+  const contactedEnquiriesCount = data.enquiries.filter((e) => e.status === 'CONTACTED').length
+  const enrolledEnquiriesCount = data.enquiries.filter((e) => e.status === 'ENROLLED').length
   const pendingDemosCount = data.demos.filter((d) => d.status === 'PENDING').length
   const totalWorkshopRegistrations = data.events.reduce((acc, curr) => acc + (curr.registeredCount || 0), 0)
 
   if (loading) {
     return (
       <div className="space-y-6 w-full min-w-0 animate-pulse">
-        {/* Skeleton Top Cards */}
+        <div className="h-32 rounded-2xl bg-[#101B3C]/90" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-xs h-32 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <div className="w-24 h-4 bg-slate-200 rounded" />
-                <div className="w-8 h-8 bg-slate-100 rounded-lg" />
-              </div>
-              <div>
-                <div className="w-16 h-7 bg-slate-200 rounded" />
-                <div className="w-32 h-3 bg-slate-100 rounded mt-2" />
-              </div>
-            </div>
+            <div key={i} className="bg-white rounded-2xl p-5 border border-slate-200/80 h-32" />
           ))}
         </div>
-
-        {/* Skeleton Tables */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs h-80" />
-          <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs h-80" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 h-80" />
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 h-80" />
         </div>
       </div>
     )
@@ -116,280 +104,363 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
 
   if (error) {
     return (
-      <div className="max-w-2xl mx-auto py-12 px-4 text-center">
-        <div className="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto mb-4">
+      <div className="max-w-lg mx-auto py-14 px-6 bg-white rounded-2xl border border-slate-200/80 text-center">
+        <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto mb-4">
           <WarningCircle size={24} weight="bold" />
         </div>
-        <h3 className="text-base font-bold text-slate-900 font-display">Data Synchronization Error</h3>
-        <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">{error}</p>
+        <h3 className="text-base font-bold text-[#101B3C] font-display">Unable to Load Dashboard</h3>
+        <p className="text-xs text-slate-500 mt-1.5">{error}</p>
         <button
+          type="button"
           onClick={loadDashboardData}
-          className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+          className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0056D2] hover:bg-[#00419e] text-white text-xs font-semibold transition-colors cursor-pointer"
         >
           <ArrowClockwise size={14} weight="bold" />
-          <span>Retry Connection</span>
+          <span>Try Again</span>
         </button>
       </div>
     )
   }
 
+  const kpiCards = [
+    {
+      label: 'Registered Students',
+      value: data.studentsTotal !== null ? data.studentsTotal.toLocaleString() : '0',
+      note: 'Active learner profiles',
+      icon: Users,
+      iconBg: 'bg-[#EEF4FF] text-[#0056D2]',
+      accent: 'border-t-[#0056D2]',
+      tab: 'students' as AdminTab,
+    },
+    {
+      label: 'Published Courses',
+      value: String(data.coursesPublished ?? 0),
+      total: `/ ${data.coursesTotal ?? 0} total`,
+      note: 'Live in public catalog',
+      icon: GraduationCap,
+      iconBg: 'bg-emerald-50 text-emerald-700',
+      accent: 'border-t-emerald-500',
+      tab: 'courses' as AdminTab,
+    },
+    {
+      label: 'New Inquiries',
+      value: String(newEnquiriesCount),
+      total: `/ ${data.enquiries.length} total`,
+      note: newEnquiriesCount === 1 ? '1 awaiting callback' : `${newEnquiriesCount} awaiting callback`,
+      icon: EnvelopeSimple,
+      iconBg: 'bg-amber-50 text-amber-700',
+      accent: 'border-t-[#FF9F1C]',
+      tab: 'enquiries' as AdminTab,
+    },
+    {
+      label: 'Pending Demos',
+      value: String(pendingDemosCount),
+      total: `/ ${data.demosTotal ?? 0} total`,
+      note: '1-on-1 sessions to schedule',
+      icon: CalendarCheck,
+      iconBg: 'bg-indigo-50 text-indigo-700',
+      accent: 'border-t-indigo-500',
+      tab: 'demos' as AdminTab,
+    },
+  ]
+
+  const totalEnquiries = data.enquiries.length || 1
+
   return (
     <div className="space-y-6 w-full min-w-0">
-      {/* Informational Gated Scope Callout */}
-      <div className="px-4 py-3 rounded-xl bg-blue-50/70 border border-blue-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5 text-blue-900">
-          <div className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
-          <span>
-            <strong className="font-semibold">Operational Mode:</strong> Financial revenue metrics are excluded in Phase 1 per payment gate policy. Displaying live operational indicators from database records.
-          </span>
-        </div>
-        <button
-          onClick={loadDashboardData}
-          className="text-xs font-semibold text-blue-700 hover:text-blue-900 flex items-center gap-1.5 shrink-0 self-start sm:self-auto cursor-pointer"
-        >
-          <ArrowClockwise size={13} weight="bold" />
-          <span>Refresh Data</span>
-        </button>
-      </div>
+      {/* ─── TOP ACADEMY SUMMARY BANNER ─── */}
+      <section className="rounded-2xl bg-[#101B3C] text-white p-6 sm:p-7 relative overflow-hidden shadow-sm">
+        <div
+          className="pointer-events-none absolute -right-20 -top-24 w-72 h-72 rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(21, 94, 239, 0.35), transparent 70%)' }}
+        />
+        <div
+          className="pointer-events-none absolute right-28 -bottom-24 w-56 h-56 rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(255, 159, 28, 0.16), transparent 70%)' }}
+        />
 
-      {/* Primary KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Enrolled Students */}
-        <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Registered Students
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-              <Users size={17} weight="bold" />
-            </div>
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-1.5 max-w-2xl">
+            <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
+              Academy Pulse
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              {data.coursesPublished ?? 0} live courses, {newEnquiriesCount} new inquiries awaiting
+              follow-up, and {pendingDemosCount} pending 1-on-1 demo requests.
+            </p>
           </div>
-          <div>
-            <div className="text-2xl font-extrabold text-slate-900 font-display">
-              {data.studentsTotal !== null ? data.studentsTotal.toLocaleString() : '—'}
-            </div>
-            <span className="text-[11px] font-medium text-slate-500 mt-0.5 block">
-              Active learner profiles
-            </span>
-          </div>
-        </div>
 
-        {/* KPI 2: Published Courses */}
-        <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Course Catalog
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <GraduationCap size={17} weight="bold" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-extrabold text-slate-900 font-display">
-              {data.coursesPublished !== null ? data.coursesPublished : '0'}{' '}
-              <span className="text-xs font-normal text-slate-400">/ {data.coursesTotal || 0} total</span>
-            </div>
-            <span className="text-[11px] font-medium text-emerald-700 mt-0.5 block">
-              Live on storefront
-            </span>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('courses')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0056D2] hover:bg-[#155EEF] text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+            >
+              <Plus size={15} weight="bold" />
+              <span>Manage Courses</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigateTab('enquiries')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <span>Review Leads</span>
+              <ArrowRight size={14} weight="bold" />
+            </button>
+
+            <button
+              type="button"
+              onClick={loadDashboardData}
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 hover:text-white transition-colors cursor-pointer"
+              title="Refresh overview"
+              aria-label="Refresh overview"
+            >
+              <ArrowClockwise size={16} weight="bold" />
+            </button>
           </div>
         </div>
+      </section>
 
-        {/* KPI 3: Inquiries & Leads */}
-        <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Admissions Leads
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
-              <EnvelopeSimple size={17} weight="bold" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-extrabold text-slate-900 font-display">
-              {newEnquiriesCount}{' '}
-              <span className="text-xs font-normal text-slate-400">/ {data.enquiries.length} total</span>
-            </div>
-            <span className="text-[11px] font-medium text-amber-700 mt-0.5 block">
-              {newEnquiriesCount === 1 ? '1 new inquiry pending callback' : `${newEnquiriesCount} inquiries pending callback`}
-            </span>
-          </div>
-        </div>
+      {/* ─── INTERACTIVE KPI CARDS ─── */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpiCards.map((card) => {
+          const Icon = card.icon
+          return (
+            <button
+              key={card.label}
+              type="button"
+              onClick={() => onNavigateTab(card.tab)}
+              className={`group text-left bg-white rounded-2xl p-5 border border-slate-200/80 border-t-[3px] ${card.accent} shadow-2xs hover:shadow-md hover:border-slate-300/90 transition-all cursor-pointer flex flex-col justify-between gap-4`}
+            >
+              <div className="flex items-center justify-between gap-3 w-full">
+                <span className="text-xs font-semibold text-slate-500">{card.label}</span>
+                <div className={`w-9 h-9 rounded-xl ${card.iconBg} flex items-center justify-center shrink-0`}>
+                  <Icon size={18} weight="duotone" />
+                </div>
+              </div>
 
-        {/* KPI 4: 1-on-1 Academic Demos */}
-        <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              1-on-1 Demo Requests
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
-              <CalendarCheck size={17} weight="bold" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-extrabold text-slate-900 font-display">
-              {pendingDemosCount}{' '}
-              <span className="text-xs font-normal text-slate-400">/ {data.demosTotal || 0} total</span>
-            </div>
-            <span className="text-[11px] font-medium text-purple-700 mt-0.5 block">
-              Awaiting session scheduling
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Secondary Operational Summary Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column (2 spans): Recent Inquiries Table */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-xs flex flex-col justify-between overflow-hidden">
-          <div>
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 font-display">Recent Admissions Leads</h3>
-                <p className="text-[11px] text-slate-500">Live submissions from website interest forms</p>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-2xl sm:text-[28px] font-extrabold text-[#101B3C] font-display tabular-nums leading-none">
+                    {card.value}
+                  </span>
+                  {card.total && (
+                    <span className="text-xs font-medium text-slate-400 tabular-nums">{card.total}</span>
+                  )}
+                </div>
+                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                  <span>{card.note}</span>
+                  <ArrowRight
+                    size={13}
+                    weight="bold"
+                    className="text-slate-300 group-hover:text-[#0056D2] group-hover:translate-x-0.5 transition-all"
+                  />
+                </div>
+              </div>
+            </button>
+          )
+        })}
+      </section>
+
+      {/* ─── MAIN INTERIOR WORKSPACE (7 + 5 SPLIT) ─── */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left (7 Cols): Admissions Pipeline & Recent Leads */}
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-bold text-[#101B3C] font-display">Admissions Pipeline</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Recent student inquiries and conversion stages
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('enquiries')}
+              className="text-xs font-semibold text-[#0056D2] hover:text-[#00419e] inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <span>View all</span>
+              <ArrowRight size={13} weight="bold" />
+            </button>
+          </div>
+
+          {/* Pipeline distribution bar */}
+          <div className="px-6 py-4 bg-slate-50/70 border-b border-slate-100 space-y-2.5">
+            <div className="h-2 w-full rounded-full bg-slate-200/80 overflow-hidden flex">
+              <div
+                className="bg-[#FF9F1C] transition-all"
+                style={{ width: `${(newEnquiriesCount / totalEnquiries) * 100}%` }}
+                title={`New: ${newEnquiriesCount}`}
+              />
+              <div
+                className="bg-[#0056D2] transition-all"
+                style={{ width: `${(contactedEnquiriesCount / totalEnquiries) * 100}%` }}
+                title={`Contacted: ${contactedEnquiriesCount}`}
+              />
+              <div
+                className="bg-emerald-500 transition-all"
+                style={{ width: `${(enrolledEnquiriesCount / totalEnquiries) * 100}%` }}
+                title={`Enrolled: ${enrolledEnquiriesCount}`}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#FF9F1C]" />
+                New ({newEnquiriesCount})
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#0056D2]" />
+                Contacted ({contactedEnquiriesCount})
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                Enrolled ({enrolledEnquiriesCount})
+              </span>
+            </div>
+          </div>
+
+          {data.enquiries.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-400">
+              No admissions inquiries recorded yet.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {data.enquiries.slice(0, 5).map((enq) => {
+                const isNew = enq.status === 'NEW'
+                const isEnrolled = enq.status === 'ENROLLED'
+                const isContacted = enq.status === 'CONTACTED'
+                const initial = enq.fullName?.charAt(0).toUpperCase() || 'S'
+
+                return (
+                  <div
+                    key={enq.id}
+                    className="px-6 py-3.5 hover:bg-slate-50/70 transition-colors flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-[#EEF4FF] text-[#0056D2] font-bold text-xs flex items-center justify-center shrink-0">
+                        {initial}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#101B3C] truncate">{enq.fullName}</div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {enq.course || 'General Counseling'} • {enq.phone}
+                        </div>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                        isNew
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200/80'
+                          : isEnrolled
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                          : isContacted
+                          ? 'bg-blue-50 text-[#0056D2] border border-blue-200/80'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      }`}
+                    >
+                      {enq.status.charAt(0) + enq.status.slice(1).toLowerCase()}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Right (5 Cols): Workshops & Shortcuts */}
+        <div className="lg:col-span-5 space-y-5">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-bold text-[#101B3C] font-display">Workshops & Events</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {totalWorkshopRegistrations} total registrations
+                </p>
               </div>
               <button
-                onClick={() => onNavigateTab('enquiries')}
-                className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer transition-colors"
-              >
-                <span>View all leads</span>
-                <ArrowRight size={13} weight="bold" />
-              </button>
-            </div>
-
-            {data.enquiries.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400">
-                No admissions inquiries recorded yet.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100">
-                      <th className="py-2.5 px-6">Candidate</th>
-                      <th className="py-2.5 px-4">Contact</th>
-                      <th className="py-2.5 px-4">Program Interest</th>
-                      <th className="py-2.5 px-6 text-right">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.enquiries.slice(0, 5).map((enq) => {
-                      const isNew = enq.status === 'NEW'
-                      const isEnrolled = enq.status === 'ENROLLED'
-                      const isContacted = enq.status === 'CONTACTED'
-                      return (
-                        <tr key={enq.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-3 px-6">
-                            <span className="font-semibold text-slate-900 block truncate">{enq.fullName}</span>
-                            <span className="text-[11px] text-slate-400 block truncate">{enq.email}</span>
-                          </td>
-                          <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">{enq.phone}</td>
-                          <td className="py-3 px-4 text-slate-700 truncate max-w-[180px]">
-                            {enq.course || 'General Tech Counseling'}
-                          </td>
-                          <td className="py-3 px-6 text-right">
-                            <span
-                              className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border ${
-                                isNew
-                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                  : isEnrolled
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : isContacted
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                  : 'bg-slate-100 text-slate-600 border-slate-200'
-                              }`}
-                            >
-                              {enq.status}
-                            </span>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          <div className="px-6 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-[11px] text-slate-500">
-            <span>Showing top 5 latest inquiries</span>
-            <span className="font-medium text-slate-600">{data.enquiries.length} total leads recorded</span>
-          </div>
-        </div>
-
-        {/* Right Column: Events & Workshop Summary Card */}
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs flex flex-col justify-between overflow-hidden">
-          <div>
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 font-display">Workshops & Events</h3>
-                <p className="text-[11px] text-slate-500">Registered attendee participation</p>
-              </div>
-              <button
+                type="button"
                 onClick={() => onNavigateTab('events')}
-                className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-xs font-semibold text-[#0056D2] hover:text-[#00419e] inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <span>Manage</span>
                 <ArrowRight size={13} weight="bold" />
               </button>
             </div>
 
-            <div className="p-6">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <CalendarBlank size={20} weight="bold" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-slate-900 block">Total Registrations</span>
-                    <span className="text-[11px] text-slate-500">Across all active batches</span>
-                  </div>
+            <div className="p-5 space-y-3">
+              {data.events.length === 0 ? (
+                <div className="py-6 text-center text-xs text-slate-400">
+                  No workshops scheduled yet.
                 </div>
-                <span className="text-xl font-extrabold text-slate-900 font-display">
-                  {totalWorkshopRegistrations}
-                </span>
-              </div>
-
-              {/* Event items preview */}
-              <div className="mt-4 space-y-3">
-                {data.events.slice(0, 3).map((evt) => (
+              ) : (
+                data.events.slice(0, 3).map((evt) => (
                   <div
                     key={evt.id}
-                    className="p-3 rounded-lg border border-slate-100 hover:border-slate-200 transition-colors bg-slate-50/40 flex items-center justify-between gap-3 text-xs"
+                    className="p-3.5 rounded-xl border border-slate-200/70 bg-slate-50/50 hover:bg-slate-50 transition-colors flex items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span
-                          className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
-                            evt.isPublished ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'
-                          }`}
-                        >
-                          {evt.isPublished ? 'LIVE' : 'DRAFT'}
-                        </span>
-                        <span className="text-[10px] text-slate-400 truncate">{evt.speakerName}</span>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-[#0056D2] flex items-center justify-center shrink-0">
+                        <CalendarBlank size={17} weight="duotone" />
                       </div>
-                      <h4 className="font-semibold text-slate-900 truncate">{evt.title}</h4>
+                      <div className="min-w-0">
+                        <h4 className="text-xs font-bold text-[#101B3C] truncate">{evt.title}</h4>
+                        <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500">
+                          <span
+                            className={
+                              evt.isPublished ? 'text-emerald-700 font-semibold' : 'text-slate-500 font-medium'
+                            }
+                          >
+                            {evt.isPublished ? 'Live' : 'Draft'}
+                          </span>
+                          <span className="truncate">{evt.speakerName}</span>
+                        </div>
+                      </div>
                     </div>
-                    <span className="font-bold text-blue-600 text-xs shrink-0">
-                      {evt.registeredCount || 0}
-                    </span>
+
+                    <div className="text-right shrink-0">
+                      <span className="text-sm font-extrabold text-[#101B3C] font-display tabular-nums block">
+                        {evt.registeredCount || 0}
+                      </span>
+                      <span className="text-[10px] text-slate-400">seats</span>
+                    </div>
                   </div>
-                ))}
-              </div>
+                ))
+              )}
             </div>
           </div>
 
-          <div className="px-6 py-3 border-t border-slate-100 bg-slate-50/50 text-[11px] text-slate-500 flex items-center justify-between">
-            <span>{data.events.length} workshops listed</span>
-            <button
-              onClick={() => onNavigateTab('events')}
-              className="text-blue-600 hover:underline font-semibold cursor-pointer"
-            >
-              + Create Event
-            </button>
+          {/* Quick Shortcuts Card */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-3">
+            <h3 className="text-xs font-bold text-slate-500">Quick Actions</h3>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('audit-logs')}
+                className="p-3 rounded-xl border border-slate-200/80 hover:border-[#0056D2]/30 hover:bg-[#EEF4FF]/50 text-left transition-all cursor-pointer group"
+              >
+                <ClockCounterClockwise
+                  size={18}
+                  className="text-slate-500 group-hover:text-[#0056D2] mb-1.5"
+                />
+                <div className="text-xs font-bold text-[#101B3C]">Audit Logs</div>
+                <div className="text-[11px] text-slate-500">Recent activity</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab('settings')}
+                className="p-3 rounded-xl border border-slate-200/80 hover:border-[#0056D2]/30 hover:bg-[#EEF4FF]/50 text-left transition-all cursor-pointer group"
+              >
+                <Gear size={18} className="text-slate-500 group-hover:text-[#0056D2] mb-1.5" />
+                <div className="text-xs font-bold text-[#101B3C]">Settings</div>
+                <div className="text-[11px] text-slate-500">System config</div>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   )
 }
