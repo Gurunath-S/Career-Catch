@@ -65,15 +65,6 @@ const POPULAR_TRACKS = [
     badge: 'Fast Track',
     href: '/courses?category=Mobile',
   },
-  {
-    role: 'Tech Mentorship',
-    highlight: 'Top Tech Leads',
-    icon: UsersThree,
-    accent: '#0284C7',
-    iconBg: '#F0F9FF',
-    badge: 'Personalized',
-    href: '/courses',
-  },
 ]
 
 export default function HeroBanner() {
@@ -270,8 +261,8 @@ export default function HeroBanner() {
               </Link>
             </div>
 
-            {/* 6 High-Trust Career Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-3.5">
+            {/* 5 High-Trust Career Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5">
               {POPULAR_TRACKS.map((item) => {
                 const Icon = item.icon
                 return (

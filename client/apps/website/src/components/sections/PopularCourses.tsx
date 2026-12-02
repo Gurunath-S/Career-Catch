@@ -1,11 +1,13 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import {
   Star,
   Clock,
   ArrowRight,
+  CaretLeft,
+  CaretRight,
   GraduationCap,
   Sparkle,
   Code,
@@ -32,6 +34,9 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
   const [courses, setCourses] = useState<Course[]>(COURSES)
   const [activeFilter, setActiveFilter] = useState('all')
   const [demoModalOpen, setDemoModalOpen] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
 
   // Fetch live courses from database
   useEffect(() => {
@@ -61,9 +66,32 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
         (activeFilter === 'Cloud' && (c.category.includes('Cloud') || c.category.includes('DevOps')))
       )
 
-  // Show limited courses on homepage: max 6 for all, max 4 for specific tracks
-  const displayLimit = activeFilter === 'all' ? 6 : 4
-  const displayedCourses = allFilteredCourses.slice(0, displayLimit)
+  const displayedCourses = allFilteredCourses
+
+  const updateScrollButtons = useCallback(() => {
+    if (!scrollRef.current) return
+    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current
+    setCanScrollLeft(scrollLeft > 10)
+    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10)
+  }, [])
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft = 0
+    }
+    updateScrollButtons()
+    window.addEventListener('resize', updateScrollButtons)
+    return () => window.removeEventListener('resize', updateScrollButtons)
+  }, [activeFilter, courses, updateScrollButtons])
+
+  const handleScroll = (direction: 'left' | 'right') => {
+    if (!scrollRef.current) return
+    const scrollAmount = 360 * 2
+    scrollRef.current.scrollBy({
+      left: direction === 'left' ? -scrollAmount : scrollAmount,
+      behavior: 'smooth',
+    })
+  }
 
   // Sector-specific destination URL
   const viewAllHref =
@@ -118,39 +146,74 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                 href={viewAllHref}
                 className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-[#0056D2] hover:underline whitespace-nowrap"
               >
-                <span>{activeFilter === 'all' ? 'View All 12+ Programs' : `View All ${activeSectorName}`}</span>
+                <span>{activeFilter === 'all' ? 'View All Programs' : `View All ${activeSectorName}`}</span>
                 <ArrowRight size={12} weight="bold" />
               </Link>
             </div>
           </div>
         )}
 
-        {/* Filter Bar: Pure CSS Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 mb-10">
-          {TRACK_FILTERS.map((tab) => {
-            const isActive = activeFilter === tab.key
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveFilter(tab.key)}
-                className={`grid place-items-center py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer border ${isActive
-                  ? 'bg-blue-700 text-white border-blue-700 shadow-md shadow-blue-700/20'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
-                  }`}
-              >
-                <span className="truncate">{tab.label}</span>
-              </button>
-            )
-          })}
+        {/* Filter Bar + Horizontal Scroll Controls */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            {TRACK_FILTERS.map((tab) => {
+              const isActive = activeFilter === tab.key
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveFilter(tab.key)}
+                  className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer border shrink-0 ${isActive
+                    ? 'bg-blue-700 text-white border-blue-700 shadow-md shadow-blue-700/20'
+                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
+                    }`}
+                >
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="hidden sm:flex items-center gap-1.5 self-end md:self-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => handleScroll('left')}
+              disabled={!canScrollLeft}
+              className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${canScrollLeft
+                ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
+                : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
+                }`}
+              title="Scroll left"
+              aria-label="Scroll left"
+            >
+              <CaretLeft size={16} weight="bold" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleScroll('right')}
+              disabled={!canScrollRight}
+              className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${canScrollRight
+                ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
+                : 'border-slate-200 bg-slate-100/60 text-slate-300 cursor-not-allowed'
+                }`}
+              title="Scroll right"
+              aria-label="Scroll right"
+            >
+              <CaretRight size={16} weight="bold" />
+            </button>
+          </div>
         </div>
 
-        {/* Course Cards Grid: Limited to top curated programs */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        {/* Horizontal Scrollable Course Cards Row */}
+        <div
+          ref={scrollRef}
+          onScroll={updateScrollButtons}
+          className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 scrollbar-none scroll-smooth snap-x"
+        >
           {displayedCourses.map((course) => (
             <div
               key={course.id}
-              className="grid grid-rows-[auto_1fr] rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:shadow-xl hover:border-blue-300 transition-all duration-200 group"
+              className="w-[285px] sm:w-[340px] shrink-0 snap-start grid grid-rows-[auto_1fr] rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:shadow-xl hover:border-blue-300 transition-all duration-200 group"
             >
               {/* Thumbnail Container */}
               <Link href={`/courses/${course.slug || course.id}`} className="relative aspect-16/10 overflow-hidden bg-slate-100 block">
@@ -273,8 +336,8 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
           <div className="text-center sm:text-left">
             <h4 className="text-sm font-bold text-slate-900">
               {activeFilter === 'all'
-                ? `Showing ${displayedCourses.length} of ${allFilteredCourses.length} industry-leading programs`
-                : `Showing ${displayedCourses.length} of ${allFilteredCourses.length} programs in ${activeSectorName}`}
+                ? 'Explore all industry-leading programs'
+                : `Explore ${activeSectorName} programs`}
             </h4>
             <p className="text-xs text-slate-500 mt-0.5">
               Explore the complete curriculum, projects, and specializations in this sector.
@@ -287,8 +350,8 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
           >
             <span>
               {activeFilter === 'all'
-                ? `Explore All ${allFilteredCourses.length} Programs`
-                : `Explore All ${allFilteredCourses.length} ${activeSectorName} Programs`}
+                ? 'Explore All Programs'
+                : `Explore ${activeSectorName} Programs`}
             </span>
             <ArrowRight size={15} weight="bold" className="transition-transform group-hover:translate-x-1" />
           </Link>
