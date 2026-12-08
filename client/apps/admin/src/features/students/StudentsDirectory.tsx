@@ -1,34 +1,37 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import {
   adminApi,
   type StudentListItem,
   type EnrollmentItem,
 } from '../../services/adminApi'
-import { StudentDetailDrawer } from './StudentDetailDrawer'
+import { StudentDetailView } from './StudentDetailView'
 import { AdminEnrollModal } from './AdminEnrollModal'
 import {
+  AdminCard,
+  StatusBadge,
+  AlertBanner,
+} from '../../components/ui/AdminPrimitives'
+import {
   Users,
-  GraduationCap,
   MagnifyingGlass,
   UserPlus,
   ArrowsClockwise,
   Eye,
-  CheckCircle,
-  WarningCircle,
   BookOpen,
   CalendarCheck,
   Phone,
-  CurrencyInr,
-  DotsThreeVertical,
   Check,
   X,
-  Buildings,
 } from '@phosphor-icons/react'
 
 type ViewMode = 'students' | 'enrollments'
 type EnrollmentFilter = 'ALL' | 'CONFIRMED' | 'COMPLETED' | 'PENDING' | 'CANCELLED' | 'REFUNDED'
 
-export function StudentsDirectory() {
+interface StudentsDirectoryProps {
+  onHeaderTitleChange?: (title: string | null) => void
+}
+
+export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('students')
   const [students, setStudents] = useState<StudentListItem[]>([])
   const [enrollments, setEnrollments] = useState<EnrollmentItem[]>([])
@@ -36,9 +39,8 @@ export function StudentsDirectory() {
   const [search, setSearch] = useState('')
   const [enrollmentStatusFilter, setEnrollmentStatusFilter] = useState<EnrollmentFilter>('ALL')
 
-  // Modals & Drawers
+  // Full-page detail state & Enrollment modal
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const [enrollModalOpen, setEnrollModalOpen] = useState(false)
   const [prefillEnrollData, setPrefillEnrollData] = useState<{ email: string; name: string }>({
     email: '',
@@ -63,8 +65,9 @@ export function StudentsDirectory() {
         })
         setEnrollments(res.data)
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load data')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to load data'
+      setErrorMessage(msg)
     } finally {
       setLoading(false)
     }
@@ -74,15 +77,20 @@ export function StudentsDirectory() {
     fetchData()
   }, [viewMode, enrollmentStatusFilter])
 
-  // Debounced or on-submit search
+  useEffect(() => {
+    if (selectedStudentId) {
+      onHeaderTitleChange?.('View Student Profile')
+    } else {
+      onHeaderTitleChange?.(null)
+    }
+    return () => {
+      onHeaderTitleChange?.(null)
+    }
+  }, [selectedStudentId, onHeaderTitleChange])
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     fetchData()
-  }
-
-  const handleOpenDetail = (studentId: string) => {
-    setSelectedStudentId(studentId)
-    setDrawerOpen(true)
   }
 
   const handleOpenEnrollModal = (email = '', name = '') => {
@@ -97,175 +105,163 @@ export function StudentsDirectory() {
       const updated = await adminApi.updateEnrollmentStatus(enrollmentId, nextStatus)
       setEnrollments((prev) => prev.map((e) => (e.id === enrollmentId ? updated : e)))
       setSuccessMessage(`Enrollment #${enrollmentId} status updated to ${nextStatus}.`)
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to update enrollment status')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update enrollment status'
+      setErrorMessage(msg)
     }
   }
 
-  // Aggregate stats across students and enrollments
-  const stats = useMemo(() => {
-    const totalStudents = students.length
-    const totalEnrs = enrollments.length
-    const confirmedCount = enrollments.filter((e) => e.status === 'CONFIRMED').length
-    const completedCount = enrollments.filter((e) => e.status === 'COMPLETED').length
-    return { totalStudents, totalEnrs, confirmedCount, completedCount }
-  }, [students, enrollments])
+  // Render full-page Bento student detail view when a student is selected
+  if (selectedStudentId) {
+    return (
+      <>
+        <StudentDetailView
+          studentId={selectedStudentId}
+          onBack={() => setSelectedStudentId(null)}
+          onEnrollCourse={(email, name) => handleOpenEnrollModal(email, name)}
+        />
+        <AdminEnrollModal
+          isOpen={enrollModalOpen}
+          initialEmail={prefillEnrollData.email}
+          initialStudentName={prefillEnrollData.name}
+          onClose={() => setEnrollModalOpen(false)}
+          onSuccess={fetchData}
+        />
+      </>
+    )
+  }
 
   return (
-    <div className="space-y-6 w-full min-w-0 font-inter">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 font-display">
-              Student Directory & Enrollment Ledger
-            </h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-              Phase 3 Active
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Audit learner profiles, inspect academic qualifications, manage course enrollments, and grant counselor admissions.
-          </p>
+    <div className="space-y-5 w-full min-w-0">
+      {/* Top Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="inline-flex bg-white p-1 rounded-xl border border-slate-200/80 shadow-2xs self-start">
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('students')
+              setSearch('')
+            }}
+            className={`text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+              viewMode === 'students'
+                ? 'bg-[#1677FF] text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Learners Directory
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('enrollments')
+              setSearch('')
+            }}
+            className={`text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+              viewMode === 'enrollments'
+                ? 'bg-[#1677FF] text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Enrollments Ledger
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Switch View Mode */}
-          <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-            <button
-              onClick={() => {
-                setViewMode('students')
-                setSearch('')
-              }}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all cursor-pointer ${
-                viewMode === 'students'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Learners Directory
-            </button>
-            <button
-              onClick={() => {
-                setViewMode('enrollments')
-                setSearch('')
-              }}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all cursor-pointer ${
-                viewMode === 'enrollments'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Enrollments Ledger
-            </button>
-          </div>
-
           <button
+            type="button"
             onClick={fetchData}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors cursor-pointer"
+            className="p-2 text-slate-500 hover:text-slate-900 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
             title="Refresh Data"
           >
             <ArrowsClockwise size={16} />
           </button>
 
           <button
+            type="button"
             onClick={() => handleOpenEnrollModal()}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3.5 py-2 rounded-lg transition-colors shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#1677FF] hover:bg-[#0F62E6] px-4 py-2 rounded-xl transition-colors shadow-sm shadow-[#1677FF]/25 cursor-pointer"
           >
-            <UserPlus size={16} weight="bold" />
-            Grant Enrollment
+            <UserPlus size={15} weight="bold" />
+            <span>Grant Enrollment</span>
           </button>
         </div>
       </div>
 
       {/* Operational Alerts */}
       {errorMessage && (
-        <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <WarningCircle size={18} weight="bold" className="shrink-0 text-rose-600" />
-            <span>{errorMessage}</span>
-          </div>
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="text-rose-500 hover:text-rose-800 text-xs font-bold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
+        <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
       )}
-
       {successMessage && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <CheckCircle size={18} weight="bold" className="shrink-0 text-emerald-600" />
-            <span>{successMessage}</span>
-          </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-600 hover:text-emerald-900 text-xs font-bold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
+        <AlertBanner
+          type="success"
+          message={successMessage}
+          onDismiss={() => setSuccessMessage(null)}
+        />
       )}
 
       {/* Search & Filter Bar */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex flex-col sm:flex-row items-center gap-3">
-        <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full">
-          <MagnifyingGlass size={16} className="absolute left-3 top-3 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={
-              viewMode === 'students'
-                ? 'Search students by name, email, college, phone...'
-                : 'Search enrollments by student name, email, course title, or payment ID...'
-            }
-            className="w-full text-xs pl-9 pr-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-          />
-        </form>
+      <AdminCard bodyClassName="p-3.5">
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full">
+            <MagnifyingGlass
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                viewMode === 'students'
+                  ? 'Search students by name, email, college, phone...'
+                  : 'Search enrollments by student name, email, course title, or payment ID...'
+              }
+              className="w-full text-xs pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 focus:border-[#1677FF] font-medium text-slate-900"
+            />
+          </form>
 
-        {viewMode === 'enrollments' && (
-          <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
-            {(['ALL', 'CONFIRMED', 'COMPLETED', 'PENDING', 'CANCELLED'] as EnrollmentFilter[]).map(
-              (st) => (
-                <button
-                  key={st}
-                  onClick={() => setEnrollmentStatusFilter(st)}
-                  className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
-                    enrollmentStatusFilter === st
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  {st}
-                </button>
-              )
-            )}
-          </div>
-        )}
+          {viewMode === 'enrollments' && (
+            <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
+              {(['ALL', 'CONFIRMED', 'COMPLETED', 'PENDING', 'CANCELLED'] as EnrollmentFilter[]).map(
+                (st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setEnrollmentStatusFilter(st)}
+                    className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+                      enrollmentStatusFilter === st
+                        ? 'bg-[#1677FF] text-white border-[#1677FF]'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                )
+              )}
+            </div>
+          )}
 
-        {search && (
-          <button
-            onClick={() => {
-              setSearch('')
-              fetchData()
-            }}
-            className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-2 rounded transition-colors whitespace-nowrap cursor-pointer"
-          >
-            Clear Search
-          </button>
-        )}
-      </div>
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                fetchData()
+              }}
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </AdminCard>
 
-      {/* Main Content View */}
+      {/* Main Content Table */}
       {viewMode === 'students' ? (
-        /* ─── TAB 1: LEARNERS DIRECTORY ─────────────────────────── */
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <AdminCard className="overflow-hidden" bodyClassName="p-0">
           {loading ? (
             <div className="p-12 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2">
-              <ArrowsClockwise size={24} className="animate-spin text-blue-600" />
+              <ArrowsClockwise size={24} className="animate-spin text-[#1677FF]" />
               <span>Loading learner records...</span>
             </div>
           ) : students.length === 0 ? (
@@ -277,14 +273,14 @@ export function StudentsDirectory() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <thead className="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-semibold text-slate-400">
                   <tr>
-                    <th className="py-3 px-4">Learner Profile</th>
-                    <th className="py-3 px-4">Contact & Institution</th>
-                    <th className="py-3 px-4">Course Enrollments</th>
-                    <th className="py-3 px-4">Event Bookings</th>
-                    <th className="py-3 px-4">Registered Date</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3.5 px-5">Learner Profile</th>
+                    <th className="py-3.5 px-4">Contact & Institution</th>
+                    <th className="py-3.5 px-4">Course Enrollments</th>
+                    <th className="py-3.5 px-4">Event Bookings</th>
+                    <th className="py-3.5 px-4">Joined</th>
+                    <th className="py-3.5 px-5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -293,11 +289,10 @@ export function StudentsDirectory() {
                     const totalCourses = student.enrollments?.total || 0
 
                     return (
-                      <tr key={student.id} className="hover:bg-slate-50/50 transition-colors">
-                        {/* Learner Profile */}
-                        <td className="py-3.5 px-4">
+                      <tr key={student.id} className="hover:bg-slate-50/60 transition-colors">
+                        <td className="py-3.5 px-5">
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs border border-slate-200 shrink-0 overflow-hidden">
+                            <div className="w-9 h-9 rounded-full bg-blue-50 text-[#1677FF] flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                               {student.avatar ? (
                                 <img
                                   src={student.avatar}
@@ -309,88 +304,87 @@ export function StudentsDirectory() {
                               )}
                             </div>
                             <div>
-                              <span className="font-bold text-slate-900 block">{student.name}</span>
-                              <span className="text-[11px] text-slate-400 font-mono">
-                                {student.email}
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedStudentId(student.id)}
+                                className="font-bold text-slate-900 hover:text-[#1677FF] block text-left cursor-pointer"
+                              >
+                                {student.name}
+                              </button>
+                              <span className="text-[11px] text-slate-400">{student.email}</span>
                             </div>
                           </div>
                         </td>
 
-                        {/* Contact & Institution */}
                         <td className="py-3.5 px-4">
                           <div>
                             <span className="text-slate-700 font-medium block">
                               {student.studentProfile?.college || 'Institution not set'}
                             </span>
-                            <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
+                            <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
                               {student.studentProfile?.phone && (
-                                <span className="flex items-center gap-1 font-mono">
-                                  <Phone size={10} />
+                                <span className="flex items-center gap-1">
+                                  <Phone size={11} />
                                   {student.studentProfile.phone}
                                 </span>
                               )}
                               {student.studentProfile?.graduationYear && (
-                                <span>• Class of {student.studentProfile.graduationYear}</span>
+                                <span>· Class of {student.studentProfile.graduationYear}</span>
                               )}
                             </div>
                           </div>
                         </td>
 
-                        {/* Course Enrollments */}
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-2">
                             {activeCourses > 0 ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200/70">
                                 <BookOpen size={12} />
                                 {activeCourses} Active
                               </span>
                             ) : (
-                              <span className="text-[10px] text-slate-400">None Active</span>
+                              <span className="text-[11px] text-slate-400">None Active</span>
                             )}
                             {totalCourses > 0 && (
-                              <span className="text-[10px] text-slate-500 font-medium">
+                              <span className="text-[11px] text-slate-400">
                                 ({totalCourses} total)
                               </span>
                             )}
                           </div>
                         </td>
 
-                        {/* Events Bookings */}
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-1.5 text-slate-600">
-                            <CalendarCheck size={13} className="text-blue-600" />
+                            <CalendarCheck size={14} className="text-[#1677FF]" />
                             <span className="font-semibold">
                               {student.studentProfile?._count?.eventRegistrations || 0}
                             </span>
-                            <span className="text-slate-400 text-[10px]">sessions</span>
+                            <span className="text-slate-400 text-[11px]">sessions</span>
                           </div>
                         </td>
 
-                        {/* Registered Date */}
                         <td className="py-3.5 px-4 text-slate-500 text-[11px]">
                           {new Date(student.createdAt).toLocaleDateString()}
                         </td>
 
-                        {/* Actions */}
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="py-3.5 px-5 text-right">
                           <div className="inline-flex items-center gap-1.5">
                             <button
-                              onClick={() => handleOpenDetail(student.id)}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
-                              title="Audit Profile"
+                              type="button"
+                              onClick={() => setSelectedStudentId(student.id)}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1677FF] bg-blue-50 hover:bg-blue-100/80 border border-blue-200/60 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                             >
                               <Eye size={13} />
-                              Profile
+                              <span>View Profile</span>
                             </button>
 
                             <button
+                              type="button"
                               onClick={() => handleOpenEnrollModal(student.email, student.name)}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100/80 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
-                              title="Grant Course Enrollment"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                             >
                               <UserPlus size={13} weight="bold" />
-                              Enroll
+                              <span>Enroll</span>
                             </button>
                           </div>
                         </td>
@@ -401,13 +395,12 @@ export function StudentsDirectory() {
               </table>
             </div>
           )}
-        </div>
+        </AdminCard>
       ) : (
-        /* ─── TAB 2: ENROLLMENTS LEDGER ───────────────────────────── */
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <AdminCard className="overflow-hidden" bodyClassName="p-0">
           {loading ? (
             <div className="p-12 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2">
-              <ArrowsClockwise size={24} className="animate-spin text-blue-600" />
+              <ArrowsClockwise size={24} className="animate-spin text-[#1677FF]" />
               <span>Loading enrollments ledger...</span>
             </div>
           ) : enrollments.length === 0 ? (
@@ -421,150 +414,115 @@ export function StudentsDirectory() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <thead className="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-semibold text-slate-400">
                   <tr>
-                    <th className="py-3 px-4">Learner</th>
-                    <th className="py-3 px-4">Course</th>
-                    <th className="py-3 px-4">Tuition & Reference</th>
-                    <th className="py-3 px-4">Enrolled On</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 text-right">Operational State</th>
+                    <th className="py-3.5 px-5">Learner</th>
+                    <th className="py-3.5 px-4">Course</th>
+                    <th className="py-3.5 px-4">Tuition & Reference</th>
+                    <th className="py-3.5 px-4">Enrolled On</th>
+                    <th className="py-3.5 px-4">Status</th>
+                    <th className="py-3.5 px-5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {enrollments.map((enr) => {
-                    return (
-                      <tr key={enr.id} className="hover:bg-slate-50/50 transition-colors">
-                        {/* Learner */}
-                        <td className="py-3.5 px-4">
-                          <div>
-                            <span className="font-bold text-slate-900 block">{enr.studentName}</span>
-                            <span className="text-[11px] text-slate-400 font-mono">{enr.email}</span>
-                            {enr.phone && (
-                              <span className="text-[10px] text-slate-400 block font-mono mt-0.5">
-                                {enr.phone}
-                              </span>
-                            )}
-                          </div>
-                        </td>
+                  {enrollments.map((enr) => (
+                    <tr key={enr.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="py-3.5 px-5">
+                        <span className="font-bold text-slate-900 block">{enr.studentName}</span>
+                        <span className="text-[11px] text-slate-400 block">{enr.email}</span>
+                        {enr.phone && (
+                          <span className="text-[10px] text-slate-400 block mt-0.5">
+                            {enr.phone}
+                          </span>
+                        )}
+                      </td>
 
-                        {/* Course */}
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <img
-                              src={
-                                enr.course.thumbnail ||
-                                'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'
-                              }
-                              alt={enr.course.title}
-                              className="w-10 h-8 rounded-lg object-cover border border-slate-200 shrink-0"
-                            />
-                            <div>
-                              <span className="font-bold text-slate-900 block line-clamp-1">
-                                {enr.course.title}
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={
+                              enr.course.thumbnail ||
+                              'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'
+                            }
+                            alt={enr.course.title}
+                            className="w-10 h-8 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                          <div>
+                            <span className="font-bold text-slate-900 block line-clamp-1">
+                              {enr.course.title}
+                            </span>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span className="text-[10px] font-semibold text-[#1677FF] bg-blue-50 px-1.5 py-0.5 rounded">
+                                {enr.course.category}
                               </span>
-                              <div className="flex items-center gap-1.5 mt-0.5">
-                                <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded">
-                                  {enr.course.category}
+                              {enr.course.isArchived && (
+                                <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                                  Archived
                                 </span>
-                                {enr.course.isArchived && (
-                                  <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded">
-                                    Archived
-                                  </span>
-                                )}
-                              </div>
+                              )}
                             </div>
                           </div>
-                        </td>
+                        </div>
+                      </td>
 
-                        {/* Tuition & Reference */}
-                        <td className="py-3.5 px-4">
-                          <div>
-                            <span className="font-bold text-slate-900 block">
-                              ₹{(enr.amount ?? 0).toLocaleString('en-IN')}
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-400 block mt-0.5">
-                              {enr.paymentId || 'MANUAL_GRANT'}
-                            </span>
-                          </div>
-                        </td>
+                      <td className="py-3.5 px-4">
+                        <span className="font-bold text-slate-900 block tabular-nums">
+                          ₹{(enr.amount ?? 0).toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-[10px] text-slate-400 block mt-0.5">
+                          {enr.paymentId || 'MANUAL_GRANT'}
+                        </span>
+                      </td>
 
-                        {/* Enrolled On */}
-                        <td className="py-3.5 px-4 text-slate-500 text-[11px]">
-                          {new Date(enr.createdAt).toLocaleDateString()}
-                        </td>
+                      <td className="py-3.5 px-4 text-slate-500 text-[11px]">
+                        {new Date(enr.createdAt).toLocaleDateString()}
+                      </td>
 
-                        {/* Status */}
-                        <td className="py-3.5 px-4">
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                              enr.status === 'CONFIRMED'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : enr.status === 'COMPLETED'
-                                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                : enr.status === 'CANCELLED'
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200'
-                            }`}
-                          >
-                            {enr.status}
-                          </span>
-                        </td>
+                      <td className="py-3.5 px-4">
+                        <StatusBadge status={enr.status} />
+                      </td>
 
-                        {/* Operational State Actions */}
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="inline-flex items-center gap-1">
-                            {enr.status !== 'COMPLETED' && (
-                              <button
-                                onClick={() => handleUpdateStatus(enr.id, 'COMPLETED')}
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded transition-colors cursor-pointer"
-                                title="Mark as Completed"
-                              >
-                                <Check size={12} weight="bold" />
-                                Complete
-                              </button>
-                            )}
-                            {enr.status !== 'CANCELLED' && (
-                              <button
-                                onClick={() => handleUpdateStatus(enr.id, 'CANCELLED')}
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2 py-1 rounded transition-colors cursor-pointer"
-                                title="Cancel Enrollment"
-                              >
-                                <X size={12} weight="bold" />
-                                Cancel
-                              </button>
-                            )}
-                            {enr.status === 'CANCELLED' && (
-                              <button
-                                onClick={() => handleUpdateStatus(enr.id, 'CONFIRMED')}
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2 py-1 rounded transition-colors cursor-pointer"
-                                title="Reactivate Enrollment"
-                              >
-                                Reactivate
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                      <td className="py-3.5 px-5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          {enr.status !== 'COMPLETED' && (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateStatus(enr.id, 'COMPLETED')}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1677FF] bg-blue-50 hover:bg-blue-100/80 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Check size={12} weight="bold" />
+                              <span>Complete</span>
+                            </button>
+                          )}
+                          {enr.status !== 'CANCELLED' && (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateStatus(enr.id, 'CANCELLED')}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100/80 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <X size={12} weight="bold" />
+                              <span>Cancel</span>
+                            </button>
+                          )}
+                          {enr.status === 'CANCELLED' && (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateStatus(enr.id, 'CONFIRMED')}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <span>Reactivate</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           )}
-        </div>
+        </AdminCard>
       )}
-
-      {/* Student Audit Detail Drawer */}
-      <StudentDetailDrawer
-        studentId={selectedStudentId}
-        isOpen={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        onEnrollCourse={(email, name) => {
-          setDrawerOpen(false)
-          handleOpenEnrollModal(email, name)
-        }}
-      />
 
       {/* Manual Enrollment Grant Modal */}
       <AdminEnrollModal
