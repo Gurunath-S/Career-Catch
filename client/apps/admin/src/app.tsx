@@ -10,17 +10,11 @@ import { DemosList } from './features/demos/DemosList'
 import { AuditLogsList } from './features/audit/AuditLogsList'
 import { PlatformSettings } from './features/settings/PlatformSettings'
 import { adminApi, type AdminUser } from './services/adminApi'
-import {
-  GraduationCap,
-  Users,
-  CalendarCheck,
-  ClockCounterClockwise,
-  Gear,
-} from '@phosphor-icons/react'
 
 export function App() {
   const [user, setUser] = useState<AdminUser | null>(null)
   const [currentTab, setCurrentTab] = useState<AdminTab>('overview')
+  const [headerTitleOverride, setHeaderTitleOverride] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -37,6 +31,11 @@ export function App() {
     verifySession()
   }, [])
 
+  const handleSelectTab = (tab: AdminTab) => {
+    setHeaderTitleOverride(null)
+    setCurrentTab(tab)
+  }
+
   const handleLogout = async () => {
     try {
       await adminApi.logout()
@@ -49,11 +48,11 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-white text-lg font-display animate-pulse shadow-sm">
+      <div className="min-h-screen bg-[#F4F7FB] flex flex-col items-center justify-center gap-3">
+        <div className="w-10 h-10 rounded-xl bg-[#1677FF] flex items-center justify-center font-bold text-white text-lg animate-pulse shadow-sm shadow-[#1677FF]/30">
           C
         </div>
-        <span className="text-xs font-semibold text-slate-500 font-inter">
+        <span className="text-xs font-semibold text-slate-500">
           Verifying administrator credentials...
         </span>
       </div>
@@ -67,23 +66,30 @@ export function App() {
   return (
     <AdminLayout
       currentTab={currentTab}
-      setCurrentTab={setCurrentTab}
+      setCurrentTab={handleSelectTab}
+      headerTitleOverride={headerTitleOverride}
       user={user}
       onLogout={handleLogout}
     >
       {currentTab === 'overview' && (
-        <DashboardOverview onNavigateTab={setCurrentTab} />
+        <DashboardOverview onNavigateTab={handleSelectTab} />
       )}
 
       {currentTab === 'events' && <EventsList />}
 
-      {currentTab === 'enquiries' && <EnquiriesList />}
+      {currentTab === 'enquiries' && (
+        <EnquiriesList onHeaderTitleChange={setHeaderTitleOverride} />
+      )}
 
       {currentTab === 'courses' && <CoursesList />}
 
-      {currentTab === 'students' && <StudentsDirectory />}
+      {currentTab === 'students' && (
+        <StudentsDirectory onHeaderTitleChange={setHeaderTitleOverride} />
+      )}
 
-      {currentTab === 'demos' && <DemosList />}
+      {currentTab === 'demos' && (
+        <DemosList onHeaderTitleChange={setHeaderTitleOverride} />
+      )}
 
       {currentTab === 'audit-logs' && <AuditLogsList />}
 
