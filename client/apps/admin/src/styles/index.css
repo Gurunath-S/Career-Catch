@@ -1,16 +1,47 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Lora', Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-display: 'Lora', Georgia, Cambria, 'Times New Roman', Times, serif;
+}
+
 :root {
-  --font-inter: 'Inter', system-ui, sans-serif;
-  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-lora: 'Lora', Georgia, Cambria, 'Times New Roman', Times, serif;
+  --admin-bg: #F4F7FB;
+  --admin-surface: #FFFFFF;
+  --admin-subsurface: #F8FAFC;
+  --admin-primary: #1677FF;
+  --admin-primary-hover: #0F62E6;
+  --admin-border: rgba(226, 232, 240, 0.85);
 }
 
+html,
 body {
-  font-family: var(--font-inter);
-  background-color: #F4F7FB;
-  color: #101B3C;
+  font-family: var(--font-lora);
+  background-color: var(--admin-bg);
+  color: #0F172A;
 }
 
-.font-display {
-  font-family: var(--font-display);
+.font-display,
+.font-inter {
+  font-family: var(--font-lora);
+}
+
+/* Smooth subtle scrollbars for sidebar and tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
 }
