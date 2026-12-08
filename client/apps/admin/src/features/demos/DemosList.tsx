@@ -2,33 +2,41 @@ import { useState, useEffect, useMemo } from 'react'
 import { DemoRequest, DemoRequestStatus } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
 import {
+  AdminCard,
+  AdminSubCard,
+  KeyValueRow,
+  StatusBadge,
+  DetailActionBar,
+  DetailFooterBar,
+  AlertBanner,
+} from '../../components/ui/AdminPrimitives'
+import {
   CalendarCheck,
-  Clock,
-  User,
-  Phone,
-  EnvelopeSimple,
-  Buildings,
   MagnifyingGlass,
   ArrowsClockwise,
   CheckCircle,
-  WarningCircle,
   VideoCamera,
-  ChatCircleText,
   X,
   PencilSimple,
   Check,
   UserCircleCheck,
+  Eye,
 } from '@phosphor-icons/react'
 
 type DemoStatusFilter = 'ALL' | DemoRequestStatus
 
-export function DemosList() {
+interface DemosListProps {
+  onHeaderTitleChange?: (title: string | null) => void
+}
+
+export function DemosList({ onHeaderTitleChange }: DemosListProps) {
   const [demos, setDemos] = useState<DemoRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<DemoStatusFilter>('ALL')
 
-  // Selected demo for scheduling/coordination modal
+  // Detail page + coordination modal state
+  const [viewingDemo, setViewingDemo] = useState<DemoRequest | null>(null)
   const [selectedDemo, setSelectedDemo] = useState<DemoRequest | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [assignedTo, setAssignedTo] = useState('')
@@ -36,7 +44,6 @@ export function DemosList() {
   const [counselorNotes, setCounselorNotes] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  // Feedback alerts
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
@@ -49,8 +56,9 @@ export function DemosList() {
         status: statusFilter,
       })
       setDemos(res.data)
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load demo requests')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to load demo requests'
+      setErrorMessage(msg)
     } finally {
       setLoading(false)
     }
@@ -59,6 +67,17 @@ export function DemosList() {
   useEffect(() => {
     fetchDemos()
   }, [statusFilter])
+
+  useEffect(() => {
+    if (viewingDemo) {
+      onHeaderTitleChange?.('View Demo Request')
+    } else {
+      onHeaderTitleChange?.(null)
+    }
+    return () => {
+      onHeaderTitleChange?.(null)
+    }
+  }, [viewingDemo, onHeaderTitleChange])
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -87,12 +106,16 @@ export function DemosList() {
       })
 
       setDemos((prev) => prev.map((d) => (d.id === selectedDemo.id ? updated : d)))
+      if (viewingDemo?.id === selectedDemo.id) {
+        setViewingDemo(updated)
+      }
       setSuccessMessage(
         `Demo session #${selectedDemo.id} for "${selectedDemo.fullName}" updated to ${targetStatus}.`
       )
       setModalOpen(false)
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to update demo booking')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update demo booking'
+      setErrorMessage(msg)
     } finally {
       setSubmitting(false)
     }
@@ -108,9 +131,13 @@ export function DemosList() {
         assignedTo: demo.assignedTo || undefined,
       })
       setDemos((prev) => prev.map((d) => (d.id === demo.id ? updated : d)))
+      if (viewingDemo?.id === demo.id) {
+        setViewingDemo(updated)
+      }
       setSuccessMessage(`Demo #${demo.id} marked as ${nextStatus}.`)
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to update demo status')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update demo status'
+      setErrorMessage(msg)
     }
   }
 
@@ -122,183 +149,446 @@ export function DemosList() {
     return { total, pending, scheduled, completed }
   }, [demos])
 
-  return (
-    <div className="space-y-6 w-full min-w-0 font-inter">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 font-display">
-              1-on-1 Academic Demo Requests & Counselor Queues
-            </h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60">
-              Phase 4 Active
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Coordinate personalized counseling sessions, assign meeting links, and record evaluation notes.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={fetchDemos}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors cursor-pointer"
-            title="Refresh Demos"
-          >
-            <ArrowsClockwise size={16} />
-          </button>
-        </div>
-      </div>
-
-      {/* Operational Feedback Alerts */}
-      {errorMessage && (
-        <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <WarningCircle size={18} weight="bold" className="shrink-0 text-rose-600" />
-            <span>{errorMessage}</span>
+  const coordinateModal = modalOpen && selectedDemo && (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+      <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#1677FF] flex items-center justify-center text-white shadow-xs">
+              <VideoCamera size={18} weight="bold" />
+            </div>
+            <div>
+              <h2 className="text-[15px] font-bold text-slate-900">
+                Coordinate 1-on-1 Demo Session
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Learner: {selectedDemo.fullName} ({selectedDemo.email})
+              </p>
+            </div>
           </div>
           <button
-            onClick={() => setErrorMessage(null)}
-            className="text-rose-500 hover:text-rose-800 text-xs font-bold cursor-pointer"
+            type="button"
+            onClick={() => setModalOpen(false)}
+            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
           >
-            Dismiss
+            <X size={18} weight="bold" />
           </button>
         </div>
-      )}
 
-      {successMessage && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <CheckCircle size={18} weight="bold" className="shrink-0 text-emerald-600" />
-            <span>{successMessage}</span>
+        <form onSubmit={handleSaveCoordination} className="p-6 space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-700">Coordination Status *</label>
+            <select
+              value={targetStatus}
+              onChange={(e) => setTargetStatus(e.target.value as DemoRequestStatus)}
+              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 cursor-pointer"
+            >
+              <option value="PENDING">PENDING — Waiting for counselor contact</option>
+              <option value="SCHEDULED">SCHEDULED — Meeting link assigned and confirmed</option>
+              <option value="COMPLETED">COMPLETED — Counseling session completed</option>
+              <option value="CANCELLED">CANCELLED — Learner or counselor cancelled</option>
+            </select>
           </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-600 hover:text-emerald-900 text-xs font-bold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
 
-      {/* Status Metric Cards Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <button
-          onClick={() => setStatusFilter('ALL')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'ALL'
-              ? 'bg-purple-50/70 border-purple-300 ring-1 ring-purple-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-            All Sessions
-          </span>
-          <span className="text-xl font-bold text-slate-900 mt-1 block font-display">
-            {stats.total}
-          </span>
-        </button>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-700">Assigned Career Counselor</label>
+            <input
+              type="text"
+              value={assignedTo}
+              onChange={(e) => setAssignedTo(e.target.value)}
+              placeholder="e.g. Anand Kumar (Lead Counselor)"
+              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 font-medium text-slate-900"
+            />
+          </div>
 
-        <button
-          onClick={() => setStatusFilter('PENDING')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'PENDING'
-              ? 'bg-amber-50/70 border-amber-300 ring-1 ring-amber-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-            Pending Action
-          </span>
-          <span className="text-xl font-bold text-amber-900 mt-1 block font-display">
-            {stats.pending}
-          </span>
-        </button>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-700">
+              Meeting Link / Counseling Notes
+            </label>
+            <textarea
+              rows={4}
+              value={counselorNotes}
+              onChange={(e) => setCounselorNotes(e.target.value)}
+              placeholder="e.g. Google Meet: meet.google.com/abc-defg-hij"
+              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 font-medium text-slate-900 leading-relaxed"
+            />
+          </div>
 
-        <button
-          onClick={() => setStatusFilter('SCHEDULED')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'SCHEDULED'
-              ? 'bg-blue-50/70 border-blue-300 ring-1 ring-blue-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider block">
-            Scheduled Demos
-          </span>
-          <span className="text-xl font-bold text-blue-900 mt-1 block font-display">
-            {stats.scheduled}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('COMPLETED')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'COMPLETED'
-              ? 'bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
-            Completed Consults
-          </span>
-          <span className="text-xl font-bold text-emerald-900 mt-1 block font-display">
-            {stats.completed}
-          </span>
-        </button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex flex-col sm:flex-row items-center gap-3">
-        <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full">
-          <MagnifyingGlass size={16} className="absolute left-3 top-3 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search demo requests by learner name, email, phone, college, course..."
-            className="w-full text-xs pl-9 pr-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-          />
+          <div className="pt-3 flex items-center justify-between border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              disabled={submitting}
+              className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3.5 py-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#1677FF] hover:bg-[#0F62E6] px-4 py-2 rounded-xl transition-colors shadow-sm shadow-[#1677FF]/25 disabled:opacity-50 cursor-pointer"
+            >
+              <CheckCircle size={15} weight="bold" />
+              <span>{submitting ? 'Saving Session...' : 'Update Session'}</span>
+            </button>
+          </div>
         </form>
+      </div>
+    </div>
+  )
 
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
-          {(['ALL', 'PENDING', 'SCHEDULED', 'COMPLETED', 'CANCELLED'] as DemoStatusFilter[]).map(
-            (st) => (
+  // Full-Page Bento Detail View matching screenshot's View Appointment
+  if (viewingDemo) {
+    return (
+      <div className="space-y-5 w-full min-w-0">
+        <DetailActionBar
+          status={viewingDemo.status}
+          actions={
+            <>
               <button
-                key={st}
-                onClick={() => setStatusFilter(st)}
-                className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
-                  statusFilter === st
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                }`}
+                type="button"
+                onClick={() => handleOpenCoordinate(viewingDemo)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200/60 text-[#1677FF] text-xs font-semibold transition-colors cursor-pointer"
               >
-                {st}
+                <PencilSimple size={14} weight="bold" />
+                <span>Edit Session</span>
               </button>
-            )
+
+              {viewingDemo.status !== 'COMPLETED' && (
+                <button
+                  type="button"
+                  onClick={() => handleQuickStatus(viewingDemo, 'COMPLETED')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Check size={14} weight="bold" />
+                  <span>Mark Completed</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setViewingDemo(null)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <X size={14} weight="bold" />
+                <span>Close</span>
+              </button>
+            </>
+          }
+        />
+
+        {errorMessage && (
+          <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
+        )}
+        {successMessage && (
+          <AlertBanner
+            type="success"
+            message={successMessage}
+            onDismiss={() => setSuccessMessage(null)}
+          />
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-8 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <AdminCard title="Session Summary">
+                <KeyValueRow label="Demo ID" value={`DEM-${viewingDemo.id}`} />
+                <KeyValueRow
+                  label="Track"
+                  value={viewingDemo.courseInterest || 'Career Counseling'}
+                />
+                <KeyValueRow
+                  label="Counselor"
+                  value={viewingDemo.assignedTo || 'Unassigned'}
+                />
+                <KeyValueRow
+                  label="Preferred Date"
+                  value={
+                    viewingDemo.preferredDate
+                      ? new Date(viewingDemo.preferredDate).toLocaleDateString()
+                      : 'Immediate Slot'
+                  }
+                />
+                <KeyValueRow
+                  label="Time"
+                  value={viewingDemo.preferredTime || 'Flexible Timing'}
+                />
+                <KeyValueRow label="Format" value="1-on-1 Live Video" />
+              </AdminCard>
+
+              <AdminCard title="Learner Snapshot">
+                <div className="flex flex-col justify-between h-full gap-4">
+                  <div className="space-y-0.5">
+                    <KeyValueRow label="Name" value={viewingDemo.fullName} />
+                    <KeyValueRow label="Email" value={viewingDemo.email} />
+                    <KeyValueRow label="Phone" value={viewingDemo.phone} />
+                    <KeyValueRow
+                      label="College"
+                      value={viewingDemo.college || 'Not specified'}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenCoordinate(viewingDemo)}
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#1677FF] hover:bg-[#0F62E6] text-white text-xs font-semibold shadow-sm shadow-[#1677FF]/25 transition-all cursor-pointer"
+                  >
+                    Coordinate Session
+                  </button>
+                </div>
+              </AdminCard>
+
+              <AdminCard title="Session Timeline">
+                <div className="space-y-3.5 text-[13px]">
+                  <div>
+                    <div className="text-slate-400 text-xs">Requested</div>
+                    <div className="text-emerald-600 font-semibold mt-0.5">
+                      {new Date(viewingDemo.createdAt).toLocaleString()}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 text-xs">Counselor Assigned</div>
+                    <div
+                      className={`font-semibold mt-0.5 ${
+                        viewingDemo.assignedTo ? 'text-emerald-600' : 'text-amber-500'
+                      }`}
+                    >
+                      {viewingDemo.assignedTo || 'Pending'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 text-xs">Session Scheduled</div>
+                    <div
+                      className={`font-semibold mt-0.5 ${
+                        viewingDemo.status === 'SCHEDULED' || viewingDemo.status === 'COMPLETED'
+                          ? 'text-emerald-600'
+                          : 'text-amber-500'
+                      }`}
+                    >
+                      {viewingDemo.status === 'SCHEDULED' || viewingDemo.status === 'COMPLETED'
+                        ? 'Confirmed'
+                        : 'Pending'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 text-xs">Completed</div>
+                    <div
+                      className={`font-semibold mt-0.5 ${
+                        viewingDemo.status === 'COMPLETED' ? 'text-emerald-600' : 'text-amber-500'
+                      }`}
+                    >
+                      {viewingDemo.status === 'COMPLETED' ? 'Completed' : 'Pending'}
+                    </div>
+                  </div>
+                </div>
+              </AdminCard>
+            </div>
+
+            <AdminCard title="Learner Message & Counselor Notes">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <AdminSubCard>
+                  <span className="text-[11px] text-slate-400 block">Learner Request Note</span>
+                  <h4 className="text-[14px] font-bold text-slate-900 mt-1">
+                    {viewingDemo.courseInterest || 'Demo Inquiry'}
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                    {viewingDemo.message || 'No additional notes shared by the learner.'}
+                  </p>
+                </AdminSubCard>
+
+                <AdminSubCard>
+                  <span className="text-[11px] text-slate-400 block">
+                    Meeting Link & Evaluation
+                  </span>
+                  <h4 className="text-[14px] font-bold text-slate-900 mt-1">
+                    {viewingDemo.assignedTo || 'Counseling Team'}
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed whitespace-pre-line">
+                    {viewingDemo.notes || 'No meeting link or evaluation notes saved yet.'}
+                  </p>
+                </AdminSubCard>
+              </div>
+            </AdminCard>
+          </div>
+
+          <AdminCard className="lg:col-span-4" title="Coordination Snapshot">
+            <div className="space-y-3.5">
+              <AdminSubCard title="Session Status">
+                <KeyValueRow label="Current State" value={<StatusBadge status={viewingDemo.status} />} />
+                <KeyValueRow
+                  label="Counselor"
+                  value={viewingDemo.assignedTo || 'Unassigned'}
+                />
+                <KeyValueRow
+                  label="Slot"
+                  value={viewingDemo.preferredTime || 'Flexible'}
+                />
+              </AdminSubCard>
+              <AdminSubCard title="Quick Actions">
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenCoordinate(viewingDemo)}
+                    className="w-full py-2 px-3 rounded-xl bg-white border border-slate-200 hover:border-blue-200 text-xs font-semibold text-[#1677FF] cursor-pointer"
+                  >
+                    Assign Counselor & Meeting Link
+                  </button>
+                  {viewingDemo.status !== 'CANCELLED' && (
+                    <button
+                      type="button"
+                      onClick={() => handleQuickStatus(viewingDemo, 'CANCELLED')}
+                      className="w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 cursor-pointer"
+                    >
+                      Cancel Demo Request
+                    </button>
+                  )}
+                </div>
+              </AdminSubCard>
+            </div>
+          </AdminCard>
+        </div>
+
+        <DetailFooterBar
+          metaText={`Requested on: ${new Date(viewingDemo.createdAt).toLocaleString()}`}
+          backLabel="Back to Demos"
+          onBack={() => setViewingDemo(null)}
+        />
+
+        {coordinateModal}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-5 w-full min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">
+          Coordinate 1-on-1 counseling sessions, assign meeting links, and record evaluation notes.
+        </p>
+
+        <button
+          type="button"
+          onClick={fetchDemos}
+          className="p-2 text-slate-500 hover:text-slate-900 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+          title="Refresh Demos"
+        >
+          <ArrowsClockwise size={16} />
+        </button>
+      </div>
+
+      {errorMessage && (
+        <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
+      )}
+      {successMessage && (
+        <AlertBanner
+          type="success"
+          message={successMessage}
+          onDismiss={() => setSuccessMessage(null)}
+        />
+      )}
+
+      {/* Status Metric Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        {[
+          { key: 'ALL' as DemoStatusFilter, label: 'All Sessions', value: stats.total },
+          {
+            key: 'PENDING' as DemoStatusFilter,
+            label: 'Pending Action',
+            value: stats.pending,
+            dot: 'bg-amber-400',
+          },
+          {
+            key: 'SCHEDULED' as DemoStatusFilter,
+            label: 'Scheduled',
+            value: stats.scheduled,
+            dot: 'bg-[#1677FF]',
+          },
+          {
+            key: 'COMPLETED' as DemoStatusFilter,
+            label: 'Completed',
+            value: stats.completed,
+            dot: 'bg-emerald-500',
+          },
+        ].map((card) => {
+          const active = statusFilter === card.key
+          return (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => setStatusFilter(card.key)}
+              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                active
+                  ? 'bg-blue-50/70 border-[#1677FF]/40 ring-1 ring-[#1677FF]/20 shadow-2xs'
+                  : 'bg-white border-slate-200/75 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
+              }`}
+            >
+              <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                {card.dot && <span className={`w-1.5 h-1.5 rounded-full ${card.dot}`} />}
+                {card.label}
+              </span>
+              <span className="text-2xl font-bold text-slate-900 mt-1.5 block tabular-nums">
+                {card.value}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Filter & Search Bar */}
+      <AdminCard bodyClassName="p-3.5">
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full">
+            <MagnifyingGlass
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search demo requests by learner name, email, phone, college, course..."
+              className="w-full text-xs pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 focus:border-[#1677FF] font-medium text-slate-900"
+            />
+          </form>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
+            {(['ALL', 'PENDING', 'SCHEDULED', 'COMPLETED', 'CANCELLED'] as DemoStatusFilter[]).map(
+              (st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+                    statusFilter === st
+                      ? 'bg-[#1677FF] text-white border-[#1677FF]'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {st}
+                </button>
+              )
+            )}
+          </div>
+
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                fetchDemos()
+              }}
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Clear
+            </button>
           )}
         </div>
-
-        {search && (
-          <button
-            onClick={() => {
-              setSearch('')
-              fetchDemos()
-            }}
-            className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-2 rounded transition-colors whitespace-nowrap cursor-pointer"
-          >
-            Clear Search
-          </button>
-        )}
-      </div>
+      </AdminCard>
 
       {/* Demos Table */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <AdminCard className="overflow-hidden" bodyClassName="p-0">
         {loading ? (
           <div className="p-12 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2">
-            <ArrowsClockwise size={24} className="animate-spin text-blue-600" />
+            <ArrowsClockwise size={24} className="animate-spin text-[#1677FF]" />
             <span>Loading academic demo requests...</span>
           </div>
         ) : demos.length === 0 ? (
@@ -306,229 +596,119 @@ export function DemosList() {
             <CalendarCheck size={32} className="text-slate-300" />
             <span className="font-semibold text-slate-600">No demo requests found</span>
             <p className="text-[11px] text-slate-400">
-              Requests submitted through the website 1-on-1 booking portal will populate here.
+              Requests submitted through the 1-on-1 booking portal will populate here.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <thead className="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-semibold text-slate-400">
                 <tr>
-                  <th className="py-3 px-4">Learner Info</th>
-                  <th className="py-3 px-4">Course Interest</th>
-                  <th className="py-3 px-4">Preferred Slot</th>
-                  <th className="py-3 px-4">Counselor / Notes</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3.5 px-5">Learner Info</th>
+                  <th className="py-3.5 px-4">Course Interest</th>
+                  <th className="py-3.5 px-4">Preferred Slot</th>
+                  <th className="py-3.5 px-4">Counselor</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {demos.map((demo) => {
-                  return (
-                    <tr key={demo.id} className="hover:bg-slate-50/50 transition-colors">
-                      {/* Learner Info */}
-                      <td className="py-3.5 px-4">
-                        <div>
-                          <span className="font-bold text-slate-900 block">{demo.fullName}</span>
-                          <span className="text-[11px] text-slate-400 font-mono">{demo.email}</span>
-                          <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
-                            <span className="font-mono">{demo.phone}</span>
-                            {demo.college && <span>• {demo.college}</span>}
-                          </div>
-                        </div>
-                      </td>
+                {demos.map((demo) => (
+                  <tr key={demo.id} className="hover:bg-slate-50/60 transition-colors">
+                    <td className="py-3.5 px-5">
+                      <button
+                        type="button"
+                        onClick={() => setViewingDemo(demo)}
+                        className="font-bold text-slate-900 hover:text-[#1677FF] block text-left cursor-pointer"
+                      >
+                        {demo.fullName}
+                      </button>
+                      <span className="text-[11px] text-slate-400 block">{demo.email}</span>
+                      <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
+                        <span>{demo.phone}</span>
+                        {demo.college && <span>· {demo.college}</span>}
+                      </div>
+                    </td>
 
-                      {/* Course Interest */}
-                      <td className="py-3.5 px-4">
-                        <div>
-                          <span className="font-semibold text-slate-800 block">
-                            {demo.courseInterest || 'General Career Counseling'}
-                          </span>
-                          {demo.message && (
-                            <p className="text-[11px] text-slate-500 italic mt-0.5 line-clamp-1">
-                              "{demo.message}"
-                            </p>
-                          )}
-                        </div>
-                      </td>
+                    <td className="py-3.5 px-4">
+                      <span className="font-semibold text-slate-800 block">
+                        {demo.courseInterest || 'General Career Counseling'}
+                      </span>
+                      {demo.message && (
+                        <p className="text-[11px] text-slate-400 italic mt-0.5 line-clamp-1">
+                          &ldquo;{demo.message}&rdquo;
+                        </p>
+                      )}
+                    </td>
 
-                      {/* Preferred Slot */}
-                      <td className="py-3.5 px-4">
-                        <div>
-                          <span className="font-medium text-slate-800 block">
-                            {demo.preferredDate
-                              ? new Date(demo.preferredDate).toLocaleDateString()
-                              : 'Immediate Slot'}
-                          </span>
-                          <span className="text-[10px] text-slate-400 block font-mono">
-                            {demo.preferredTime || 'Flexible Timing'}
-                          </span>
-                        </div>
-                      </td>
+                    <td className="py-3.5 px-4">
+                      <span className="font-medium text-slate-800 block">
+                        {demo.preferredDate
+                          ? new Date(demo.preferredDate).toLocaleDateString()
+                          : 'Immediate Slot'}
+                      </span>
+                      <span className="text-[10px] text-slate-400 block">
+                        {demo.preferredTime || 'Flexible Timing'}
+                      </span>
+                    </td>
 
-                      {/* Counselor & Notes */}
-                      <td className="py-3.5 px-4">
-                        <div>
-                          <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                            <UserCircleCheck size={14} className="text-blue-600" />
-                            {demo.assignedTo || 'Unassigned'}
-                          </span>
-                          {demo.notes && (
-                            <span className="text-[10px] text-slate-500 block truncate max-w-xs mt-0.5">
-                              {demo.notes}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                            demo.status === 'SCHEDULED'
-                              ? 'bg-blue-50 text-blue-700 border-blue-200'
-                              : demo.status === 'COMPLETED'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : demo.status === 'CANCELLED'
-                              ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
-                          }`}
-                        >
-                          {demo.status}
+                    <td className="py-3.5 px-4">
+                      <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                        <UserCircleCheck size={14} className="text-[#1677FF]" />
+                        {demo.assignedTo || 'Unassigned'}
+                      </span>
+                      {demo.notes && (
+                        <span className="text-[10px] text-slate-400 block truncate max-w-xs mt-0.5">
+                          {demo.notes}
                         </span>
-                      </td>
+                      )}
+                    </td>
 
-                      {/* Actions */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="inline-flex items-center gap-1">
+                    <td className="py-3.5 px-4">
+                      <StatusBadge status={demo.status} />
+                    </td>
+
+                    <td className="py-3.5 px-5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewingDemo(demo)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <Eye size={13} />
+                          <span>View</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCoordinate(demo)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1677FF] bg-blue-50 hover:bg-blue-100/80 border border-blue-200/60 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <PencilSimple size={13} />
+                          <span>Coordinate</span>
+                        </button>
+
+                        {demo.status !== 'COMPLETED' && (
                           <button
-                            onClick={() => handleOpenCoordinate(demo)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
-                            title="Schedule & Assign Notes"
+                            type="button"
+                            onClick={() => handleQuickStatus(demo, 'COMPLETED')}
+                            className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                            title="Mark Completed"
                           >
-                            <PencilSimple size={13} />
-                            Coordinate
+                            <Check size={14} weight="bold" />
                           </button>
-
-                          {demo.status !== 'COMPLETED' && (
-                            <button
-                              onClick={() => handleQuickStatus(demo, 'COMPLETED')}
-                              className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors cursor-pointer"
-                              title="Mark Completed"
-                            >
-                              <Check size={14} weight="bold" />
-                            </button>
-                          )}
-
-                          {demo.status !== 'CANCELLED' && (
-                            <button
-                              onClick={() => handleQuickStatus(demo, 'CANCELLED')}
-                              className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
-                              title="Cancel Request"
-                            >
-                              <X size={14} weight="bold" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         )}
-      </div>
+      </AdminCard>
 
-      {/* Coordination & Meeting Link Modal */}
-      {modalOpen && selectedDemo && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 font-inter">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/70">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-purple-600 flex items-center justify-center text-white shadow-xs">
-                  <VideoCamera size={20} weight="bold" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 font-display">
-                    Coordinate 1-on-1 Demo Session
-                  </h2>
-                  <p className="text-[11px] text-slate-500 font-medium">
-                    Learner: {selectedDemo.fullName} ({selectedDemo.email})
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
-              >
-                <X size={18} weight="bold" />
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <form onSubmit={handleSaveCoordination} className="p-6 space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Coordination Status *</label>
-                <select
-                  value={targetStatus}
-                  onChange={(e) => setTargetStatus(e.target.value as DemoRequestStatus)}
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                >
-                  <option value="PENDING">PENDING — Waiting for counselor contact</option>
-                  <option value="SCHEDULED">SCHEDULED — Meeting link assigned and confirmed</option>
-                  <option value="COMPLETED">COMPLETED — Counseling session completed</option>
-                  <option value="CANCELLED">CANCELLED — Learner or counselor cancelled</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Assigned Career Counselor</label>
-                <input
-                  type="text"
-                  value={assignedTo}
-                  onChange={(e) => setAssignedTo(e.target.value)}
-                  placeholder="e.g. Anand Kumar (Lead Counselor)"
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">
-                  Meeting Link / Counseling Notes / Evaluation Summary
-                </label>
-                <textarea
-                  rows={4}
-                  value={counselorNotes}
-                  onChange={(e) => setCounselorNotes(e.target.value)}
-                  placeholder="e.g. Google Meet: meet.google.com/abc-defg-hij&#10;Scheduled for tomorrow 4:00 PM IST. Student interested in Full Stack Track."
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900 leading-relaxed"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center justify-between border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  disabled={submitting}
-                  className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
-                >
-                  <CheckCircle size={16} weight="bold" />
-                  {submitting ? 'Saving Session...' : 'Update Session'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {coordinateModal}
     </div>
   )
 }

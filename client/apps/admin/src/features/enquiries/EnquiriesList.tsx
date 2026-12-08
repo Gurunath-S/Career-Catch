@@ -3,6 +3,15 @@ import { adminApi } from '../../services/adminApi'
 import { Enquiry, EnquiryStatus } from '@careercatch/shared-types'
 import { AdminEnrollModal } from '../students/AdminEnrollModal'
 import {
+  AdminCard,
+  AdminSubCard,
+  KeyValueRow,
+  StatusBadge,
+  DetailActionBar,
+  DetailFooterBar,
+  AlertBanner,
+} from '../../components/ui/AdminPrimitives'
+import {
   EnvelopeSimple,
   Phone,
   CalendarBlank,
@@ -11,22 +20,25 @@ import {
   UserPlus,
   ArrowsClockwise,
   CheckCircle,
-  WarningCircle,
   PencilSimple,
-  Student,
-  ChatCircleText,
   Buildings,
+  Eye,
+  X,
 } from '@phosphor-icons/react'
 
-export function EnquiriesList() {
+interface EnquiriesListProps {
+  onHeaderTitleChange?: (title: string | null) => void
+}
+
+export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
   const [enquiries, setEnquiries] = useState<Enquiry[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [notes, setNotes] = useState('')
+  const [selectedEnquiry, setSelectedEnquiry] = useState<Enquiry | null>(null)
 
-  // Conversion Modal State
   const [enrollModalOpen, setEnrollModalOpen] = useState(false)
   const [candidateToConvert, setCandidateToConvert] = useState<{
     email: string
@@ -35,7 +47,6 @@ export function EnquiriesList() {
     enquiryId?: number
   } | null>(null)
 
-  // Feedback alerts
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
@@ -48,8 +59,9 @@ export function EnquiriesList() {
         status: statusFilter,
       })
       setEnquiries(res.data)
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load inquiries')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to load inquiries'
+      setErrorMessage(msg)
     } finally {
       setLoading(false)
     }
@@ -58,6 +70,17 @@ export function EnquiriesList() {
   useEffect(() => {
     fetchEnquiries()
   }, [statusFilter])
+
+  useEffect(() => {
+    if (selectedEnquiry) {
+      onHeaderTitleChange?.('View Inquiry')
+    } else {
+      onHeaderTitleChange?.(null)
+    }
+    return () => {
+      onHeaderTitleChange?.(null)
+    }
+  }, [selectedEnquiry, onHeaderTitleChange])
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -70,25 +93,32 @@ export function EnquiriesList() {
     try {
       await adminApi.updateEnquiryStatus(id, newStatus)
       setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, status: newStatus } : e)))
+      if (selectedEnquiry?.id === id) {
+        setSelectedEnquiry((prev) => (prev ? { ...prev, status: newStatus } : null))
+      }
       setSuccessMessage(`Enquiry #${id} status changed to ${newStatus}.`)
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to update enquiry status')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update enquiry status'
+      setErrorMessage(msg)
     }
   }
 
   const handleSaveNotes = async (id: number) => {
     setErrorMessage(null)
     try {
-      await adminApi.updateEnquiryStatus(
-        id,
-        enquiries.find((e) => e.id === id)?.status || 'NEW',
-        notes.trim() || undefined
-      )
-      setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, notes: notes.trim() } : e)))
+      const currentStatus =
+        enquiries.find((e) => e.id === id)?.status || selectedEnquiry?.status || 'NEW'
+      await adminApi.updateEnquiryStatus(id, currentStatus, notes.trim() || undefined)
+      const trimmed = notes.trim()
+      setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, notes: trimmed } : e)))
+      if (selectedEnquiry?.id === id) {
+        setSelectedEnquiry((prev) => (prev ? { ...prev, notes: trimmed } : null))
+      }
       setEditingId(null)
       setSuccessMessage(`Counselor notes saved for Enquiry #${id}.`)
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to save counselor notes')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to save counselor notes'
+      setErrorMessage(msg)
     }
   }
 
@@ -121,181 +151,382 @@ export function EnquiriesList() {
     return { total, newCount, activePipeline, enrolledCount }
   }, [enquiries])
 
-  return (
-    <div className="space-y-6 w-full min-w-0 font-inter">
-      {/* Title & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 font-display">
-              Admissions Inquiries & Conversion Pipeline
-            </h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60">
-              Phase 5 Active
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Review student inquiry forms, log counselor phone interactions, and advance conversion stages to active student enrollment.
-          </p>
-        </div>
+  // Full-page Bento Detail View for an Inquiry
+  if (selectedEnquiry) {
+    const isEnrolled = selectedEnquiry.status === 'ENROLLED'
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={fetchEnquiries}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors cursor-pointer"
-            title="Refresh Inquiries"
-          >
-            <ArrowsClockwise size={16} />
-          </button>
-        </div>
-      </div>
+    return (
+      <div className="space-y-5 w-full min-w-0">
+        <DetailActionBar
+          status={selectedEnquiry.status}
+          actions={
+            <>
+              {!isEnrolled && (
+                <button
+                  type="button"
+                  onClick={() => handleOpenConvert(selectedEnquiry)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200/60 text-[#1677FF] text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <UserPlus size={14} weight="bold" />
+                  <span>Convert to Enrollment</span>
+                </button>
+              )}
 
-      {/* Operational Alerts */}
-      {errorMessage && (
-        <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <WarningCircle size={18} weight="bold" className="shrink-0 text-rose-600" />
-            <span>{errorMessage}</span>
-          </div>
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="text-rose-500 hover:text-rose-800 text-xs font-bold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+              <select
+                value={selectedEnquiry.status}
+                onChange={(e) =>
+                  handleStatusChange(selectedEnquiry.id, e.target.value as EnquiryStatus)
+                }
+                className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20"
+              >
+                {statuses.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
 
-      {successMessage && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <CheckCircle size={18} weight="bold" className="shrink-0 text-emerald-600" />
-            <span>{successMessage}</span>
-          </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-600 hover:text-emerald-900 text-xs font-bold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+              <button
+                type="button"
+                onClick={() => setSelectedEnquiry(null)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <X size={14} weight="bold" />
+                <span>Close</span>
+              </button>
+            </>
+          }
+        />
 
-      {/* Status Metric Cards Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <button
-          onClick={() => setStatusFilter('ALL')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'ALL'
-              ? 'bg-blue-50/70 border-blue-300 ring-1 ring-blue-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-            Total Inquiries
-          </span>
-          <span className="text-xl font-bold text-slate-900 mt-1 block font-display">
-            {stats.total}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('NEW')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'NEW'
-              ? 'bg-amber-50/70 border-amber-300 ring-1 ring-amber-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-            New / Uncontacted
-          </span>
-          <span className="text-xl font-bold text-amber-900 mt-1 block font-display">
-            {stats.newCount}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('CONTACTED')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'CONTACTED'
-              ? 'bg-blue-50/70 border-blue-300 ring-1 ring-blue-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider block">
-            Active in Pipeline
-          </span>
-          <span className="text-xl font-bold text-blue-900 mt-1 block font-display">
-            {stats.activePipeline}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('ENROLLED')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'ENROLLED'
-              ? 'bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
-            Converted & Enrolled
-          </span>
-          <span className="text-xl font-bold text-emerald-900 mt-1 block font-display">
-            {stats.enrolledCount}
-          </span>
-        </button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex flex-col sm:flex-row items-center gap-3">
-        <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full">
-          <MagnifyingGlass size={16} className="absolute left-3 top-3 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search leads by candidate name, phone, email, college, course..."
-            className="w-full text-xs pl-9 pr-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
+        {errorMessage && (
+          <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
+        )}
+        {successMessage && (
+          <AlertBanner
+            type="success"
+            message={successMessage}
+            onDismiss={() => setSuccessMessage(null)}
           />
-        </form>
+        )}
 
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
-          {['ALL', ...statuses].map((st) => (
-            <button
-              key={st}
-              onClick={() => setStatusFilter(st)}
-              className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
-                statusFilter === st
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-8 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <AdminCard title="Inquiry Summary">
+                <KeyValueRow label="Inquiry ID" value={`INQ-${selectedEnquiry.id}`} />
+                <KeyValueRow
+                  label="Course Interest"
+                  value={selectedEnquiry.course || 'General Counseling'}
+                />
+                <KeyValueRow label="Source" value={selectedEnquiry.source || 'Website'} />
+                <KeyValueRow
+                  label="Submitted"
+                  value={new Date(selectedEnquiry.createdAt).toLocaleDateString()}
+                />
+              </AdminCard>
+
+              <AdminCard title="Candidate Snapshot">
+                <div className="flex flex-col justify-between h-full gap-4">
+                  <div className="space-y-0.5">
+                    <KeyValueRow label="Name" value={selectedEnquiry.fullName} />
+                    <KeyValueRow label="Email" value={selectedEnquiry.email} />
+                    <KeyValueRow label="Phone" value={selectedEnquiry.phone} />
+                    <KeyValueRow
+                      label="College"
+                      value={selectedEnquiry.college || 'Not specified'}
+                    />
+                  </div>
+                  {!isEnrolled && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenConvert(selectedEnquiry)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#1677FF] hover:bg-[#0F62E6] text-white text-xs font-semibold shadow-sm shadow-[#1677FF]/25 transition-all cursor-pointer"
+                    >
+                      Enroll Candidate
+                    </button>
+                  )}
+                </div>
+              </AdminCard>
+
+              <AdminCard title="Conversion Timeline">
+                <div className="space-y-3.5 text-[13px]">
+                  <div>
+                    <div className="text-slate-400 text-xs">Inquiry Received</div>
+                    <div className="text-emerald-600 font-semibold mt-0.5">
+                      {new Date(selectedEnquiry.createdAt).toLocaleString()}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 text-xs">Counselor Contact</div>
+                    <div
+                      className={`font-semibold mt-0.5 ${
+                        selectedEnquiry.status !== 'NEW' ? 'text-emerald-600' : 'text-amber-500'
+                      }`}
+                    >
+                      {selectedEnquiry.status !== 'NEW' ? 'Contacted' : 'Pending'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 text-xs">Enrollment Status</div>
+                    <div
+                      className={`font-semibold mt-0.5 ${
+                        isEnrolled ? 'text-emerald-600' : 'text-amber-500'
+                      }`}
+                    >
+                      {isEnrolled ? 'Enrolled' : 'In Pipeline'}
+                    </div>
+                  </div>
+                </div>
+              </AdminCard>
+            </div>
+
+            <AdminCard title="Candidate Message & Counselor Notes">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <AdminSubCard>
+                  <span className="text-[11px] text-slate-400 block">Submitted Message</span>
+                  <h4 className="text-[14px] font-bold text-slate-900 mt-1">
+                    {selectedEnquiry.course || 'Program Inquiry'}
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                    {selectedEnquiry.message || 'No additional message provided.'}
+                  </p>
+                </AdminSubCard>
+
+                <AdminSubCard>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-slate-400">Counselor Remarks</span>
+                    {editingId !== selectedEnquiry.id && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(selectedEnquiry.id)
+                          setNotes(selectedEnquiry.notes || '')
+                        }}
+                        className="text-xs font-semibold text-[#1677FF] hover:underline cursor-pointer"
+                      >
+                        {selectedEnquiry.notes ? 'Edit' : 'Add Note'}
+                      </button>
+                    )}
+                  </div>
+
+                  {editingId === selectedEnquiry.id ? (
+                    <div className="mt-2 space-y-2">
+                      <textarea
+                        rows={3}
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        placeholder="Log counselor follow-up notes..."
+                        className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSaveNotes(selectedEnquiry.id)}
+                          className="px-3 py-1.5 bg-[#1677FF] hover:bg-[#0F62E6] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                        >
+                          Save Note
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="px-3 py-1.5 text-xs text-slate-500 hover:bg-slate-200/60 rounded-lg cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                      {selectedEnquiry.notes || 'No counselor remarks recorded yet.'}
+                    </p>
+                  )}
+                </AdminSubCard>
+              </div>
+            </AdminCard>
+          </div>
+
+          <AdminCard className="lg:col-span-4" title="Pipeline Snapshot">
+            <div className="space-y-3.5">
+              <AdminSubCard title="Stage Summary">
+                <KeyValueRow
+                  label="Current Stage"
+                  value={<StatusBadge status={selectedEnquiry.status} />}
+                />
+                <KeyValueRow label="Channel" value={selectedEnquiry.source || 'Web Form'} />
+                <KeyValueRow
+                  label="Target Track"
+                  value={selectedEnquiry.course || 'General'}
+                />
+              </AdminSubCard>
+              <AdminSubCard title="Quick Actions">
+                <div className="flex flex-col gap-2">
+                  <a
+                    href={`tel:${selectedEnquiry.phone}`}
+                    className="w-full py-2 px-3 rounded-xl bg-white border border-slate-200 hover:border-blue-200 text-xs font-semibold text-slate-700 flex items-center justify-center gap-2"
+                  >
+                    <Phone size={14} className="text-[#1677FF]" />
+                    <span>Call {selectedEnquiry.phone}</span>
+                  </a>
+                  <a
+                    href={`mailto:${selectedEnquiry.email}`}
+                    className="w-full py-2 px-3 rounded-xl bg-white border border-slate-200 hover:border-blue-200 text-xs font-semibold text-slate-700 flex items-center justify-center gap-2"
+                  >
+                    <EnvelopeSimple size={14} className="text-[#1677FF]" />
+                    <span>Email Candidate</span>
+                  </a>
+                </div>
+              </AdminSubCard>
+            </div>
+          </AdminCard>
         </div>
 
-        {search && (
-          <button
-            onClick={() => {
-              setSearch('')
-              fetchEnquiries()
+        <DetailFooterBar
+          metaText={`Submitted: ${new Date(selectedEnquiry.createdAt).toLocaleString()}`}
+          backLabel="Back to Inquiries"
+          onBack={() => setSelectedEnquiry(null)}
+        />
+
+        {candidateToConvert && (
+          <AdminEnrollModal
+            isOpen={enrollModalOpen}
+            initialEmail={candidateToConvert.email}
+            initialStudentName={candidateToConvert.name}
+            initialPhone={candidateToConvert.phone}
+            onClose={() => {
+              setEnrollModalOpen(false)
+              setCandidateToConvert(null)
             }}
-            className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-2 rounded transition-colors whitespace-nowrap cursor-pointer"
-          >
-            Clear Search
-          </button>
+            onSuccess={() => {
+              fetchEnquiries()
+              setSuccessMessage(
+                `Candidate "${candidateToConvert.name}" successfully converted and enrolled into course!`
+              )
+            }}
+          />
         )}
       </div>
+    )
+  }
 
-      {/* Leads Table */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+  return (
+    <div className="space-y-5 w-full min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">
+          Review inquiry forms, log counselor notes, and advance stages to student enrollment.
+        </p>
+
+        <button
+          type="button"
+          onClick={fetchEnquiries}
+          className="p-2 text-slate-500 hover:text-slate-900 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+          title="Refresh Inquiries"
+        >
+          <ArrowsClockwise size={16} />
+        </button>
+      </div>
+
+      {errorMessage && (
+        <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
+      )}
+      {successMessage && (
+        <AlertBanner
+          type="success"
+          message={successMessage}
+          onDismiss={() => setSuccessMessage(null)}
+        />
+      )}
+
+      {/* Status Metric Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        {[
+          { key: 'ALL', label: 'Total Inquiries', value: stats.total },
+          { key: 'NEW', label: 'New / Uncontacted', value: stats.newCount, dot: 'bg-amber-400' },
+          {
+            key: 'CONTACTED',
+            label: 'Active Pipeline',
+            value: stats.activePipeline,
+            dot: 'bg-[#1677FF]',
+          },
+          { key: 'ENROLLED', label: 'Enrolled', value: stats.enrolledCount, dot: 'bg-emerald-500' },
+        ].map((card) => {
+          const active = statusFilter === card.key
+          return (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => setStatusFilter(card.key)}
+              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                active
+                  ? 'bg-blue-50/70 border-[#1677FF]/40 ring-1 ring-[#1677FF]/20 shadow-2xs'
+                  : 'bg-white border-slate-200/75 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
+              }`}
+            >
+              <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                {card.dot && <span className={`w-1.5 h-1.5 rounded-full ${card.dot}`} />}
+                {card.label}
+              </span>
+              <span className="text-2xl font-bold text-slate-900 mt-1.5 block tabular-nums">
+                {card.value}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Filter & Search Bar */}
+      <AdminCard bodyClassName="p-3.5">
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full">
+            <MagnifyingGlass
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search leads by candidate name, phone, email, college, course..."
+              className="w-full text-xs pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 focus:border-[#1677FF] font-medium text-slate-900"
+            />
+          </form>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
+            {['ALL', ...statuses].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+                  statusFilter === st
+                    ? 'bg-[#1677FF] text-white border-[#1677FF]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                fetchEnquiries()
+              }}
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </AdminCard>
+
+      {/* Leads List */}
+      <AdminCard className="overflow-hidden" bodyClassName="p-0">
         {loading ? (
           <div className="p-12 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2">
-            <ArrowsClockwise size={24} className="animate-spin text-blue-600" />
+            <ArrowsClockwise size={24} className="animate-spin text-[#1677FF]" />
             <span>Loading admissions inquiries...</span>
           </div>
         ) : enquiries.length === 0 ? (
@@ -303,7 +534,7 @@ export function EnquiriesList() {
             <EnvelopeSimple size={32} className="text-slate-300" />
             <span className="font-semibold text-slate-600">No matching inquiries found</span>
             <p className="text-[11px] text-slate-400">
-              Inquiries submitted through course landing pages will populate in this queue.
+              Inquiries submitted through course pages will populate here.
             </p>
           </div>
         ) : (
@@ -314,48 +545,39 @@ export function EnquiriesList() {
               return (
                 <div
                   key={enq.id}
-                  className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors"
+                  className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
                 >
-                  <div className="space-y-1.5 min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                          enq.status === 'NEW'
-                            ? 'bg-amber-50 text-amber-700 border-amber-200'
-                            : enq.status === 'ENROLLED'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : enq.status === 'NOT_INTERESTED'
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-blue-50 text-blue-700 border-blue-200'
-                        }`}
+                  <div className="space-y-2 min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <StatusBadge status={enq.status} />
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEnquiry(enq)}
+                        className="text-[14px] font-bold text-slate-900 hover:text-[#1677FF] cursor-pointer text-left"
                       >
-                        {enq.status}
-                      </span>
-                      <span className="text-xs font-bold text-slate-900">{enq.fullName}</span>
-                      <span className="text-xs text-slate-400">•</span>
-                      <span className="text-xs text-slate-600 font-medium bg-slate-100 px-2 py-0.5 rounded">
+                        {enq.fullName}
+                      </button>
+                      <span className="text-xs text-slate-600 font-medium bg-slate-100 px-2.5 py-0.5 rounded-lg">
                         {enq.course || 'General Counseling'}
                       </span>
                       {enq.source && (
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          via {enq.source}
-                        </span>
+                        <span className="text-[11px] text-slate-400">via {enq.source}</span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap pt-0.5">
+                    <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap">
                       <a
                         href={`tel:${enq.phone}`}
-                        className="flex items-center gap-1 text-slate-700 hover:text-blue-600 font-mono"
+                        className="flex items-center gap-1.5 text-slate-700 hover:text-[#1677FF]"
                       >
-                        <Phone size={13} className="text-blue-600" />
+                        <Phone size={13} className="text-[#1677FF]" />
                         <span>{enq.phone}</span>
                       </a>
                       <a
                         href={`mailto:${enq.email}`}
-                        className="flex items-center gap-1 text-slate-700 hover:text-blue-600 font-mono"
+                        className="flex items-center gap-1.5 text-slate-700 hover:text-[#1677FF]"
                       >
-                        <EnvelopeSimple size={13} className="text-blue-600" />
+                        <EnvelopeSimple size={13} className="text-[#1677FF]" />
                         <span>{enq.email}</span>
                       </a>
                       {enq.college && (
@@ -371,12 +593,11 @@ export function EnquiriesList() {
                     </div>
 
                     {enq.message && (
-                      <p className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 max-w-2xl leading-relaxed">
+                      <p className="text-xs text-slate-600 bg-slate-50/90 p-3 rounded-xl border border-slate-200/60 max-w-2xl leading-relaxed">
                         &ldquo;{enq.message}&rdquo;
                       </p>
                     )}
 
-                    {/* Counselor Remarks Inline Log */}
                     {editingId === enq.id ? (
                       <div className="flex items-center gap-2 pt-1 max-w-xl">
                         <input
@@ -384,17 +605,19 @@ export function EnquiriesList() {
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
                           placeholder="Log counselor follow-up conversation notes..."
-                          className="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20"
                         />
                         <button
+                          type="button"
                           onClick={() => handleSaveNotes(enq.id)}
-                          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer shadow-xs"
+                          className="px-3 py-2 bg-[#1677FF] hover:bg-[#0F62E6] text-white text-xs font-semibold rounded-xl flex items-center gap-1 cursor-pointer"
                         >
                           <Check size={14} /> Save
                         </button>
                         <button
+                          type="button"
                           onClick={() => setEditingId(null)}
-                          className="px-2.5 py-1.5 text-xs text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 cursor-pointer"
+                          className="px-2.5 py-2 text-xs text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100 cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -405,7 +628,7 @@ export function EnquiriesList() {
                           setEditingId(enq.id)
                           setNotes(enq.notes || '')
                         }}
-                        className="text-[11px] text-slate-600 cursor-pointer hover:text-blue-600 flex items-center gap-1.5 pt-0.5"
+                        className="text-[11px] text-slate-600 cursor-pointer hover:text-[#1677FF] flex items-center gap-1.5 pt-0.5"
                         title="Click to edit counselor remarks"
                       >
                         <PencilSimple size={12} className="text-slate-400" />
@@ -414,40 +637,49 @@ export function EnquiriesList() {
                       </div>
                     ) : (
                       <button
+                        type="button"
                         onClick={() => {
                           setEditingId(enq.id)
                           setNotes('')
                         }}
-                        className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer pt-0.5"
+                        className="text-[11px] font-semibold text-[#1677FF] hover:underline cursor-pointer pt-0.5"
                       >
                         + Add counselor remarks
                       </button>
                     )}
                   </div>
 
-                  {/* Actions & Conversion */}
-                  <div className="flex items-center gap-2 shrink-0 self-start lg:self-center">
+                  {/* Actions */}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 self-start lg:self-center">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEnquiry(enq)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1677FF] bg-blue-50 hover:bg-blue-100/80 border border-blue-200/60 px-3 py-2 rounded-xl transition-colors cursor-pointer"
+                    >
+                      <Eye size={14} />
+                      <span>View</span>
+                    </button>
+
                     {!isEnrolled ? (
                       <button
+                        type="button"
                         onClick={() => handleOpenConvert(enq)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 rounded-lg transition-colors shadow-xs cursor-pointer"
-                        title="Convert inquiry to active student enrollment"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
                       >
-                        <UserPlus size={15} weight="bold" />
-                        <span>Convert to Enrollment</span>
+                        <UserPlus size={14} weight="bold" />
+                        <span>Enroll</span>
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">
-                        <CheckCircle size={15} weight="bold" />
-                        <span>Enrolled Student</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-3 py-2 rounded-xl">
+                        <CheckCircle size={14} weight="bold" />
+                        <span>Enrolled</span>
                       </span>
                     )}
 
-                    {/* Status Dropdown */}
                     <select
                       value={enq.status}
                       onChange={(e) => handleStatusChange(enq.id, e.target.value as EnquiryStatus)}
-                      className="px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-800 cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-xl text-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20"
                     >
                       {statuses.map((s) => (
                         <option key={s} value={s}>
@@ -461,9 +693,8 @@ export function EnquiriesList() {
             })}
           </div>
         )}
-      </div>
+      </AdminCard>
 
-      {/* Manual Enrollment Conversion Modal */}
       {candidateToConvert && (
         <AdminEnrollModal
           isOpen={enrollModalOpen}
