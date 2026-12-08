@@ -3,6 +3,11 @@ import { Course } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
 import { CourseEditor } from './CourseEditor'
 import {
+  AdminCard,
+  StatusBadge,
+  AlertBanner,
+} from '../../components/ui/AdminPrimitives'
+import {
   GraduationCap,
   Plus,
   PencilSimple,
@@ -11,12 +16,8 @@ import {
   EyeSlash,
   Archive,
   MagnifyingGlass,
-  CheckCircle,
-  CurrencyInr,
   Clock,
-  WarningCircle,
   ArrowsClockwise,
-  Users,
 } from '@phosphor-icons/react'
 
 type StatusFilter = 'ALL' | 'LIVE' | 'DRAFT' | 'ARCHIVED'
@@ -38,8 +39,9 @@ export function CoursesList() {
     try {
       const res = await adminApi.listCourses()
       setCourses(res.data)
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load courses')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to load courses'
+      setErrorMessage(msg)
     } finally {
       setLoading(false)
     }
@@ -67,14 +69,12 @@ export function CoursesList() {
 
   const filteredCourses = useMemo(() => {
     return courses.filter((c) => {
-      // Search
       const matchesSearch =
         !search.trim() ||
         c.title.toLowerCase().includes(search.toLowerCase()) ||
         c.instructor.toLowerCase().includes(search.toLowerCase()) ||
         c.category.toLowerCase().includes(search.toLowerCase())
 
-      // Status
       let matchesStatus = true
       if (statusFilter === 'LIVE') {
         matchesStatus = Boolean(c.isPublished) && !c.isArchived
@@ -84,11 +84,7 @@ export function CoursesList() {
         matchesStatus = Boolean(c.isArchived)
       }
 
-      // Category
-      let matchesCategory = true
-      if (categoryFilter !== 'ALL') {
-        matchesCategory = c.category === categoryFilter
-      }
+      const matchesCategory = categoryFilter === 'ALL' || c.category === categoryFilter
 
       return matchesSearch && matchesStatus && matchesCategory
     })
@@ -104,8 +100,9 @@ export function CoursesList() {
       setSuccessMessage(
         `Course "${course.title}" is now ${targetState ? 'published to catalog' : 'moved to draft'}.`
       )
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to toggle publication status')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to toggle publication status'
+      setErrorMessage(msg)
     }
   }
 
@@ -117,10 +114,15 @@ export function CoursesList() {
       const updated = await adminApi.archiveCourse(course.id, targetArchived)
       setCourses((prev) => prev.map((c) => (c.id === course.id ? updated : c)))
       setSuccessMessage(
-        `Course "${course.title}" was ${targetArchived ? 'archived. Existing students retain lifetime access.' : 'unarchived.'}`
+        `Course "${course.title}" was ${
+          targetArchived
+            ? 'archived. Existing students retain lifetime access.'
+            : 'unarchived.'
+        }`
       )
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to update course archive state')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update course archive state'
+      setErrorMessage(msg)
     }
   }
 
@@ -135,9 +137,9 @@ export function CoursesList() {
       await adminApi.deleteCourse(course.id)
       setCourses((prev) => prev.filter((c) => c.id !== course.id))
       setSuccessMessage(`Course "${course.title}" deleted successfully.`)
-    } catch (err: any) {
-      // Conflict alert (e.g. course has enrollments or learning paths)
-      setErrorMessage(err.message || 'Failed to delete course.')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to delete course.'
+      setErrorMessage(msg)
     }
   }
 
@@ -151,241 +153,188 @@ export function CoursesList() {
     setEditorOpen(true)
   }
 
+  const statTabs: Array<{ key: StatusFilter; label: string; count: number; dot?: string }> = [
+    { key: 'ALL', label: 'All Courses', count: stats.total },
+    { key: 'LIVE', label: 'Live / Published', count: stats.live, dot: 'bg-emerald-500' },
+    { key: 'DRAFT', label: 'Drafts', count: stats.draft, dot: 'bg-amber-400' },
+    { key: 'ARCHIVED', label: 'Archived', count: stats.archived, dot: 'bg-slate-400' },
+  ]
+
   return (
-    <div className="space-y-6 w-full min-w-0 font-inter">
-      {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 font-display">Course Catalog & Curriculum Studio</h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60">
-              Phase 2 Active
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Author courses, structure video lesson trees, manage tuition pricing, and control soft-retire archival.
-          </p>
-        </div>
+    <div className="space-y-5 w-full min-w-0">
+      {/* Top Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">
+          Author courses, structure lesson trees, manage tuition pricing, and control catalog status.
+        </p>
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={fetchCourses}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors cursor-pointer"
+            className="p-2 text-slate-500 hover:text-slate-900 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
             title="Refresh Catalog"
           >
             <ArrowsClockwise size={16} />
           </button>
 
           <button
+            type="button"
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3.5 py-2 rounded-lg transition-colors shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#1677FF] hover:bg-[#0F62E6] px-4 py-2 rounded-xl transition-colors shadow-sm shadow-[#1677FF]/25 cursor-pointer"
           >
-            <Plus size={16} weight="bold" />
-            Create Course
+            <Plus size={15} weight="bold" />
+            <span>Create Course</span>
           </button>
         </div>
       </div>
 
       {/* Operational Alerts */}
       {errorMessage && (
-        <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <WarningCircle size={18} weight="bold" className="shrink-0 text-rose-600" />
-            <span>{errorMessage}</span>
-          </div>
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="text-rose-500 hover:text-rose-800 text-xs font-bold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
+        <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
       )}
-
       {successMessage && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <CheckCircle size={18} weight="bold" className="shrink-0 text-emerald-600" />
-            <span>{successMessage}</span>
-          </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-600 hover:text-emerald-900 text-xs font-bold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
+        <AlertBanner
+          type="success"
+          message={successMessage}
+          onDismiss={() => setSuccessMessage(null)}
+        />
       )}
 
-      {/* Operational Status Metric Pills */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <button
-          onClick={() => setStatusFilter('ALL')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'ALL'
-              ? 'bg-blue-50/70 border-blue-300 ring-1 ring-blue-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-            All Courses
-          </span>
-          <span className="text-xl font-bold text-slate-900 mt-1 block font-display">
-            {stats.total}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('LIVE')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'LIVE'
-              ? 'bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live / Published
-          </span>
-          <span className="text-xl font-bold text-emerald-900 mt-1 block font-display">
-            {stats.live}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('DRAFT')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'DRAFT'
-              ? 'bg-amber-50/70 border-amber-300 ring-1 ring-amber-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block">
-            Drafts in Authoring
-          </span>
-          <span className="text-xl font-bold text-amber-900 mt-1 block font-display">
-            {stats.draft}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('ARCHIVED')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-            statusFilter === 'ARCHIVED'
-              ? 'bg-slate-100 border-slate-300 ring-1 ring-slate-400/30'
-              : 'bg-white border-slate-200/80 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
-            Archived (Lifetime Access)
-          </span>
-          <span className="text-xl font-bold text-slate-800 mt-1 block font-display">
-            {stats.archived}
-          </span>
-        </button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <MagnifyingGlass size={16} className="absolute left-3 top-3 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by title, instructor, or topic..."
-            className="w-full text-xs pl-9 pr-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer w-full sm:w-auto"
-          >
-            <option value="ALL">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-
-          {(search || categoryFilter !== 'ALL' || statusFilter !== 'ALL') && (
+      {/* Status Filter Metric Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        {statTabs.map((tab) => {
+          const active = statusFilter === tab.key
+          return (
             <button
-              onClick={() => {
-                setSearch('')
-                setCategoryFilter('ALL')
-                setStatusFilter('ALL')
-              }}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-2 rounded transition-colors whitespace-nowrap cursor-pointer"
+              key={tab.key}
+              type="button"
+              onClick={() => setStatusFilter(tab.key)}
+              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                active
+                  ? 'bg-blue-50/70 border-[#1677FF]/40 ring-1 ring-[#1677FF]/20 shadow-2xs'
+                  : 'bg-white border-slate-200/75 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
+              }`}
             >
-              Reset
+              <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                {tab.dot && <span className={`w-1.5 h-1.5 rounded-full ${tab.dot}`} />}
+                {tab.label}
+              </span>
+              <span className="text-2xl font-bold text-slate-900 mt-1.5 block tabular-nums">
+                {tab.count}
+              </span>
             </button>
-          )}
-        </div>
+          )
+        })}
       </div>
+
+      {/* Search & Category Bar */}
+      <AdminCard bodyClassName="p-3.5">
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          <div className="relative flex-1 w-full">
+            <MagnifyingGlass
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by title, instructor, or topic..."
+              className="w-full text-xs pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 focus:border-[#1677FF] font-medium text-slate-900"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 cursor-pointer w-full sm:w-auto"
+            >
+              <option value="ALL">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+
+            {(search || categoryFilter !== 'ALL' || statusFilter !== 'ALL') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('')
+                  setCategoryFilter('ALL')
+                  setStatusFilter('ALL')
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+      </AdminCard>
 
       {/* Main Course Table */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <AdminCard className="overflow-hidden" bodyClassName="p-0">
         {loading ? (
           <div className="p-12 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2">
-            <ArrowsClockwise size={24} className="animate-spin text-blue-600" />
+            <ArrowsClockwise size={24} className="animate-spin text-[#1677FF]" />
             <span>Loading course records...</span>
           </div>
         ) : filteredCourses.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2">
             <GraduationCap size={32} className="text-slate-300" />
             <span className="font-semibold text-slate-600">No courses match the active filters</span>
-            <p className="text-[11px] text-slate-400">Try loosening search keywords or changing the status filter.</p>
+            <p className="text-[11px] text-slate-400">
+              Try loosening search keywords or changing the status filter.
+            </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <thead className="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-semibold text-slate-400">
                 <tr>
-                  <th className="py-3 px-4">Course Info</th>
-                  <th className="py-3 px-4">Faculty</th>
-                  <th className="py-3 px-4">Level & Duration</th>
-                  <th className="py-3 px-4">Tuition</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3.5 px-5">Course Info</th>
+                  <th className="py-3.5 px-4">Faculty</th>
+                  <th className="py-3.5 px-4">Level & Duration</th>
+                  <th className="py-3.5 px-4">Tuition</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredCourses.map((c) => {
                   const isArchived = Boolean(c.isArchived)
                   const isLive = Boolean(c.isPublished) && !isArchived
-                  const isDraft = !c.isPublished && !isArchived
 
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50/50 transition-colors">
-                      {/* Course Info */}
-                      <td className="py-3.5 px-4">
+                    <tr key={c.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="py-3.5 px-5">
                         <div className="flex items-center gap-3">
                           <img
-                            src={c.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'}
+                            src={
+                              c.thumbnail ||
+                              'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'
+                            }
                             alt={c.title}
-                            className="w-12 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
+                            className="w-12 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
                           />
                           <div>
                             <span className="font-bold text-slate-900 block line-clamp-1">
                               {c.title}
                             </span>
                             <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
+                              <span className="text-[10px] font-semibold text-[#1677FF] bg-blue-50 px-1.5 py-0.5 rounded">
                                 {c.category}
                               </span>
-                              <span className="text-[10px] text-slate-400 font-mono">
-                                /{c.slug}
-                              </span>
+                              <span className="text-[10px] text-slate-400">/{c.slug}</span>
                             </div>
                           </div>
                         </div>
                       </td>
 
-                      {/* Faculty */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
                           <img
@@ -394,83 +343,52 @@ export function CoursesList() {
                               'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=50'
                             }
                             alt={c.instructor}
-                            className="w-6 h-6 rounded-full object-cover border border-slate-200 shrink-0"
+                            className="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0"
                           />
-                          <span className="text-xs text-slate-700 font-medium">
-                            {c.instructor}
-                          </span>
+                          <span className="text-xs text-slate-700 font-medium">{c.instructor}</span>
                         </div>
                       </td>
 
-                      {/* Level & Duration */}
                       <td className="py-3.5 px-4">
-                        <div>
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                              c.level === 'BEGINNER' || c.level === 'Beginner'
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : c.level === 'INTERMEDIATE' || c.level === 'Intermediate'
-                                ? 'bg-blue-50 text-blue-700'
-                                : 'bg-purple-50 text-purple-700'
-                            }`}
-                          >
-                            {c.level}
-                          </span>
-                          <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-1">
-                            <Clock size={12} />
-                            <span>{c.duration}</span>
-                          </div>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                          {c.level}
+                        </span>
+                        <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-1">
+                          <Clock size={12} />
+                          <span>{c.duration}</span>
                         </div>
                       </td>
 
-                      {/* Tuition */}
                       <td className="py-3.5 px-4">
-                        <div>
-                          <span className="font-bold text-slate-900 text-xs">
-                            ₹{c.price.toLocaleString('en-IN')}
-                          </span>
-                          {c.originalPrice > c.price && (
-                            <span className="text-[10px] text-slate-400 line-through block">
-                              ₹{c.originalPrice.toLocaleString('en-IN')}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3.5 px-4">
-                        {isLive ? (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Live
-                          </span>
-                        ) : isArchived ? (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
-                            <Archive size={12} />
-                            Archived
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                            Draft
+                        <span className="font-bold text-slate-900 text-xs tabular-nums">
+                          ₹{c.price.toLocaleString('en-IN')}
+                        </span>
+                        {c.originalPrice > c.price && (
+                          <span className="text-[10px] text-slate-400 line-through block tabular-nums">
+                            ₹{c.originalPrice.toLocaleString('en-IN')}
                           </span>
                         )}
                       </td>
 
-                      {/* Actions */}
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4">
+                        <StatusBadge
+                          status={isLive ? 'LIVE' : isArchived ? 'ARCHIVED' : 'DRAFT'}
+                        />
+                      </td>
+
+                      <td className="py-3.5 px-5 text-right">
                         <div className="inline-flex items-center gap-1">
-                          {/* Edit */}
                           <button
+                            type="button"
                             onClick={() => handleOpenEdit(c)}
-                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-500 hover:text-[#1677FF] hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
                             title="Edit Course & Syllabus"
                           >
                             <PencilSimple size={15} />
                           </button>
 
-                          {/* Toggle Publish (Disabled if Archived) */}
                           <button
+                            type="button"
                             onClick={() => handleTogglePublish(c)}
                             disabled={isArchived}
                             className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
@@ -480,13 +398,15 @@ export function CoursesList() {
                                 ? 'text-emerald-600 hover:bg-emerald-50'
                                 : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'
                             }`}
-                            title={isLive ? 'Unpublish Course (move to draft)' : 'Publish Course Live'}
+                            title={
+                              isLive ? 'Unpublish Course (move to draft)' : 'Publish Course Live'
+                            }
                           >
                             {isLive ? <EyeSlash size={15} /> : <Eye size={15} />}
                           </button>
 
-                          {/* Toggle Archive */}
                           <button
+                            type="button"
                             onClick={() => handleToggleArchive(c)}
                             className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                               isArchived
@@ -498,8 +418,8 @@ export function CoursesList() {
                             <Archive size={15} />
                           </button>
 
-                          {/* Delete */}
                           <button
+                            type="button"
                             onClick={() => handleDelete(c)}
                             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                             title="Delete Course Permanently"
@@ -515,7 +435,7 @@ export function CoursesList() {
             </table>
           </div>
         )}
-      </div>
+      </AdminCard>
 
       {/* Integrated Course & Curriculum Editor Modal */}
       <CourseEditor
