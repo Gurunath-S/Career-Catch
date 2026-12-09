@@ -126,7 +126,6 @@ export default function StudentProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [error, setError] = useState('')
 
   useEffect(() => {
     async function loadProfile() {
@@ -191,14 +190,14 @@ export default function StudentProfilePage() {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 2 * 1024 * 1024) {
-      setError('Profile image must be less than 2MB')
+      showToast.error('Profile image must be less than 2MB')
       return
     }
     const reader = new FileReader()
     reader.onload = (event) => {
       const base64 = event.target?.result as string
       setAvatar(base64)
-      setError('')
+      showToast.success('Profile photo ready — click Save Changes to apply.')
     }
     reader.readAsDataURL(file)
   }
@@ -207,7 +206,6 @@ export default function StudentProfilePage() {
   const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault()
     setSaving(true)
-    setError('')
 
     try {
       await apiService.updateStudentProfile({
@@ -239,7 +237,6 @@ export default function StudentProfilePage() {
       setTimeout(() => setSaved(false), 3000)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save profile'
-      setError(msg)
       showToast.error(msg)
     } finally {
       setSaving(false)
@@ -315,15 +312,6 @@ export default function StudentProfilePage() {
             Customize your learning goals, target roles, technical skills, and academic profile. We tailor your course recommendations and mentor reviews around these inputs.
           </p>
         </div>
-
-        {error && (
-          <div className="mb-8 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm font-semibold flex items-center justify-between">
-            <span>{error}</span>
-            <button onClick={() => setError('')} className="text-red-500 hover:text-red-800 cursor-pointer">
-              <X size={16} />
-            </button>
-          </div>
-        )}
 
         {loading ? (
           <div className="py-24 text-center text-slate-400 text-sm">

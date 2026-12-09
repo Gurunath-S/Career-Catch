@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import { showToast } from '@/lib/toast'
 import {
   Bell,
   CheckCircle,
@@ -159,7 +160,10 @@ function NotificationsContent() {
             {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={markAllAsRead}
+                onClick={() => {
+                  markAllAsRead()
+                  showToast.success('All notifications marked as read.')
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-blue-300 text-xs font-bold text-[#0056D2] transition-colors cursor-pointer shadow-2xs"
               >
                 <Check size={14} weight="bold" />
@@ -169,7 +173,10 @@ function NotificationsContent() {
             {notifications.length > 0 && (
               <button
                 type="button"
-                onClick={clearAll}
+                onClick={() => {
+                  clearAll()
+                  showToast.success('All notifications cleared.')
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-300 text-xs font-bold text-slate-600 hover:text-rose-600 transition-colors cursor-pointer shadow-2xs"
               >
                 <Trash size={14} />
@@ -370,7 +377,10 @@ function NotificationsContent() {
 
                   <button
                     type="button"
-                    onClick={() => removeNotification(activeNotification.id)}
+                    onClick={() => {
+                      removeNotification(activeNotification.id)
+                      showToast.success('Notification deleted.')
+                    }}
                     title="Delete notification"
                     className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                   >
