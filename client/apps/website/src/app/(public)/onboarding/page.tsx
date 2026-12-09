@@ -24,6 +24,7 @@ import {
 import Logo from '@/components/common/Logo'
 import { apiService } from '@/services/api'
 import { useStudentAuth } from '@/context/StudentAuthContext'
+import { showToast } from '@/lib/toast'
 import type { StudentProfile } from '@careercatch/shared-types'
 
 // ─── Step 1: Roles Aligned Strictly With CareerCatch Courses ─────────────────
@@ -236,12 +237,14 @@ export default function OnboardingScreen() {
       }
 
       await apiService.updateStudentProfile(payload)
-    } catch (err) {
-      console.warn('Could not save onboarding profile:', err)
-    } finally {
-      setSaving(false)
+      showToast.success('Learning preferences saved!')
       router.push('/')
       router.refresh()
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not save onboarding preferences.'
+      showToast.error(msg)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -316,11 +319,10 @@ export default function OnboardingScreen() {
                       key={role.id}
                       type="button"
                       onClick={() => setSelectedRole(isSelected ? '' : role.id)}
-                      className={`border rounded-xl p-3.5 sm:p-4 bg-white flex items-center justify-between gap-3 cursor-pointer transition-all text-left shadow-xs ${
-                        isSelected
-                          ? 'border-[#0056D2] ring-1 ring-[#0056D2]'
-                          : 'border-slate-300 hover:border-slate-400'
-                      }`}
+                      className={`border rounded-xl p-3.5 sm:p-4 bg-white flex items-center justify-between gap-3 cursor-pointer transition-all text-left shadow-xs ${isSelected
+                        ? 'border-[#0056D2] ring-1 ring-[#0056D2]'
+                        : 'border-slate-300 hover:border-slate-400'
+                        }`}
                     >
                       <div
                         className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-white"
@@ -385,11 +387,10 @@ export default function OnboardingScreen() {
                       key={skill}
                       type="button"
                       onClick={() => handleToggleSkill(skill)}
-                      className={`border rounded-xl p-4 bg-white flex items-center justify-between gap-3 cursor-pointer transition-all text-left shadow-xs ${
-                        isSelected
-                          ? 'border-[#0056D2] ring-1 ring-[#0056D2] bg-blue-50/20'
-                          : 'border-slate-300 hover:border-slate-400'
-                      }`}
+                      className={`border rounded-xl p-4 bg-white flex items-center justify-between gap-3 cursor-pointer transition-all text-left shadow-xs ${isSelected
+                        ? 'border-[#0056D2] ring-1 ring-[#0056D2] bg-blue-50/20'
+                        : 'border-slate-300 hover:border-slate-400'
+                        }`}
                     >
                       <span className="text-xs sm:text-sm font-semibold text-slate-900 flex-1 leading-snug">
                         {skill}
@@ -428,11 +429,10 @@ export default function OnboardingScreen() {
                       key={edu}
                       type="button"
                       onClick={() => setSelectedEducation(isSelected ? '' : edu)}
-                      className={`w-full py-3 px-6 rounded-full border text-xs sm:text-sm font-medium text-center transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-[#0056D2] ring-1 ring-[#0056D2] text-[#0056D2] font-semibold bg-white'
-                          : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400'
-                      }`}
+                      className={`w-full py-3 px-6 rounded-full border text-xs sm:text-sm font-medium text-center transition-all cursor-pointer ${isSelected
+                        ? 'border-[#0056D2] ring-1 ring-[#0056D2] text-[#0056D2] font-semibold bg-white'
+                        : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400'
+                        }`}
                     >
                       {edu}
                     </button>

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { apiService } from '@/services/api'
+import { showToast } from '@/lib/toast'
 import {
   CheckCircle,
   CircleNotch,
@@ -67,8 +68,10 @@ export default function EnquiryCTA() {
         message,
       })
       setSubmitted(true)
-    } catch {
-      setSubmitted(true)
+      showToast.success('Enquiry submitted! Our academic team will reach out shortly.')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to submit enquiry. Please try again.'
+      showToast.error(msg)
     } finally {
       setLoading(false)
     }

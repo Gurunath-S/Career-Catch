@@ -27,6 +27,7 @@ import {
   Lightbulb,
 } from '@phosphor-icons/react'
 import { apiService } from '@/services/api'
+import { showToast } from '@/lib/toast'
 import type { StudentProfile } from '@careercatch/shared-types'
 
 // ─── Step 1: Predefined Career Domains ───────────────────────────────────────
@@ -294,14 +295,16 @@ export function StudentOnboardingModal({
       if (!isSkippingCurrent) {
         const updated = await apiService.updateStudentProfile(payload)
         onSaved?.(updated)
+        showToast.success('Learning preferences saved!')
       } else if (currentProfile) {
         onSaved?.(currentProfile)
       }
+      onClose()
     } catch (err) {
-      console.warn('Could not save onboarding profile preferences:', err)
+      const msg = err instanceof Error ? err.message : 'Could not save preferences.'
+      showToast.error(msg)
     } finally {
       setSaving(false)
-      onClose()
     }
   }
 
@@ -367,9 +370,8 @@ export function StudentOnboardingModal({
             {[1, 2, 3, 4].map((s) => (
               <div key={s} className="space-y-1">
                 <div
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    s <= step ? 'bg-[#0056D2]' : 'bg-white/20'
-                  }`}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${s <= step ? 'bg-[#0056D2]' : 'bg-white/20'
+                    }`}
                 />
                 <span className="text-[10px] font-bold text-slate-400 block">
                   Step 0{s}
@@ -406,11 +408,10 @@ export function StudentOnboardingModal({
                       key={domain.id}
                       type="button"
                       onClick={() => setSelectedGoal(domain.id)}
-                      className={`p-3.5 sm:p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 group relative ${
-                        isSelected
-                          ? 'border-[#0056D2] bg-blue-50/70 shadow-xs'
-                          : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/60'
-                      }`}
+                      className={`p-3.5 sm:p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 group relative ${isSelected
+                        ? 'border-[#0056D2] bg-blue-50/70 shadow-xs'
+                        : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                        }`}
                     >
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
@@ -421,9 +422,8 @@ export function StudentOnboardingModal({
 
                       <div className="flex-1 min-w-0 pr-4">
                         <h4
-                          className={`text-xs sm:text-sm font-bold leading-snug truncate ${
-                            isSelected ? 'text-[#0056D2]' : 'text-slate-900'
-                          }`}
+                          className={`text-xs sm:text-sm font-bold leading-snug truncate ${isSelected ? 'text-[#0056D2]' : 'text-slate-900'
+                            }`}
                         >
                           {domain.title}
                         </h4>
@@ -434,11 +434,10 @@ export function StudentOnboardingModal({
 
                       {/* Selected Checkmark Indicator */}
                       <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 absolute top-3.5 right-3.5 ${
-                          isSelected
-                            ? 'bg-[#0056D2] border-[#0056D2] text-white'
-                            : 'border-slate-300 bg-white text-transparent'
-                        }`}
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 absolute top-3.5 right-3.5 ${isSelected
+                          ? 'bg-[#0056D2] border-[#0056D2] text-white'
+                          : 'border-slate-300 bg-white text-transparent'
+                          }`}
                       >
                         <Check size={11} weight="bold" />
                       </div>
@@ -469,11 +468,10 @@ export function StudentOnboardingModal({
                       key={skill}
                       type="button"
                       onClick={() => handleToggleSkill(skill)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 border ${
-                        isSelected
-                          ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-xs'
-                          : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200'
-                      }`}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 border ${isSelected
+                        ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-xs'
+                        : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200'
+                        }`}
                     >
                       <span>{skill}</span>
                       {isSelected && <Check size={13} weight="bold" />}
@@ -516,11 +514,10 @@ export function StudentOnboardingModal({
                       key={role.id}
                       type="button"
                       onClick={() => setSelectedRole(role.id)}
-                      className={`p-3.5 sm:p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 group relative ${
-                        isSelected
-                          ? 'border-[#0056D2] bg-blue-50/70 shadow-xs'
-                          : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/60'
-                      }`}
+                      className={`p-3.5 sm:p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 group relative ${isSelected
+                        ? 'border-[#0056D2] bg-blue-50/70 shadow-xs'
+                        : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                        }`}
                     >
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
@@ -531,9 +528,8 @@ export function StudentOnboardingModal({
 
                       <div className="flex-1 min-w-0 pr-4">
                         <h4
-                          className={`text-xs sm:text-sm font-bold leading-snug truncate ${
-                            isSelected ? 'text-[#0056D2]' : 'text-slate-900'
-                          }`}
+                          className={`text-xs sm:text-sm font-bold leading-snug truncate ${isSelected ? 'text-[#0056D2]' : 'text-slate-900'
+                            }`}
                         >
                           {role.title}
                         </h4>
@@ -543,11 +539,10 @@ export function StudentOnboardingModal({
                       </div>
 
                       <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 absolute top-3.5 right-3.5 ${
-                          isSelected
-                            ? 'bg-[#0056D2] border-[#0056D2] text-white'
-                            : 'border-slate-300 bg-white text-transparent'
-                        }`}
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 absolute top-3.5 right-3.5 ${isSelected
+                          ? 'bg-[#0056D2] border-[#0056D2] text-white'
+                          : 'border-slate-300 bg-white text-transparent'
+                          }`}
                       >
                         <Check size={11} weight="bold" />
                       </div>
@@ -583,11 +578,10 @@ export function StudentOnboardingModal({
                       key={edu.id}
                       type="button"
                       onClick={() => setSelectedEducation(edu.id)}
-                      className={`p-3.5 sm:p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 group relative ${
-                        isSelected
-                          ? 'border-[#0056D2] bg-blue-50/70 shadow-xs'
-                          : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/60'
-                      }`}
+                      className={`p-3.5 sm:p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 group relative ${isSelected
+                        ? 'border-[#0056D2] bg-blue-50/70 shadow-xs'
+                        : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                        }`}
                     >
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
@@ -598,9 +592,8 @@ export function StudentOnboardingModal({
 
                       <div className="flex-1 min-w-0 pr-4">
                         <h4
-                          className={`text-xs sm:text-sm font-bold leading-snug truncate ${
-                            isSelected ? 'text-[#0056D2]' : 'text-slate-900'
-                          }`}
+                          className={`text-xs sm:text-sm font-bold leading-snug truncate ${isSelected ? 'text-[#0056D2]' : 'text-slate-900'
+                            }`}
                         >
                           {edu.title}
                         </h4>
@@ -610,11 +603,10 @@ export function StudentOnboardingModal({
                       </div>
 
                       <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 absolute top-3.5 right-3.5 ${
-                          isSelected
-                            ? 'bg-[#0056D2] border-[#0056D2] text-white'
-                            : 'border-slate-300 bg-white text-transparent'
-                        }`}
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 absolute top-3.5 right-3.5 ${isSelected
+                          ? 'bg-[#0056D2] border-[#0056D2] text-white'
+                          : 'border-slate-300 bg-white text-transparent'
+                          }`}
                       >
                         <Check size={11} weight="bold" />
                       </div>
