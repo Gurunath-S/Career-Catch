@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Toaster } from 'sonner'
 import { AdminLogin } from './features/auth/AdminLogin'
 import { AdminLayout, type AdminTab } from './components/layout/AdminLayout'
 import { DashboardOverview } from './features/dashboard/DashboardOverview'
@@ -10,6 +11,7 @@ import { DemosList } from './features/demos/DemosList'
 import { AuditLogsList } from './features/audit/AuditLogsList'
 import { PlatformSettings } from './features/settings/PlatformSettings'
 import { adminApi, type AdminUser } from './services/adminApi'
+import { showToast } from './lib/toast'
 
 export function App() {
   const [user, setUser] = useState<AdminUser | null>(null)
@@ -39,6 +41,7 @@ export function App() {
   const handleLogout = async () => {
     try {
       await adminApi.logout()
+      showToast.success('Signed out successfully.')
     } catch {
       // Handled silently
     } finally {
@@ -59,12 +62,40 @@ export function App() {
     )
   }
 
+  const toaster = (
+    <Toaster
+      position="top-right"
+      richColors
+      closeButton
+      duration={3500}
+      toastOptions={{
+        style: {
+          borderRadius: '14px',
+          fontSize: '13px',
+          fontWeight: 600,
+        },
+      }}
+    />
+  )
+
   if (!user) {
-    return <AdminLogin onLoginSuccess={(loggedInUser) => setUser(loggedInUser)} />
+    return (
+      <>
+        {toaster}
+        <AdminLogin
+          onLoginSuccess={(loggedInUser) => {
+            setUser(loggedInUser)
+            showToast.success(`Welcome back, ${loggedInUser.name || 'Admin'}!`)
+          }}
+        />
+      </>
+    )
   }
 
   return (
-    <AdminLayout
+    <>
+      {toaster}
+      <AdminLayout
       currentTab={currentTab}
       setCurrentTab={handleSelectTab}
       headerTitleOverride={headerTitleOverride}
@@ -95,5 +126,6 @@ export function App() {
 
       {currentTab === 'settings' && <PlatformSettings currentUser={user} />}
     </AdminLayout>
+    </>
   )
 }
