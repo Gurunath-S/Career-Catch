@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Course } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
+import { showToast } from '../../lib/toast'
 import {
   X,
   Plus,
@@ -14,7 +15,6 @@ import {
   Tag,
   Eye,
   Archive,
-  WarningCircle,
 } from '@phosphor-icons/react'
 
 interface SyllabusLesson {
@@ -81,7 +81,6 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
   ])
 
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (course) {
@@ -139,7 +138,6 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
         },
       ])
     }
-    setError(null)
   }, [course, isOpen])
 
   const generateSlug = (val: string) => {
@@ -188,7 +186,7 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
 
   const handleRemoveModule = (modIdx: number) => {
     if (modules.length <= 1) {
-      alert('A course requires at least one curriculum module.')
+      showToast.error('A course requires at least one curriculum module.')
       return
     }
     setModules(modules.filter((_, idx) => idx !== modIdx))
@@ -238,7 +236,6 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError(null)
     setSubmitting(true)
 
     try {
@@ -273,14 +270,16 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
 
       if (isEditing && course?.id) {
         await adminApi.updateCourse(course.id, coursePayload)
+        showToast.success(`Course "${title.trim()}" updated successfully!`)
       } else {
         await adminApi.createCourse(coursePayload)
+        showToast.success(`Course "${title.trim()}" created successfully!`)
       }
 
       onSaved()
       onClose()
     } catch (err: any) {
-      setError(err.message || 'Failed to save course')
+      showToast.error(err.message || 'Failed to save course')
     } finally {
       setSubmitting(false)
     }
@@ -320,13 +319,6 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
 
         {/* Content Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
-          {error && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-center gap-2.5">
-              <WarningCircle size={18} weight="bold" className="shrink-0 text-rose-600" />
-              <span>{error}</span>
-            </div>
-          )}
-
           {/* Section 1: Core Essentials */}
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
