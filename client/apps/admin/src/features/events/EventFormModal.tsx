@@ -1,7 +1,8 @@
 import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react'
 import { adminApi } from '../../services/adminApi'
 import { Event } from '@careercatch/shared-types'
-import { X, UploadSimple, WarningCircle, CheckCircle, Sparkle } from '@phosphor-icons/react'
+import { showToast } from '../../lib/toast'
+import { X, UploadSimple, CheckCircle, Sparkle } from '@phosphor-icons/react'
 
 interface EventFormModalProps {
   isOpen: boolean
@@ -36,7 +37,6 @@ export function EventFormModal({
 
   const [uploadingImage, setUploadingImage] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
 
   useEffect(() => {
     if (initialEvent) {
@@ -96,7 +96,6 @@ export function EventFormModal({
     if (!file) return
 
     setUploadingImage(true)
-    setError('')
 
     try {
       // 1. Get presigned upload URL from backend
@@ -107,9 +106,10 @@ export function EventFormModal({
 
       // 3. Store uploaded file URL in form state
       setFormData((prev) => ({ ...prev, bannerUrl: presigned.fileUrl }))
+      showToast.success('Event banner uploaded!')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Image upload failed'
-      setError(msg)
+      showToast.error(msg)
     } finally {
       setUploadingImage(false)
     }
@@ -118,7 +118,6 @@ export function EventFormModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    setError('')
 
     try {
       const payload: Partial<Event> = {
@@ -141,15 +140,17 @@ export function EventFormModal({
 
       if (initialEvent?.id) {
         await adminApi.updateEvent(initialEvent.id, payload)
+        showToast.success(`Event "${formData.title}" updated successfully!`)
       } else {
         await adminApi.createEvent(payload)
+        showToast.success(`Event "${formData.title}" created successfully!`)
       }
 
       onSuccess()
       onClose()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save event'
-      setError(msg)
+      showToast.error(msg)
     } finally {
       setLoading(false)
     }
@@ -172,13 +173,6 @@ export function EventFormModal({
             <X size={20} />
           </button>
         </div>
-
-        {error && (
-          <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-            <WarningCircle size={18} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

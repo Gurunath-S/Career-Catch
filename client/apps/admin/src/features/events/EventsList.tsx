@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { adminApi } from '../../services/adminApi'
 import { Event } from '@careercatch/shared-types'
 import { EventFormModal } from './EventFormModal'
+import { showToast } from '../../lib/toast'
 import { AdminCard, StatusBadge } from '../../components/ui/AdminPrimitives'
 import {
   Plus,
@@ -40,12 +41,15 @@ export function EventsList() {
 
   const handleTogglePublish = async (event: Event) => {
     try {
-      const updated = await adminApi.togglePublish(event.id, !event.isPublished)
+      const targetState = !event.isPublished
+      const updated = await adminApi.togglePublish(event.id, targetState)
       setEvents((prev) => prev.map((e) => (e.id === event.id ? updated : e)))
-    } catch {
-      setEvents((prev) =>
-        prev.map((e) => (e.id === event.id ? { ...e, isPublished: !e.isPublished } : e))
+      showToast.success(
+        `Event "${event.title}" ${targetState ? 'published' : 'unpublished'}.`
       )
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update event status'
+      showToast.error(msg)
     }
   }
 
@@ -54,8 +58,10 @@ export function EventsList() {
     try {
       await adminApi.deleteEvent(id)
       setEvents((prev) => prev.filter((e) => e.id !== id))
-    } catch {
-      setEvents((prev) => prev.filter((e) => e.id !== id))
+      showToast.success('Event deleted successfully.')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to delete event'
+      showToast.error(msg)
     }
   }
 
@@ -163,11 +169,10 @@ export function EventsList() {
                   <button
                     type="button"
                     onClick={() => handleTogglePublish(evt)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                      evt.isPublished
-                        ? 'bg-amber-50 text-amber-700 hover:bg-amber-100/80 border-amber-200/70'
-                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100/80 border-emerald-200/70'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border ${evt.isPublished
+                      ? 'bg-amber-50 text-amber-700 hover:bg-amber-100/80 border-amber-200/70'
+                      : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100/80 border-emerald-200/70'
+                      }`}
                   >
                     {evt.isPublished ? (
                       <>
