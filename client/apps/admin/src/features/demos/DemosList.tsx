@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { DemoRequest, DemoRequestStatus } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
+import { showToast } from '../../lib/toast'
 import {
   AdminCard,
   AdminSubCard,
@@ -8,7 +9,6 @@ import {
   StatusBadge,
   DetailActionBar,
   DetailFooterBar,
-  AlertBanner,
 } from '../../components/ui/AdminPrimitives'
 import {
   CalendarCheck,
@@ -44,12 +44,8 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
   const [counselorNotes, setCounselorNotes] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [successMessage, setSuccessMessage] = useState<string | null>(null)
-
   const fetchDemos = async () => {
     setLoading(true)
-    setErrorMessage(null)
     try {
       const res = await adminApi.listDemos({
         search: search.trim() || undefined,
@@ -58,7 +54,7 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
       setDemos(res.data)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load demo requests'
-      setErrorMessage(msg)
+      showToast.error(msg)
     } finally {
       setLoading(false)
     }
@@ -96,7 +92,6 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
     e.preventDefault()
     if (!selectedDemo) return
     setSubmitting(true)
-    setErrorMessage(null)
 
     try {
       const updated = await adminApi.updateDemoStatus(selectedDemo.id, {
@@ -109,21 +104,19 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
       if (viewingDemo?.id === selectedDemo.id) {
         setViewingDemo(updated)
       }
-      setSuccessMessage(
+      showToast.success(
         `Demo session #${selectedDemo.id} for "${selectedDemo.fullName}" updated to ${targetStatus}.`
       )
       setModalOpen(false)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to update demo booking'
-      setErrorMessage(msg)
+      showToast.error(msg)
     } finally {
       setSubmitting(false)
     }
   }
 
   const handleQuickStatus = async (demo: DemoRequest, nextStatus: DemoRequestStatus) => {
-    setErrorMessage(null)
-    setSuccessMessage(null)
     try {
       const updated = await adminApi.updateDemoStatus(demo.id, {
         status: nextStatus,
@@ -134,10 +127,10 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
       if (viewingDemo?.id === demo.id) {
         setViewingDemo(updated)
       }
-      setSuccessMessage(`Demo #${demo.id} marked as ${nextStatus}.`)
+      showToast.success(`Demo #${demo.id} marked as ${nextStatus}.`)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to update demo status'
-      setErrorMessage(msg)
+      showToast.error(msg)
     }
   }
 
@@ -277,17 +270,6 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
           }
         />
 
-        {errorMessage && (
-          <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
-        )}
-        {successMessage && (
-          <AlertBanner
-            type="success"
-            message={successMessage}
-            onDismiss={() => setSuccessMessage(null)}
-          />
-        )}
-
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-8 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -348,9 +330,8 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
                   <div>
                     <div className="text-slate-400 text-xs">Counselor Assigned</div>
                     <div
-                      className={`font-semibold mt-0.5 ${
-                        viewingDemo.assignedTo ? 'text-emerald-600' : 'text-amber-500'
-                      }`}
+                      className={`font-semibold mt-0.5 ${viewingDemo.assignedTo ? 'text-emerald-600' : 'text-amber-500'
+                        }`}
                     >
                       {viewingDemo.assignedTo || 'Pending'}
                     </div>
@@ -358,11 +339,10 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
                   <div>
                     <div className="text-slate-400 text-xs">Session Scheduled</div>
                     <div
-                      className={`font-semibold mt-0.5 ${
-                        viewingDemo.status === 'SCHEDULED' || viewingDemo.status === 'COMPLETED'
-                          ? 'text-emerald-600'
-                          : 'text-amber-500'
-                      }`}
+                      className={`font-semibold mt-0.5 ${viewingDemo.status === 'SCHEDULED' || viewingDemo.status === 'COMPLETED'
+                        ? 'text-emerald-600'
+                        : 'text-amber-500'
+                        }`}
                     >
                       {viewingDemo.status === 'SCHEDULED' || viewingDemo.status === 'COMPLETED'
                         ? 'Confirmed'
@@ -372,9 +352,8 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
                   <div>
                     <div className="text-slate-400 text-xs">Completed</div>
                     <div
-                      className={`font-semibold mt-0.5 ${
-                        viewingDemo.status === 'COMPLETED' ? 'text-emerald-600' : 'text-amber-500'
-                      }`}
+                      className={`font-semibold mt-0.5 ${viewingDemo.status === 'COMPLETED' ? 'text-emerald-600' : 'text-amber-500'
+                        }`}
                     >
                       {viewingDemo.status === 'COMPLETED' ? 'Completed' : 'Pending'}
                     </div>
@@ -475,17 +454,6 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
         </button>
       </div>
 
-      {errorMessage && (
-        <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
-      )}
-      {successMessage && (
-        <AlertBanner
-          type="success"
-          message={successMessage}
-          onDismiss={() => setSuccessMessage(null)}
-        />
-      )}
-
       {/* Status Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         {[
@@ -515,11 +483,10 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
               key={card.key}
               type="button"
               onClick={() => setStatusFilter(card.key)}
-              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
-                active
-                  ? 'bg-blue-50/70 border-[#1677FF]/40 ring-1 ring-[#1677FF]/20 shadow-2xs'
-                  : 'bg-white border-slate-200/75 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
-              }`}
+              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${active
+                ? 'bg-blue-50/70 border-[#1677FF]/40 ring-1 ring-[#1677FF]/20 shadow-2xs'
+                : 'bg-white border-slate-200/75 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
+                }`}
             >
               <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
                 {card.dot && <span className={`w-1.5 h-1.5 rounded-full ${card.dot}`} />}
@@ -557,11 +524,10 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
                   key={st}
                   type="button"
                   onClick={() => setStatusFilter(st)}
-                  className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
-                    statusFilter === st
-                      ? 'bg-[#1677FF] text-white border-[#1677FF]'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
+                  className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${statusFilter === st
+                    ? 'bg-[#1677FF] text-white border-[#1677FF]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    }`}
                 >
                   {st}
                 </button>

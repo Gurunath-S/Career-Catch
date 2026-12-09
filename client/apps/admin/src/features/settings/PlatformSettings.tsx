@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   Globe,
   Database,
@@ -7,6 +6,7 @@ import {
   ArrowSquareOut,
 } from '@phosphor-icons/react'
 import type { AdminUser } from '../../services/adminApi'
+import { showToast } from '../../lib/toast'
 import {
   AdminCard,
   AdminSubCard,
@@ -19,12 +19,9 @@ interface PlatformSettingsProps {
 }
 
 export function PlatformSettings({ currentUser }: PlatformSettingsProps) {
-  const [copySuccess, setCopySuccess] = useState<string | null>(null)
-
   const handleCopy = (text: string, label: string) => {
     navigator.clipboard.writeText(text)
-    setCopySuccess(label)
-    setTimeout(() => setCopySuccess(null), 2000)
+    showToast.success(`Copied ${label} to clipboard!`)
   }
 
   const securityPolicies = [
@@ -117,13 +114,6 @@ export function PlatformSettings({ currentUser }: PlatformSettingsProps) {
           <AdminCard
             title="Active Environment Configuration"
             subtitle="Live runtime parameters loaded from environment"
-            action={
-              copySuccess ? (
-                <span className="text-xs text-emerald-600 font-semibold">
-                  Copied {copySuccess}!
-                </span>
-              ) : null
-            }
           >
             <div className="space-y-2.5">
               {environmentVariables.map((item, idx) => (
