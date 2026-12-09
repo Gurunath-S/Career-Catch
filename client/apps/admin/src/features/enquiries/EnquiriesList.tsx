@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { adminApi } from '../../services/adminApi'
 import { Enquiry, EnquiryStatus } from '@careercatch/shared-types'
 import { AdminEnrollModal } from '../students/AdminEnrollModal'
+import { showToast } from '../../lib/toast'
 import {
   AdminCard,
   AdminSubCard,
@@ -9,7 +10,6 @@ import {
   StatusBadge,
   DetailActionBar,
   DetailFooterBar,
-  AlertBanner,
 } from '../../components/ui/AdminPrimitives'
 import {
   EnvelopeSimple,
@@ -47,12 +47,8 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
     enquiryId?: number
   } | null>(null)
 
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [successMessage, setSuccessMessage] = useState<string | null>(null)
-
   const fetchEnquiries = async () => {
     setLoading(true)
-    setErrorMessage(null)
     try {
       const res = await adminApi.listEnquiries({
         search: search.trim() || undefined,
@@ -61,7 +57,7 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
       setEnquiries(res.data)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load inquiries'
-      setErrorMessage(msg)
+      showToast.error(msg)
     } finally {
       setLoading(false)
     }
@@ -88,23 +84,20 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
   }
 
   const handleStatusChange = async (id: number, newStatus: EnquiryStatus) => {
-    setErrorMessage(null)
-    setSuccessMessage(null)
     try {
       await adminApi.updateEnquiryStatus(id, newStatus)
       setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, status: newStatus } : e)))
       if (selectedEnquiry?.id === id) {
         setSelectedEnquiry((prev) => (prev ? { ...prev, status: newStatus } : null))
       }
-      setSuccessMessage(`Enquiry #${id} status changed to ${newStatus}.`)
+      showToast.success(`Enquiry #${id} status changed to ${newStatus}.`)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to update enquiry status'
-      setErrorMessage(msg)
+      showToast.error(msg)
     }
   }
 
   const handleSaveNotes = async (id: number) => {
-    setErrorMessage(null)
     try {
       const currentStatus =
         enquiries.find((e) => e.id === id)?.status || selectedEnquiry?.status || 'NEW'
@@ -115,10 +108,10 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
         setSelectedEnquiry((prev) => (prev ? { ...prev, notes: trimmed } : null))
       }
       setEditingId(null)
-      setSuccessMessage(`Counselor notes saved for Enquiry #${id}.`)
+      showToast.success(`Counselor notes saved for Enquiry #${id}.`)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save counselor notes'
-      setErrorMessage(msg)
+      showToast.error(msg)
     }
   }
 
@@ -198,17 +191,6 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
           }
         />
 
-        {errorMessage && (
-          <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
-        )}
-        {successMessage && (
-          <AlertBanner
-            type="success"
-            message={successMessage}
-            onDismiss={() => setSuccessMessage(null)}
-          />
-        )}
-
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-8 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -259,9 +241,8 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
                   <div>
                     <div className="text-slate-400 text-xs">Counselor Contact</div>
                     <div
-                      className={`font-semibold mt-0.5 ${
-                        selectedEnquiry.status !== 'NEW' ? 'text-emerald-600' : 'text-amber-500'
-                      }`}
+                      className={`font-semibold mt-0.5 ${selectedEnquiry.status !== 'NEW' ? 'text-emerald-600' : 'text-amber-500'
+                        }`}
                     >
                       {selectedEnquiry.status !== 'NEW' ? 'Contacted' : 'Pending'}
                     </div>
@@ -269,9 +250,8 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
                   <div>
                     <div className="text-slate-400 text-xs">Enrollment Status</div>
                     <div
-                      className={`font-semibold mt-0.5 ${
-                        isEnrolled ? 'text-emerald-600' : 'text-amber-500'
-                      }`}
+                      className={`font-semibold mt-0.5 ${isEnrolled ? 'text-emerald-600' : 'text-amber-500'
+                        }`}
                     >
                       {isEnrolled ? 'Enrolled' : 'In Pipeline'}
                     </div>
@@ -398,9 +378,6 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
             }}
             onSuccess={() => {
               fetchEnquiries()
-              setSuccessMessage(
-                `Candidate "${candidateToConvert.name}" successfully converted and enrolled into course!`
-              )
             }}
           />
         )}
@@ -425,17 +402,6 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
         </button>
       </div>
 
-      {errorMessage && (
-        <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
-      )}
-      {successMessage && (
-        <AlertBanner
-          type="success"
-          message={successMessage}
-          onDismiss={() => setSuccessMessage(null)}
-        />
-      )}
-
       {/* Status Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         {[
@@ -455,11 +421,10 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
               key={card.key}
               type="button"
               onClick={() => setStatusFilter(card.key)}
-              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
-                active
-                  ? 'bg-blue-50/70 border-[#1677FF]/40 ring-1 ring-[#1677FF]/20 shadow-2xs'
-                  : 'bg-white border-slate-200/75 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
-              }`}
+              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${active
+                ? 'bg-blue-50/70 border-[#1677FF]/40 ring-1 ring-[#1677FF]/20 shadow-2xs'
+                : 'bg-white border-slate-200/75 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
+                }`}
             >
               <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
                 {card.dot && <span className={`w-1.5 h-1.5 rounded-full ${card.dot}`} />}
@@ -496,11 +461,10 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
-                  statusFilter === st
-                    ? 'bg-[#1677FF] text-white border-[#1677FF]'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                }`}
+                className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${statusFilter === st
+                  ? 'bg-[#1677FF] text-white border-[#1677FF]'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
               >
                 {st}
               </button>
@@ -707,9 +671,6 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
           }}
           onSuccess={() => {
             fetchEnquiries()
-            setSuccessMessage(
-              `Candidate "${candidateToConvert.name}" successfully converted and enrolled into course!`
-            )
           }}
         />
       )}
