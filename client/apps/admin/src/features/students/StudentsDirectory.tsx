@@ -6,10 +6,10 @@ import {
 } from '../../services/adminApi'
 import { StudentDetailView } from './StudentDetailView'
 import { AdminEnrollModal } from './AdminEnrollModal'
+import { showToast } from '../../lib/toast'
 import {
   AdminCard,
   StatusBadge,
-  AlertBanner,
 } from '../../components/ui/AdminPrimitives'
 import {
   Users,
@@ -47,13 +47,8 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
     name: '',
   })
 
-  // Feedback notifications
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [successMessage, setSuccessMessage] = useState<string | null>(null)
-
   const fetchData = async () => {
     setLoading(true)
-    setErrorMessage(null)
     try {
       if (viewMode === 'students') {
         const res = await adminApi.listStudents({ search: search.trim() || undefined })
@@ -67,7 +62,7 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load data'
-      setErrorMessage(msg)
+      showToast.error(msg)
     } finally {
       setLoading(false)
     }
@@ -99,15 +94,13 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
   }
 
   const handleUpdateStatus = async (enrollmentId: number, nextStatus: string) => {
-    setErrorMessage(null)
-    setSuccessMessage(null)
     try {
       const updated = await adminApi.updateEnrollmentStatus(enrollmentId, nextStatus)
       setEnrollments((prev) => prev.map((e) => (e.id === enrollmentId ? updated : e)))
-      setSuccessMessage(`Enrollment #${enrollmentId} status updated to ${nextStatus}.`)
+      showToast.success(`Enrollment #${enrollmentId} status updated to ${nextStatus}.`)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to update enrollment status'
-      setErrorMessage(msg)
+      showToast.error(msg)
     }
   }
 
@@ -142,11 +135,10 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
               setViewMode('students')
               setSearch('')
             }}
-            className={`text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-              viewMode === 'students'
-                ? 'bg-[#1677FF] text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${viewMode === 'students'
+              ? 'bg-[#1677FF] text-white shadow-2xs'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             Learners Directory
           </button>
@@ -156,11 +148,10 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
               setViewMode('enrollments')
               setSearch('')
             }}
-            className={`text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-              viewMode === 'enrollments'
-                ? 'bg-[#1677FF] text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${viewMode === 'enrollments'
+              ? 'bg-[#1677FF] text-white shadow-2xs'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             Enrollments Ledger
           </button>
@@ -186,18 +177,6 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
           </button>
         </div>
       </div>
-
-      {/* Operational Alerts */}
-      {errorMessage && (
-        <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
-      )}
-      {successMessage && (
-        <AlertBanner
-          type="success"
-          message={successMessage}
-          onDismiss={() => setSuccessMessage(null)}
-        />
-      )}
 
       {/* Search & Filter Bar */}
       <AdminCard bodyClassName="p-3.5">
@@ -228,11 +207,10 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
                     key={st}
                     type="button"
                     onClick={() => setEnrollmentStatusFilter(st)}
-                    className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
-                      enrollmentStatusFilter === st
-                        ? 'bg-[#1677FF] text-white border-[#1677FF]'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                    }`}
+                    className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${enrollmentStatusFilter === st
+                      ? 'bg-[#1677FF] text-white border-[#1677FF]'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
                   >
                     {st}
                   </button>

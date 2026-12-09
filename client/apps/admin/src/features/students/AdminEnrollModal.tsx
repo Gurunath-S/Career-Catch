@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Course } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
+import { showToast } from '../../lib/toast'
 import {
   X,
   UserPlus,
   GraduationCap,
-  WarningCircle,
-  CheckCircle,
   CurrencyInr,
   IdentificationCard,
   EnvelopeSimple,
@@ -38,8 +37,6 @@ export function AdminEnrollModal({
   const [courses, setCourses] = useState<Course[]>([])
   const [loadingCourses, setLoadingCourses] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [successInfo, setSuccessInfo] = useState<string | null>(null)
 
   useEffect(() => {
     if (isOpen) {
@@ -48,8 +45,6 @@ export function AdminEnrollModal({
       setPhone(initialPhone)
       setCourseId('')
       setEnquiryId('')
-      setError(null)
-      setSuccessInfo(null)
 
       const loadCourses = async () => {
         setLoadingCourses(true)
@@ -75,8 +70,6 @@ export function AdminEnrollModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError(null)
-    setSuccessInfo(null)
     setSubmitting(true)
 
     try {
@@ -100,19 +93,17 @@ export function AdminEnrollModal({
       const res = await adminApi.enrollStudent(payload)
 
       if (res.data?.isExistingActive) {
-        setSuccessInfo(
-          `Student is already actively enrolled in this course (Enrollment ID: #${res.data.enrollment.id}). Record verified without duplicate entry.`
+        showToast.info(
+          `Student is already actively enrolled (Enrollment #${res.data.enrollment.id}).`
         )
       } else {
-        setSuccessInfo(`Student successfully enrolled into the selected course!`)
+        showToast.success('Student successfully enrolled into the selected course!')
       }
 
-      setTimeout(() => {
-        onSuccess()
-        onClose()
-      }, 1200)
+      onSuccess()
+      onClose()
     } catch (err: any) {
-      setError(err.message || 'Failed to complete administrative enrollment')
+      showToast.error(err.message || 'Failed to complete administrative enrollment')
     } finally {
       setSubmitting(false)
     }
@@ -148,20 +139,6 @@ export function AdminEnrollModal({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-center gap-2">
-              <WarningCircle size={18} weight="bold" className="shrink-0 text-rose-600" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {successInfo && (
-            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center gap-2">
-              <CheckCircle size={18} weight="bold" className="shrink-0 text-emerald-600" />
-              <span>{successInfo}</span>
-            </div>
-          )}
-
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-700">Student Email Address *</label>
             <div className="relative">
