@@ -11,12 +11,6 @@ import {
   MagnifyingGlass,
   User,
   SignOut,
-  Code,
-  ChartLine,
-  PenNib,
-  Cloud,
-  DeviceMobile,
-  ShieldCheck,
   ArrowRight,
   ChatCircleDots,
 } from '@phosphor-icons/react'
@@ -25,51 +19,7 @@ import { useStudentAuth } from '@/context/StudentAuthContext'
 import { AuthModal } from '../modals/AuthModal'
 import NotificationBell from '@/components/layout/NotificationBell'
 import { COURSES } from '@/lib/constants'
-
-const EXPLORE_CATEGORIES = [
-  {
-    title: 'Full Stack Web Development',
-    desc: 'React, Next.js, Node, System Design',
-    categoryKey: 'Full Stack',
-    icon: Code,
-    color: '#155EEF',
-  },
-  {
-    title: 'Data Science & AI',
-    desc: 'Python, ML, Deep Learning, SQL',
-    categoryKey: 'Data Science',
-    icon: ChartLine,
-    color: '#7C3AED',
-  },
-  {
-    title: 'UI/UX Design',
-    desc: 'Figma, Design Systems, Research',
-    categoryKey: 'UI/UX Design',
-    icon: PenNib,
-    color: '#FF9F1C',
-  },
-  {
-    title: 'Cloud & DevOps',
-    desc: 'AWS, Docker, CI/CD, Kubernetes',
-    categoryKey: 'Cloud',
-    icon: Cloud,
-    color: '#059669',
-  },
-  {
-    title: 'Mobile Development',
-    desc: 'Flutter, React Native, Mobile Architecture',
-    categoryKey: 'Mobile',
-    icon: DeviceMobile,
-    color: '#EA580C',
-  },
-  {
-    title: 'Career Mentorship Tracks',
-    desc: 'Mock Interviews, Code Reviews & Placement',
-    categoryKey: 'Full Stack',
-    icon: ShieldCheck,
-    color: '#0284C7',
-  },
-]
+import { DesktopExploreMegaMenu, MobileExploreSection } from './ExploreMegaMenu'
 
 interface NavbarProps {
   className?: string
@@ -87,8 +37,25 @@ export default function Navbar({ className = '' }: NavbarProps) {
   const [searchFocused, setSearchFocused] = useState(false)
 
   const navExploreRef = useRef<HTMLDivElement>(null)
+  const explorePanelRef = useRef<HTMLDivElement>(null)
+  const exploreCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
   const userMenuRef = useRef<HTMLDivElement>(null)
+
+  const openExploreMenu = () => {
+    if (exploreCloseTimerRef.current) {
+      clearTimeout(exploreCloseTimerRef.current)
+      exploreCloseTimerRef.current = null
+    }
+    setNavExploreOpen(true)
+  }
+
+  const scheduleExploreClose = () => {
+    if (exploreCloseTimerRef.current) clearTimeout(exploreCloseTimerRef.current)
+    exploreCloseTimerRef.current = setTimeout(() => {
+      setNavExploreOpen(false)
+    }, 120)
+  }
 
   // Auth Modal state
   const [authModalOpen, setAuthModalOpen] = useState(false)
@@ -112,18 +79,33 @@ export default function Navbar({ className = '' }: NavbarProps) {
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (navExploreRef.current && !navExploreRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      const insideExploreTrigger = navExploreRef.current?.contains(target)
+      const insideExplorePanel = explorePanelRef.current?.contains(target)
+      if (!insideExploreTrigger && !insideExplorePanel) {
         setNavExploreOpen(false)
       }
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
         setSearchFocused(false)
       }
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setUserDropdownOpen(false)
+      }
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setNavExploreOpen(false)
+        setSearchFocused(false)
         setUserDropdownOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+      if (exploreCloseTimerRef.current) clearTimeout(exploreCloseTimerRef.current)
+    }
   }, [])
 
   useEffect(() => {
@@ -166,6 +148,33 @@ export default function Navbar({ className = '' }: NavbarProps) {
     setAuthModalOpen(true)
     setMobileOpen(false)
   }
+
+  const exploreTrigger = (
+    <div
+      ref={navExploreRef}
+      className="relative"
+      onMouseEnter={openExploreMenu}
+      onMouseLeave={scheduleExploreClose}
+    >
+      <button
+        type="button"
+        onClick={() => setNavExploreOpen((prev) => !prev)}
+        className={`flex items-center gap-1 font-semibold transition-colors cursor-pointer py-1 ${
+          navExploreOpen ? 'text-[#0056D2]' : 'text-slate-700 hover:text-[#0056D2]'
+        }`}
+        aria-expanded={navExploreOpen}
+      >
+        <span>Explore</span>
+        <CaretDown
+          size={13}
+          weight="bold"
+          className={`transition-transform duration-200 ${
+            navExploreOpen ? 'rotate-180 text-[#0056D2]' : 'text-slate-500'
+          }`}
+        />
+      </button>
+    </div>
+  )
 
   return (
     <>
@@ -314,87 +323,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
                     <span>My learning</span>
                   </Link>
 
-                  {/* Explore Dropdown: plain text with CaretDown, NOT styled like a button */}
-                  <div
-                    ref={navExploreRef}
-                    className="relative"
-                    onMouseEnter={() => setNavExploreOpen(true)}
-                    onMouseLeave={() => setNavExploreOpen(false)}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setNavExploreOpen(!navExploreOpen)}
-                      className={`flex items-center gap-1 font-semibold transition-colors cursor-pointer py-1 ${
-                        navExploreOpen ? 'text-[#0056D2]' : 'text-slate-700 hover:text-[#0056D2]'
-                      }`}
-                      aria-expanded={navExploreOpen}
-                    >
-                      <span>Explore</span>
-                      <CaretDown
-                        size={13}
-                        weight="bold"
-                        className={`transition-transform duration-200 ${
-                          navExploreOpen ? 'rotate-180 text-[#0056D2]' : 'text-slate-500'
-                        }`}
-                      />
-                    </button>
-
-                    {/* Explore Dropdown Panel */}
-                    <AnimatePresence>
-                      {navExploreOpen && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                          transition={{ duration: 0.15 }}
-                          className="absolute left-1/2 -translate-x-1/2 top-[calc(100%+8px)] w-88 md:w-[460px] bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 z-50 text-left"
-                        >
-                          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 px-2">
-                            Browse Tech Specializations
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {EXPLORE_CATEGORIES.map((track) => {
-                              const Icon = track.icon
-                              return (
-                                <Link
-                                  key={track.title}
-                                  href={`/courses?category=${encodeURIComponent(track.categoryKey)}`}
-                                  onClick={() => setNavExploreOpen(false)}
-                                  className="flex items-start gap-2.5 p-2 rounded-xl hover:bg-slate-50 transition-colors group"
-                                >
-                                  <div
-                                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                                    style={{ backgroundColor: `${track.color}15`, color: track.color }}
-                                  >
-                                    <Icon size={18} weight="duotone" />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <h4 className="text-xs font-bold text-[#101B3C] group-hover:text-[#0056D2] transition-colors leading-tight truncate">
-                                      {track.title}
-                                    </h4>
-                                    <p className="text-[11px] text-slate-500 leading-tight mt-0.5 truncate">
-                                      {track.desc}
-                                    </p>
-                                  </div>
-                                </Link>
-                              )
-                            })}
-                          </div>
-
-                          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs px-2">
-                            <span className="text-slate-500">Industry-Aligned Specializations</span>
-                            <Link
-                              href="/courses"
-                              onClick={() => setNavExploreOpen(false)}
-                              className="font-bold text-[#0056D2] hover:underline"
-                            >
-                              View All Programs →
-                            </Link>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
+                  {exploreTrigger}
 
                   <Link href="/blog" className="hover:text-[#0056D2] transition-colors">
                     Blog
@@ -402,87 +331,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
                 </>
               ) : (
                 <>
-                  {/* Explore Dropdown: plain text with CaretDown, NOT styled like a button */}
-                  <div
-                    ref={navExploreRef}
-                    className="relative"
-                    onMouseEnter={() => setNavExploreOpen(true)}
-                    onMouseLeave={() => setNavExploreOpen(false)}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setNavExploreOpen(!navExploreOpen)}
-                      className={`flex items-center gap-1 font-semibold transition-colors cursor-pointer py-1 ${
-                        navExploreOpen ? 'text-[#0056D2]' : 'text-slate-700 hover:text-[#0056D2]'
-                      }`}
-                      aria-expanded={navExploreOpen}
-                    >
-                      <span>Explore</span>
-                      <CaretDown
-                        size={13}
-                        weight="bold"
-                        className={`transition-transform duration-200 ${
-                          navExploreOpen ? 'rotate-180 text-[#0056D2]' : 'text-slate-500'
-                        }`}
-                      />
-                    </button>
-
-                    {/* Explore Dropdown Panel */}
-                    <AnimatePresence>
-                      {navExploreOpen && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                          transition={{ duration: 0.15 }}
-                          className="absolute left-1/2 -translate-x-1/2 top-[calc(100%+8px)] w-88 md:w-[460px] bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 z-50 text-left"
-                        >
-                          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 px-2">
-                            Browse Tech Specializations
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {EXPLORE_CATEGORIES.map((track) => {
-                              const Icon = track.icon
-                              return (
-                                <Link
-                                  key={track.title}
-                                  href={`/courses?category=${encodeURIComponent(track.categoryKey)}`}
-                                  onClick={() => setNavExploreOpen(false)}
-                                  className="flex items-start gap-2.5 p-2 rounded-xl hover:bg-slate-50 transition-colors group"
-                                >
-                                  <div
-                                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                                    style={{ backgroundColor: `${track.color}15`, color: track.color }}
-                                  >
-                                    <Icon size={18} weight="duotone" />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <h4 className="text-xs font-bold text-[#101B3C] group-hover:text-[#0056D2] transition-colors leading-tight truncate">
-                                      {track.title}
-                                    </h4>
-                                    <p className="text-[11px] text-slate-500 leading-tight mt-0.5 truncate">
-                                      {track.desc}
-                                    </p>
-                                  </div>
-                                </Link>
-                              )
-                            })}
-                          </div>
-
-                          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs px-2">
-                            <span className="text-slate-500">Industry-Aligned Specializations</span>
-                            <Link
-                              href="/courses"
-                              onClick={() => setNavExploreOpen(false)}
-                              className="font-bold text-[#0056D2] hover:underline"
-                            >
-                              View All Programs →
-                            </Link>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
+                  {exploreTrigger}
                   <Link href="/#why-us" className="hover:text-[#0056D2] transition-colors">
                     Why Us
                   </Link>
@@ -642,6 +491,14 @@ export default function Navbar({ className = '' }: NavbarProps) {
             </div>
           </div>
         </div>
+
+        <DesktopExploreMegaMenu
+          isOpen={navExploreOpen}
+          onClose={() => setNavExploreOpen(false)}
+          onMouseEnter={openExploreMenu}
+          onMouseLeave={scheduleExploreClose}
+          panelRef={explorePanelRef}
+        />
       </header>
 
       {/* ─── Mobile Drawer ────────────────────────────────────────────── */}
@@ -697,32 +554,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
                     <ArrowRight size={13} className="text-slate-400" />
                   </Link>
 
-                  {/* Mobile Explore Specializations Collapsible / List */}
-                  <div className="p-2.5 rounded-lg bg-slate-50/70 border border-slate-100">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
-                      Explore Specializations
-                    </span>
-                    <div className="grid grid-cols-1 gap-1 pl-2 border-l-2 border-blue-200">
-                      {EXPLORE_CATEGORIES.map((track) => (
-                        <Link
-                          key={track.title}
-                          href={`/courses?category=${encodeURIComponent(track.categoryKey)}`}
-                          onClick={() => setMobileOpen(false)}
-                          className="py-1 text-xs text-slate-700 hover:text-[#0056D2] flex items-center justify-between"
-                        >
-                          <span>{track.title}</span>
-                          <ArrowRight size={11} className="text-slate-400" />
-                        </Link>
-                      ))}
-                      <Link
-                        href="/courses"
-                        onClick={() => setMobileOpen(false)}
-                        className="py-1 text-xs font-bold text-[#0056D2] hover:underline"
-                      >
-                        View All Programs →
-                      </Link>
-                    </div>
-                  </div>
+                  <MobileExploreSection onNavigate={() => setMobileOpen(false)} />
 
                   <Link
                     href="/blog"
@@ -746,32 +578,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
                 </>
               ) : (
                 <>
-                  {/* Mobile Explore Specializations Collapsible / List */}
-                  <div className="p-2.5 rounded-lg bg-slate-50/70 border border-slate-100">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
-                      Explore Specializations
-                    </span>
-                    <div className="grid grid-cols-1 gap-1 pl-2 border-l-2 border-blue-200">
-                      {EXPLORE_CATEGORIES.map((track) => (
-                        <Link
-                          key={track.title}
-                          href={`/courses?category=${encodeURIComponent(track.categoryKey)}`}
-                          onClick={() => setMobileOpen(false)}
-                          className="py-1 text-xs text-slate-700 hover:text-[#0056D2] flex items-center justify-between"
-                        >
-                          <span>{track.title}</span>
-                          <ArrowRight size={11} className="text-slate-400" />
-                        </Link>
-                      ))}
-                      <Link
-                        href="/courses"
-                        onClick={() => setMobileOpen(false)}
-                        className="py-1 text-xs font-bold text-[#0056D2] hover:underline"
-                      >
-                        View All Programs →
-                      </Link>
-                    </div>
-                  </div>
+                  <MobileExploreSection onNavigate={() => setMobileOpen(false)} />
                   <Link
                     href="/#why-us"
                     onClick={() => setMobileOpen(false)}
