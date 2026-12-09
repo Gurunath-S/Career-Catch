@@ -2,10 +2,10 @@ import { useState, useEffect, useMemo } from 'react'
 import { Course } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
 import { CourseEditor } from './CourseEditor'
+import { showToast } from '../../lib/toast'
 import {
   AdminCard,
   StatusBadge,
-  AlertBanner,
 } from '../../components/ui/AdminPrimitives'
 import {
   GraduationCap,
@@ -30,18 +30,15 @@ export function CoursesList() {
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [editorOpen, setEditorOpen] = useState(false)
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
   const fetchCourses = async () => {
     setLoading(true)
-    setErrorMessage(null)
     try {
       const res = await adminApi.listCourses()
       setCourses(res.data)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load courses'
-      setErrorMessage(msg)
+      showToast.error(msg)
     } finally {
       setLoading(false)
     }
@@ -91,55 +88,47 @@ export function CoursesList() {
   }, [courses, search, statusFilter, categoryFilter])
 
   const handleTogglePublish = async (course: Course) => {
-    setErrorMessage(null)
-    setSuccessMessage(null)
     try {
       const targetState = !course.isPublished
       const updated = await adminApi.toggleCoursePublish(course.id, targetState)
       setCourses((prev) => prev.map((c) => (c.id === course.id ? updated : c)))
-      setSuccessMessage(
+      showToast.success(
         `Course "${course.title}" is now ${targetState ? 'published to catalog' : 'moved to draft'}.`
       )
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to toggle publication status'
-      setErrorMessage(msg)
+      showToast.error(msg)
     }
   }
 
   const handleToggleArchive = async (course: Course) => {
-    setErrorMessage(null)
-    setSuccessMessage(null)
     try {
       const targetArchived = !course.isArchived
       const updated = await adminApi.archiveCourse(course.id, targetArchived)
       setCourses((prev) => prev.map((c) => (c.id === course.id ? updated : c)))
-      setSuccessMessage(
-        `Course "${course.title}" was ${
-          targetArchived
-            ? 'archived. Existing students retain lifetime access.'
-            : 'unarchived.'
+      showToast.success(
+        `Course "${course.title}" was ${targetArchived
+          ? 'archived. Existing students retain lifetime access.'
+          : 'unarchived.'
         }`
       )
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to update course archive state'
-      setErrorMessage(msg)
+      showToast.error(msg)
     }
   }
 
   const handleDelete = async (course: Course) => {
-    setErrorMessage(null)
-    setSuccessMessage(null)
-
     const confirmMsg = `Are you sure you want to permanently delete "${course.title}"? This cannot be undone.`
     if (!window.confirm(confirmMsg)) return
 
     try {
       await adminApi.deleteCourse(course.id)
       setCourses((prev) => prev.filter((c) => c.id !== course.id))
-      setSuccessMessage(`Course "${course.title}" deleted successfully.`)
+      showToast.success(`Course "${course.title}" deleted successfully.`)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to delete course.'
-      setErrorMessage(msg)
+      showToast.error(msg)
     }
   }
 
@@ -189,18 +178,6 @@ export function CoursesList() {
         </div>
       </div>
 
-      {/* Operational Alerts */}
-      {errorMessage && (
-        <AlertBanner type="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
-      )}
-      {successMessage && (
-        <AlertBanner
-          type="success"
-          message={successMessage}
-          onDismiss={() => setSuccessMessage(null)}
-        />
-      )}
-
       {/* Status Filter Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         {statTabs.map((tab) => {
@@ -210,11 +187,10 @@ export function CoursesList() {
               key={tab.key}
               type="button"
               onClick={() => setStatusFilter(tab.key)}
-              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
-                active
-                  ? 'bg-blue-50/70 border-[#1677FF]/40 ring-1 ring-[#1677FF]/20 shadow-2xs'
-                  : 'bg-white border-slate-200/75 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
-              }`}
+              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${active
+                ? 'bg-blue-50/70 border-[#1677FF]/40 ring-1 ring-[#1677FF]/20 shadow-2xs'
+                : 'bg-white border-slate-200/75 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
+                }`}
             >
               <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
                 {tab.dot && <span className={`w-1.5 h-1.5 rounded-full ${tab.dot}`} />}
@@ -391,13 +367,12 @@ export function CoursesList() {
                             type="button"
                             onClick={() => handleTogglePublish(c)}
                             disabled={isArchived}
-                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                              isArchived
-                                ? 'opacity-30 cursor-not-allowed text-slate-300'
-                                : isLive
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${isArchived
+                              ? 'opacity-30 cursor-not-allowed text-slate-300'
+                              : isLive
                                 ? 'text-emerald-600 hover:bg-emerald-50'
                                 : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'
-                            }`}
+                              }`}
                             title={
                               isLive ? 'Unpublish Course (move to draft)' : 'Publish Course Live'
                             }
@@ -408,11 +383,10 @@ export function CoursesList() {
                           <button
                             type="button"
                             onClick={() => handleToggleArchive(c)}
-                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                              isArchived
-                                ? 'text-amber-600 hover:bg-amber-50'
-                                : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50'
-                            }`}
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${isArchived
+                              ? 'text-amber-600 hover:bg-amber-50'
+                              : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50'
+                              }`}
                             title={isArchived ? 'Unarchive Course' : 'Archive Course (soft-retire)'}
                           >
                             <Archive size={15} />
