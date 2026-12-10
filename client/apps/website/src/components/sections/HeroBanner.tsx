@@ -16,7 +16,6 @@ import {
   Cloud,
   PenNib,
   DeviceMobile,
-  Sparkle,
 } from '@phosphor-icons/react'
 
 const POPULAR_TRACKS = [
@@ -240,13 +239,9 @@ export default function HeroBanner() {
         {/* CareerCatch Signature Popular Tracks Dock (Inspired by Vedantu, crafted for CareerCatch) */}
         <div className="-mt-14 sm:-mt-18 lg:-mt-22 relative z-20 px-2 sm:px-4 max-w-6xl mx-auto">
           <div className="bg-white/95 backdrop-blur-md rounded-2xl md:rounded-[28px] border border-slate-200/80 p-5 sm:p-7 shadow-[0_20px_50px_-12px_rgba(21,94,239,0.10)]">
-            {/* Header: Branded Pill + Subtext + Action */}
+            {/* Header: Subtext + Action */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 sm:mb-6">
               <div className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#155EEF]/10 border border-[#155EEF]/20 text-[#155EEF] font-bold text-xs uppercase tracking-wider">
-                  <Sparkle size={13} weight="fill" className="text-[#FF9F1C]" />
-                  <span>Popular Career Tracks</span>
-                </span>
                 <span className="text-xs sm:text-sm text-slate-500 font-medium hidden md:inline">
                   Industry-designed paths with verified credentials and placement assistance
                 </span>
