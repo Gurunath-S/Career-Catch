@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Course } from '@careercatch/shared-types'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from '../../services/adminApi'
 import { showToast } from '../../lib/toast'
 import {
@@ -29,14 +29,21 @@ export function AdminEnrollModal({
   onClose,
   onSuccess,
 }: AdminEnrollModalProps) {
+  const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
   const [studentName, setStudentName] = useState('')
   const [phone, setPhone] = useState('')
   const [courseId, setCourseId] = useState<number | ''>('')
   const [enquiryId, setEnquiryId] = useState('')
-  const [courses, setCourses] = useState<Course[]>([])
-  const [loadingCourses, setLoadingCourses] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
+
+  const coursesQuery = useQuery({
+    queryKey: ['admin', 'courses'],
+    queryFn: ({ signal }) => adminApi.listCourses(signal),
+    enabled: isOpen,
+  })
+
+  const courses = (coursesQuery.data?.data ?? []).filter((c) => !c.isArchived)
+  const loadingCourses = coursesQuery.isPending
 
   useEffect(() => {
     if (isOpen) {
@@ -45,52 +52,29 @@ export function AdminEnrollModal({
       setPhone(initialPhone)
       setCourseId('')
       setEnquiryId('')
-
-      const loadCourses = async () => {
-        setLoadingCourses(true)
-        try {
-          const res = await adminApi.listCourses()
-          // Only show non-archived courses for new enrollment
-          setCourses(res.data.filter((c) => !c.isArchived))
-          if (res.data.length > 0) {
-            const firstActive = res.data.find((c) => !c.isArchived)
-            if (firstActive) setCourseId(firstActive.id)
-          }
-        } catch {
-          // ignore
-        } finally {
-          setLoadingCourses(false)
-        }
-      }
-      loadCourses()
     }
   }, [isOpen, initialEmail, initialStudentName, initialPhone])
 
-  if (!isOpen) return null
+  useEffect(() => {
+    if (isOpen && !courseId && courses.length > 0) {
+      setCourseId(courses[0].id)
+    }
+  }, [isOpen, courseId, courses])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setSubmitting(true)
-
-    try {
-      if (!email.trim()) throw new Error('Student email is required')
-      if (!courseId) throw new Error('Please select an active course to enroll')
-
-      const payload: {
-        email: string
-        courseId: number
-        studentName?: string
-        phone?: string
-        enquiryId?: number
-      } = {
-        email: email.trim().toLowerCase(),
-        courseId: Number(courseId),
-        studentName: studentName.trim() || undefined,
-        phone: phone.trim() || undefined,
-        enquiryId: enquiryId.trim() ? parseInt(enquiryId.trim(), 10) : undefined,
-      }
-
-      const res = await adminApi.enrollStudent(payload)
+  const enrollMutation = useMutation({
+    mutationFn: (payload: {
+      email: string
+      courseId: number
+      studentName?: string
+      phone?: string
+      enquiryId?: number
+    }) => adminApi.enrollStudent(payload),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'students'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'enrollments'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'student'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'enquiries'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
 
       if (res.data?.isExistingActive) {
         showToast.info(
@@ -102,11 +86,36 @@ export function AdminEnrollModal({
 
       onSuccess()
       onClose()
-    } catch (err: any) {
-      showToast.error(err.message || 'Failed to complete administrative enrollment')
-    } finally {
-      setSubmitting(false)
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Failed to complete administrative enrollment'
+      showToast.error(msg)
+    },
+  })
+
+  const submitting = enrollMutation.isPending
+
+  if (!isOpen) return null
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!email.trim()) {
+      showToast.error('Student email is required')
+      return
     }
+    if (!courseId) {
+      showToast.error('Please select an active course to enroll')
+      return
+    }
+
+    enrollMutation.mutate({
+      email: email.trim().toLowerCase(),
+      courseId: Number(courseId),
+      studentName: studentName.trim() || undefined,
+      phone: phone.trim() || undefined,
+      enquiryId: enquiryId.trim() ? parseInt(enquiryId.trim(), 10) : undefined,
+    })
   }
 
   const selectedCourse = courses.find((c) => c.id === courseId)
