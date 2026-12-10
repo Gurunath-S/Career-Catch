@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from '../../services/adminApi'
 import { Event } from '@careercatch/shared-types'
 import { EventFormModal } from './EventFormModal'
@@ -17,52 +18,65 @@ import {
 } from '@phosphor-icons/react'
 
 export function EventsList() {
-  const [events, setEvents] = useState<Event[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
 
-  const fetchEvents = async () => {
-    setLoading(true)
-    try {
-      const data = await adminApi.listEvents()
-      setEvents(data)
-    } catch {
-      // offline fallback
-    } finally {
-      setLoading(false)
-    }
-  }
+  const eventsQuery = useQuery({
+    queryKey: ['admin', 'events'],
+    queryFn: ({ signal }) => adminApi.listEvents(signal),
+  })
 
   useEffect(() => {
-    fetchEvents()
-  }, [])
-
-  const handleTogglePublish = async (event: Event) => {
-    try {
-      const targetState = !event.isPublished
-      const updated = await adminApi.togglePublish(event.id, targetState)
-      setEvents((prev) => prev.map((e) => (e.id === event.id ? updated : e)))
-      showToast.success(
-        `Event "${event.title}" ${targetState ? 'published' : 'unpublished'}.`
-      )
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to update event status'
+    if (eventsQuery.error) {
+      const msg =
+        eventsQuery.error instanceof Error ? eventsQuery.error.message : 'Failed to load events'
       showToast.error(msg)
     }
+  }, [eventsQuery.error])
+
+  const events = eventsQuery.data ?? []
+  const loading = eventsQuery.isPending
+
+  const fetchEvents = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'events'] })
   }
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this event?')) return
-    try {
-      await adminApi.deleteEvent(id)
-      setEvents((prev) => prev.filter((e) => e.id !== id))
+  const togglePublishMutation = useMutation({
+    mutationFn: ({ id, targetState }: { id: string; targetState: boolean }) =>
+      adminApi.togglePublish(id, targetState),
+    onSuccess: (updated, { targetState }) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'events'] })
+      showToast.success(
+        `Event "${updated.title}" ${targetState ? 'published' : 'unpublished'}.`
+      )
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Failed to update event status'
+      showToast.error(msg)
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => adminApi.deleteEvent(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'events'] })
       showToast.success('Event deleted successfully.')
-    } catch (err: unknown) {
+    },
+    onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : 'Failed to delete event'
       showToast.error(msg)
-    }
+    },
+  })
+
+  const handleTogglePublish = (event: Event) => {
+    togglePublishMutation.mutate({ id: event.id, targetState: !event.isPublished })
+  }
+
+  const handleDelete = (id: string) => {
+    if (!window.confirm('Are you sure you want to delete this event?')) return
+    deleteMutation.mutate(id)
   }
 
   const handleEdit = (event: Event) => {
