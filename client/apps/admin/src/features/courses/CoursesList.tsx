@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Course } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
 import { CourseEditor } from './CourseEditor'
@@ -23,30 +24,81 @@ import {
 type StatusFilter = 'ALL' | 'LIVE' | 'DRAFT' | 'ARCHIVED'
 
 export function CoursesList() {
-  const [courses, setCourses] = useState<Course[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [editorOpen, setEditorOpen] = useState(false)
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
 
-  const fetchCourses = async () => {
-    setLoading(true)
-    try {
-      const res = await adminApi.listCourses()
-      setCourses(res.data)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load courses'
-      showToast.error(msg)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const coursesQuery = useQuery({
+    queryKey: ['admin', 'courses'],
+    queryFn: ({ signal }) => adminApi.listCourses(signal),
+  })
 
   useEffect(() => {
-    fetchCourses()
-  }, [])
+    if (coursesQuery.error) {
+      const msg =
+        coursesQuery.error instanceof Error ? coursesQuery.error.message : 'Failed to load courses'
+      showToast.error(msg)
+    }
+  }, [coursesQuery.error])
+
+  const courses = coursesQuery.data?.data ?? []
+  const loading = coursesQuery.isPending
+
+  const fetchCourses = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'courses'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+  }
+
+  const togglePublishMutation = useMutation({
+    mutationFn: ({ id, targetState }: { id: number; targetState: boolean }) =>
+      adminApi.toggleCoursePublish(id, targetState),
+    onSuccess: (updated, { targetState }) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'courses'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+      showToast.success(
+        `Course "${updated.title}" is now ${targetState ? 'published to catalog' : 'moved to draft'}.`
+      )
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Failed to toggle publication status'
+      showToast.error(msg)
+    },
+  })
+
+  const archiveMutation = useMutation({
+    mutationFn: ({ id, targetArchived }: { id: number; targetArchived: boolean }) =>
+      adminApi.archiveCourse(id, targetArchived),
+    onSuccess: (updated, { targetArchived }) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'courses'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+      showToast.success(
+        `Course "${updated.title}" was ${targetArchived
+          ? 'archived. Existing students retain lifetime access.'
+          : 'unarchived.'
+        }`
+      )
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Failed to update course archive state'
+      showToast.error(msg)
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (course: Course) => adminApi.deleteCourse(course.id),
+    onSuccess: (_data, course) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'courses'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+      showToast.success(`Course "${course.title}" deleted successfully.`)
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Failed to delete course.'
+      showToast.error(msg)
+    },
+  })
 
   const categories = useMemo(() => {
     const set = new Set<string>()
@@ -87,49 +139,18 @@ export function CoursesList() {
     })
   }, [courses, search, statusFilter, categoryFilter])
 
-  const handleTogglePublish = async (course: Course) => {
-    try {
-      const targetState = !course.isPublished
-      const updated = await adminApi.toggleCoursePublish(course.id, targetState)
-      setCourses((prev) => prev.map((c) => (c.id === course.id ? updated : c)))
-      showToast.success(
-        `Course "${course.title}" is now ${targetState ? 'published to catalog' : 'moved to draft'}.`
-      )
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to toggle publication status'
-      showToast.error(msg)
-    }
+  const handleTogglePublish = (course: Course) => {
+    togglePublishMutation.mutate({ id: course.id, targetState: !course.isPublished })
   }
 
-  const handleToggleArchive = async (course: Course) => {
-    try {
-      const targetArchived = !course.isArchived
-      const updated = await adminApi.archiveCourse(course.id, targetArchived)
-      setCourses((prev) => prev.map((c) => (c.id === course.id ? updated : c)))
-      showToast.success(
-        `Course "${course.title}" was ${targetArchived
-          ? 'archived. Existing students retain lifetime access.'
-          : 'unarchived.'
-        }`
-      )
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to update course archive state'
-      showToast.error(msg)
-    }
+  const handleToggleArchive = (course: Course) => {
+    archiveMutation.mutate({ id: course.id, targetArchived: !course.isArchived })
   }
 
-  const handleDelete = async (course: Course) => {
+  const handleDelete = (course: Course) => {
     const confirmMsg = `Are you sure you want to permanently delete "${course.title}"? This cannot be undone.`
     if (!window.confirm(confirmMsg)) return
-
-    try {
-      await adminApi.deleteCourse(course.id)
-      setCourses((prev) => prev.filter((c) => c.id !== course.id))
-      showToast.success(`Course "${course.title}" deleted successfully.`)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete course.'
-      showToast.error(msg)
-    }
+    deleteMutation.mutate(course)
   }
 
   const handleOpenCreate = () => {
