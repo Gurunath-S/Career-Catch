@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { DemoRequest, DemoRequestStatus } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
 import { showToast } from '../../lib/toast'
@@ -30,9 +31,9 @@ interface DemosListProps {
 }
 
 export function DemosList({ onHeaderTitleChange }: DemosListProps) {
-  const [demos, setDemos] = useState<DemoRequest[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
+  const [submittedSearch, setSubmittedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<DemoStatusFilter>('ALL')
 
   // Detail page + coordination modal state
@@ -42,27 +43,37 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
   const [assignedTo, setAssignedTo] = useState('')
   const [targetStatus, setTargetStatus] = useState<DemoRequestStatus>('SCHEDULED')
   const [counselorNotes, setCounselorNotes] = useState('')
-  const [submitting, setSubmitting] = useState(false)
 
-  const fetchDemos = async () => {
-    setLoading(true)
-    try {
-      const res = await adminApi.listDemos({
-        search: search.trim() || undefined,
-        status: statusFilter,
-      })
-      setDemos(res.data)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load demo requests'
-      showToast.error(msg)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const demosQuery = useQuery({
+    queryKey: ['admin', 'demos', { search: submittedSearch, status: statusFilter }],
+    queryFn: ({ signal }) =>
+      adminApi.listDemos(
+        {
+          search: submittedSearch || undefined,
+          status: statusFilter,
+        },
+        signal
+      ),
+    placeholderData: keepPreviousData,
+  })
 
   useEffect(() => {
-    fetchDemos()
-  }, [statusFilter])
+    if (demosQuery.error) {
+      const msg =
+        demosQuery.error instanceof Error
+          ? demosQuery.error.message
+          : 'Failed to load demo requests'
+      showToast.error(msg)
+    }
+  }, [demosQuery.error])
+
+  const demos = demosQuery.data?.data ?? []
+  const loading = demosQuery.isPending
+
+  const fetchDemos = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'demos'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+  }
 
   useEffect(() => {
     if (viewingDemo) {
@@ -77,7 +88,12 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    fetchDemos()
+    const trimmed = search.trim()
+    if (trimmed === submittedSearch) {
+      fetchDemos()
+    } else {
+      setSubmittedSearch(trimmed)
+    }
   }
 
   const handleOpenCoordinate = (demo: DemoRequest) => {
@@ -88,50 +104,70 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
     setModalOpen(true)
   }
 
-  const handleSaveCoordination = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!selectedDemo) return
-    setSubmitting(true)
-
-    try {
-      const updated = await adminApi.updateDemoStatus(selectedDemo.id, {
-        status: targetStatus,
-        notes: counselorNotes.trim() || undefined,
-        assignedTo: assignedTo.trim() || undefined,
-      })
-
-      setDemos((prev) => prev.map((d) => (d.id === selectedDemo.id ? updated : d)))
-      if (viewingDemo?.id === selectedDemo.id) {
-        setViewingDemo(updated)
-      }
-      showToast.success(
-        `Demo session #${selectedDemo.id} for "${selectedDemo.fullName}" updated to ${targetStatus}.`
-      )
-      setModalOpen(false)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to update demo booking'
-      showToast.error(msg)
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleQuickStatus = async (demo: DemoRequest, nextStatus: DemoRequestStatus) => {
-    try {
-      const updated = await adminApi.updateDemoStatus(demo.id, {
-        status: nextStatus,
-        notes: demo.notes || undefined,
-        assignedTo: demo.assignedTo || undefined,
-      })
-      setDemos((prev) => prev.map((d) => (d.id === demo.id ? updated : d)))
+  const coordinateMutation = useMutation({
+    mutationFn: ({
+      demo,
+      payload,
+    }: {
+      demo: DemoRequest
+      payload: { status: DemoRequestStatus; notes?: string; assignedTo?: string }
+    }) => adminApi.updateDemoStatus(demo.id, payload),
+    onSuccess: (updated, { demo, payload }) => {
       if (viewingDemo?.id === demo.id) {
         setViewingDemo(updated)
       }
+      queryClient.invalidateQueries({ queryKey: ['admin', 'demos'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+      showToast.success(
+        `Demo session #${demo.id} for "${demo.fullName}" updated to ${payload.status}.`
+      )
+      setModalOpen(false)
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Failed to update demo booking'
+      showToast.error(msg)
+    },
+  })
+
+  const quickStatusMutation = useMutation({
+    mutationFn: ({ demo, nextStatus }: { demo: DemoRequest; nextStatus: DemoRequestStatus }) =>
+      adminApi.updateDemoStatus(demo.id, {
+        status: nextStatus,
+        notes: demo.notes || undefined,
+        assignedTo: demo.assignedTo || undefined,
+      }),
+    onSuccess: (updated, { demo, nextStatus }) => {
+      if (viewingDemo?.id === demo.id) {
+        setViewingDemo(updated)
+      }
+      queryClient.invalidateQueries({ queryKey: ['admin', 'demos'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
       showToast.success(`Demo #${demo.id} marked as ${nextStatus}.`)
-    } catch (err: unknown) {
+    },
+    onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : 'Failed to update demo status'
       showToast.error(msg)
-    }
+    },
+  })
+
+  const submitting = coordinateMutation.isPending
+
+  const handleSaveCoordination = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!selectedDemo) return
+
+    coordinateMutation.mutate({
+      demo: selectedDemo,
+      payload: {
+        status: targetStatus,
+        notes: counselorNotes.trim() || undefined,
+        assignedTo: assignedTo.trim() || undefined,
+      },
+    })
+  }
+
+  const handleQuickStatus = (demo: DemoRequest, nextStatus: DemoRequestStatus) => {
+    quickStatusMutation.mutate({ demo, nextStatus })
   }
 
   const stats = useMemo(() => {
@@ -540,7 +576,7 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
               type="button"
               onClick={() => {
                 setSearch('')
-                fetchDemos()
+                setSubmittedSearch('')
               }}
               className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
             >
