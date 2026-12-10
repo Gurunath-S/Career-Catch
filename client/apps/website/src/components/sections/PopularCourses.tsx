@@ -16,7 +16,6 @@ import {
 import { COURSES } from '@/lib/constants'
 import { apiService } from '@/services/api'
 import type { Course } from '@careercatch/shared-types'
-import { DemoBookingModal } from '@/components/modals/DemoBookingModal'
 
 const TRACK_FILTERS = [
   { label: 'All Programs', key: 'all' },
@@ -33,7 +32,6 @@ interface PopularCoursesProps {
 export default function PopularCourses({ hideHeader = false }: PopularCoursesProps) {
   const [courses, setCourses] = useState<Course[]>(COURSES)
   const [activeFilter, setActiveFilter] = useState('all')
-  const [demoModalOpen, setDemoModalOpen] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
@@ -130,18 +128,6 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
             </div>
 
             <div className="md:col-span-4 md:justify-self-end flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setDemoModalOpen(true)}
-                className="grid grid-flow-col items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100/70 text-blue-700 text-xs sm:text-sm font-bold transition-all shadow-2xs group cursor-pointer"
-              >
-                <span>Talk to an Academic Advisor</span>
-                <ArrowRight
-                  size={15}
-                  weight="bold"
-                  className="transition-transform group-hover:translate-x-1"
-                />
-              </button>
               <Link
                 href={viewAllHref}
                 className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-[#0056D2] hover:underline whitespace-nowrap"
@@ -385,8 +371,8 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                 <Sparkle size={18} weight="fill" />
               </div>
               <div className="grid">
-                <strong className="text-xs font-bold text-slate-900 leading-tight">Senior Mentorship</strong>
-                <span className="text-[11px] text-slate-500">Direct mentor feedback</span>
+                <strong className="text-xs font-bold text-slate-900 leading-tight">Self-Paced HD Classes</strong>
+                <span className="text-[11px] text-slate-500">Learn anytime on your schedule</span>
               </div>
             </div>
 
@@ -402,11 +388,6 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
           </div>
         )}
       </div>
-
-      <DemoBookingModal
-        isOpen={demoModalOpen}
-        onClose={() => setDemoModalOpen(false)}
-      />
     </section>
   )
 }
