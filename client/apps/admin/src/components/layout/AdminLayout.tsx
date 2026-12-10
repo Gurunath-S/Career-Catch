@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   SquaresFour,
   GraduationCap,
@@ -114,33 +115,24 @@ export function AdminLayout({
   const [admissionsOpen, setAdmissionsOpen] = useState(true)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
-  const [alertsCount, setAlertsCount] = useState({ newEnquiries: 0, pendingDemos: 0 })
 
   const profileMenuRef = useRef<HTMLDivElement>(null)
   const notifMenuRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    let active = true
-    async function loadNotificationCounts() {
-      try {
-        const [enqRes, demoRes] = await Promise.all([
-          adminApi.listEnquiries().catch(() => ({ data: [] })),
-          adminApi.listDemos().catch(() => ({ data: [] })),
-        ])
-        if (!active) return
-        setAlertsCount({
-          newEnquiries: (enqRes.data || []).filter((e) => e.status === 'NEW').length,
-          pendingDemos: (demoRes.data || []).filter((d) => d.status === 'PENDING').length,
-        })
-      } catch {
-        // Silent fallback
-      }
-    }
-    loadNotificationCounts()
-    return () => {
-      active = false
-    }
-  }, [currentTab])
+  const enquiriesAlertsQuery = useQuery({
+    queryKey: ['admin', 'enquiries', { search: '', status: 'ALL' }],
+    queryFn: ({ signal }) => adminApi.listEnquiries(undefined, signal),
+  })
+
+  const demosAlertsQuery = useQuery({
+    queryKey: ['admin', 'demos', { search: '', status: 'ALL' }],
+    queryFn: ({ signal }) => adminApi.listDemos(undefined, signal),
+  })
+
+  const alertsCount = {
+    newEnquiries: (enquiriesAlertsQuery.data?.data || []).filter((e) => e.status === 'NEW').length,
+    pendingDemos: (demosAlertsQuery.data?.data || []).filter((d) => d.status === 'PENDING').length,
+  }
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
