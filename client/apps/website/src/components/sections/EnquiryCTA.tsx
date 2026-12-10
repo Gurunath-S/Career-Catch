@@ -167,9 +167,9 @@ export default function EnquiryCTA() {
                     <Sparkle size={18} weight="fill" />
                   </div>
                   <div>
-                    <strong className="block text-slate-900 font-semibold">Mentor Guidance &amp; Reviews</strong>
+                    <strong className="block text-slate-900 font-semibold">Course Format &amp; Access</strong>
                     <span className="text-slate-500 text-xs leading-relaxed">
-                      Personalized 1-on-1 guidance with detailed feedback and project reviews.
+                      Full walkthrough of recorded HD modules, hands-on projects, and self-paced access.
                     </span>
                   </div>
                 </li>
