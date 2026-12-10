@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { adminApi, type StudentDetail } from '../../services/adminApi'
+import { useQuery } from '@tanstack/react-query'
+import { adminApi } from '../../services/adminApi'
 import {
   X,
   User,
@@ -31,23 +31,19 @@ export function StudentDetailDrawer({
   onClose,
   onEnrollCourse,
 }: StudentDetailDrawerProps) {
-  const [student, setStudent] = useState<StudentDetail | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const studentQuery = useQuery({
+    queryKey: ['admin', 'student', studentId],
+    queryFn: ({ signal }) => adminApi.getStudentById(studentId!, signal),
+    enabled: isOpen && Boolean(studentId),
+  })
 
-  useEffect(() => {
-    if (isOpen && studentId) {
-      setLoading(true)
-      setError(null)
-      adminApi
-        .getStudentById(studentId)
-        .then((data) => setStudent(data))
-        .catch((err) => setError(err.message || 'Failed to load student details'))
-        .finally(() => setLoading(false))
-    } else {
-      setStudent(null)
-    }
-  }, [isOpen, studentId])
+  const student = isOpen ? studentQuery.data ?? null : null
+  const loading = studentQuery.isPending
+  const error = studentQuery.error
+    ? studentQuery.error instanceof Error
+      ? studentQuery.error.message
+      : 'Failed to load student details'
+    : null
 
   if (!isOpen) return null
 
