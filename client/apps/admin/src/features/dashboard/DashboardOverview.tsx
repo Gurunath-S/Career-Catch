@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { adminApi } from '../../services/adminApi'
 import type { AdminTab } from '../../components/layout/AdminLayout'
-import type { Event, Enquiry, DemoRequest } from '@careercatch/shared-types'
 import {
   AdminCard,
   AdminSubCard,
@@ -25,64 +24,87 @@ interface DashboardOverviewProps {
   onNavigateTab: (tab: AdminTab) => void
 }
 
-interface DashboardState {
-  studentsTotal: number | null
-  coursesTotal: number | null
-  coursesPublished: number | null
-  enquiries: Enquiry[]
-  demos: DemoRequest[]
-  demosTotal: number | null
-  events: Event[]
-}
-
 export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
-  const [data, setData] = useState<DashboardState>({
-    studentsTotal: null,
-    coursesTotal: null,
-    coursesPublished: null,
-    enquiries: [],
-    demos: [],
-    demosTotal: null,
-    events: [],
+  const studentsQuery = useQuery({
+    queryKey: ['admin', 'students', { search: '' }],
+    queryFn: ({ signal }) => adminApi.listStudents(undefined, signal),
   })
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
 
-  const loadDashboardData = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [studentsRes, coursesRes, enquiriesRes, demosRes, eventsRes] = await Promise.all([
-        adminApi.listStudents().catch(() => ({ data: [], meta: { total: 0, page: 1, limit: 100, totalPages: 1 } })),
-        adminApi.listCourses().catch(() => ({ data: [], meta: { total: 0, page: 1, limit: 100, totalPages: 1 } })),
-        adminApi.listEnquiries().catch(() => ({ data: [], meta: { total: 0, page: 1, limit: 100, totalPages: 1 } })),
-        adminApi.listDemos().catch(() => ({ data: [], meta: { total: 0, page: 1, limit: 100, totalPages: 1 } })),
-        adminApi.listEvents().catch(() => [] as Event[]),
-      ])
+  const coursesQuery = useQuery({
+    queryKey: ['admin', 'courses'],
+    queryFn: ({ signal }) => adminApi.listCourses(signal),
+  })
 
-      const coursesList = coursesRes.data || []
-      const publishedCoursesCount = coursesList.filter((c) => c.isPublished && !c.isArchived).length
+  const enquiriesQuery = useQuery({
+    queryKey: ['admin', 'enquiries', { search: '', status: 'ALL' }],
+    queryFn: ({ signal }) => adminApi.listEnquiries(undefined, signal),
+  })
 
-      setData({
-        studentsTotal: studentsRes.meta?.total ?? studentsRes.data.length,
-        coursesTotal: coursesRes.meta?.total ?? coursesList.length,
-        coursesPublished: publishedCoursesCount,
-        enquiries: enquiriesRes.data || [],
-        demos: demosRes.data || [],
-        demosTotal: demosRes.meta?.total ?? demosRes.data.length,
-        events: eventsRes || [],
-      })
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load dashboard data'
-      setError(msg)
-    } finally {
-      setLoading(false)
-    }
+  const demosQuery = useQuery({
+    queryKey: ['admin', 'demos', { search: '', status: 'ALL' }],
+    queryFn: ({ signal }) => adminApi.listDemos(undefined, signal),
+  })
+
+  const eventsQuery = useQuery({
+    queryKey: ['admin', 'events'],
+    queryFn: ({ signal }) => adminApi.listEvents(signal),
+  })
+
+  const loading =
+    studentsQuery.isPending ||
+    coursesQuery.isPending ||
+    enquiriesQuery.isPending ||
+    demosQuery.isPending ||
+    eventsQuery.isPending
+
+  const allFailed =
+    studentsQuery.isError &&
+    coursesQuery.isError &&
+    enquiriesQuery.isError &&
+    demosQuery.isError &&
+    eventsQuery.isError
+
+  const firstError =
+    studentsQuery.error ||
+    coursesQuery.error ||
+    enquiriesQuery.error ||
+    demosQuery.error ||
+    eventsQuery.error
+
+  const error = allFailed
+    ? firstError instanceof Error
+      ? firstError.message
+      : 'Failed to load dashboard data'
+    : null
+
+  const loadDashboardData = () => {
+    void Promise.all([
+      studentsQuery.refetch(),
+      coursesQuery.refetch(),
+      enquiriesQuery.refetch(),
+      demosQuery.refetch(),
+      eventsQuery.refetch(),
+    ])
   }
 
-  useEffect(() => {
-    loadDashboardData()
-  }, [])
+  const coursesList = coursesQuery.data?.data || []
+  const data = {
+    studentsTotal: studentsQuery.data
+      ? studentsQuery.data.meta?.total ?? studentsQuery.data.data.length
+      : null,
+    coursesTotal: coursesQuery.data
+      ? coursesQuery.data.meta?.total ?? coursesList.length
+      : null,
+    coursesPublished: coursesQuery.data
+      ? coursesList.filter((c) => c.isPublished && !c.isArchived).length
+      : null,
+    enquiries: enquiriesQuery.data?.data || [],
+    demos: demosQuery.data?.data || [],
+    demosTotal: demosQuery.data
+      ? demosQuery.data.meta?.total ?? demosQuery.data.data.length
+      : null,
+    events: eventsQuery.data || [],
+  }
 
   const newEnquiriesCount = data.enquiries.filter((e) => e.status === 'NEW').length
   const contactedEnquiriesCount = data.enquiries.filter((e) => e.status === 'CONTACTED').length
