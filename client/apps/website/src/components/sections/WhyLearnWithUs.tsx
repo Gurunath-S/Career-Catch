@@ -7,18 +7,18 @@ const ROWS = [
   {
     imageLeft: true,
     image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&q=80',
-    imageAlt: 'Mentor guiding student on project code',
-    headline: 'Dedicated Mentorship & Code Reviews',
-    body: 'Get personalized feedback on your code, clarify technical doubts with experienced industry engineers, and build production-grade projects.',
-    points: ['1-on-1 mentor guidance', 'Detailed code reviews', 'Industry-led project evaluations'],
+    imageAlt: 'Developer learning through structured recorded lessons and coding projects',
+    headline: 'Structured Recorded Classes & Real Projects',
+    body: 'Learn at your own pace with practitioner-taught HD video lessons, structured curriculum modules, and step-by-step project walkthroughs you can revisit anytime.',
+    points: ['Self-paced HD recorded lessons', 'Step-by-step project walkthroughs', 'Lifetime access & progress tracking'],
   },
   {
     imageLeft: false,
     image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&q=80',
-    imageAlt: 'Career support and resume review',
-    headline: 'Career Support Until You\'re Hired',
-    body: 'We don\'t disappear after you finish the course. Our career team reviews your resume, runs mock interviews, and connects you directly with recruiters at hiring partners.',
-    points: ['Resume & portfolio review', 'Mock technical interviews', 'Direct recruiter connections'],
+    imageAlt: 'Career preparation and portfolio building',
+    headline: 'Job-Ready Portfolios & Career Preparation',
+    body: 'Move beyond passive watching. Build production-grade capstone projects, prepare for technical interviews, and earn verified credentials that showcase real skills.',
+    points: ['Portfolio-ready capstone projects', 'Resume & interview preparation', 'Verified completion credentials'],
   },
 ]
 
