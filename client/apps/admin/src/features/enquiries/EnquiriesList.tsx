@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { adminApi } from '../../services/adminApi'
 import { Enquiry, EnquiryStatus } from '@careercatch/shared-types'
 import { AdminEnrollModal } from '../students/AdminEnrollModal'
@@ -31,9 +32,9 @@ interface EnquiriesListProps {
 }
 
 export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
-  const [enquiries, setEnquiries] = useState<Enquiry[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
+  const [submittedSearch, setSubmittedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [notes, setNotes] = useState('')
@@ -47,25 +48,36 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
     enquiryId?: number
   } | null>(null)
 
-  const fetchEnquiries = async () => {
-    setLoading(true)
-    try {
-      const res = await adminApi.listEnquiries({
-        search: search.trim() || undefined,
-        status: statusFilter,
-      })
-      setEnquiries(res.data)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load inquiries'
-      showToast.error(msg)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const enquiriesQuery = useQuery({
+    queryKey: ['admin', 'enquiries', { search: submittedSearch, status: statusFilter }],
+    queryFn: ({ signal }) =>
+      adminApi.listEnquiries(
+        {
+          search: submittedSearch || undefined,
+          status: statusFilter,
+        },
+        signal
+      ),
+    placeholderData: keepPreviousData,
+  })
 
   useEffect(() => {
-    fetchEnquiries()
-  }, [statusFilter])
+    if (enquiriesQuery.error) {
+      const msg =
+        enquiriesQuery.error instanceof Error
+          ? enquiriesQuery.error.message
+          : 'Failed to load inquiries'
+      showToast.error(msg)
+    }
+  }, [enquiriesQuery.error])
+
+  const enquiries = enquiriesQuery.data?.data ?? []
+  const loading = enquiriesQuery.isPending
+
+  const fetchEnquiries = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'enquiries'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+  }
 
   useEffect(() => {
     if (selectedEnquiry) {
@@ -80,39 +92,64 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    fetchEnquiries()
+    const trimmed = search.trim()
+    if (trimmed === submittedSearch) {
+      fetchEnquiries()
+    } else {
+      setSubmittedSearch(trimmed)
+    }
   }
 
-  const handleStatusChange = async (id: number, newStatus: EnquiryStatus) => {
-    try {
-      await adminApi.updateEnquiryStatus(id, newStatus)
-      setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, status: newStatus } : e)))
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ id, newStatus }: { id: number; newStatus: EnquiryStatus }) =>
+      adminApi.updateEnquiryStatus(id, newStatus),
+    onSuccess: (_data, { id, newStatus }) => {
       if (selectedEnquiry?.id === id) {
         setSelectedEnquiry((prev) => (prev ? { ...prev, status: newStatus } : null))
       }
+      queryClient.invalidateQueries({ queryKey: ['admin', 'enquiries'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
       showToast.success(`Enquiry #${id} status changed to ${newStatus}.`)
-    } catch (err: unknown) {
+    },
+    onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : 'Failed to update enquiry status'
       showToast.error(msg)
-    }
-  }
+    },
+  })
 
-  const handleSaveNotes = async (id: number) => {
-    try {
-      const currentStatus =
-        enquiries.find((e) => e.id === id)?.status || selectedEnquiry?.status || 'NEW'
-      await adminApi.updateEnquiryStatus(id, currentStatus, notes.trim() || undefined)
-      const trimmed = notes.trim()
-      setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, notes: trimmed } : e)))
+  const saveNotesMutation = useMutation({
+    mutationFn: ({
+      id,
+      currentStatus,
+      trimmedNotes,
+    }: {
+      id: number
+      currentStatus: EnquiryStatus
+      trimmedNotes: string
+    }) => adminApi.updateEnquiryStatus(id, currentStatus, trimmedNotes || undefined),
+    onSuccess: (_data, { id, trimmedNotes }) => {
       if (selectedEnquiry?.id === id) {
-        setSelectedEnquiry((prev) => (prev ? { ...prev, notes: trimmed } : null))
+        setSelectedEnquiry((prev) => (prev ? { ...prev, notes: trimmedNotes } : null))
       }
       setEditingId(null)
+      queryClient.invalidateQueries({ queryKey: ['admin', 'enquiries'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
       showToast.success(`Counselor notes saved for Enquiry #${id}.`)
-    } catch (err: unknown) {
+    },
+    onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : 'Failed to save counselor notes'
       showToast.error(msg)
-    }
+    },
+  })
+
+  const handleStatusChange = (id: number, newStatus: EnquiryStatus) => {
+    updateStatusMutation.mutate({ id, newStatus })
+  }
+
+  const handleSaveNotes = (id: number) => {
+    const currentStatus =
+      enquiries.find((e) => e.id === id)?.status || selectedEnquiry?.status || 'NEW'
+    saveNotesMutation.mutate({ id, currentStatus, trimmedNotes: notes.trim() })
   }
 
   const handleOpenConvert = (enq: Enquiry) => {
@@ -476,7 +513,7 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
               type="button"
               onClick={() => {
                 setSearch('')
-                fetchEnquiries()
+                setSubmittedSearch('')
               }}
               className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
             >
