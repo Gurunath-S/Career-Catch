@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { adminApi, type AuditLogItem } from '../../services/adminApi'
 import { AdminCard, StatusBadge } from '../../components/ui/AdminPrimitives'
+import { showToast } from '../../lib/toast'
 import {
   ShieldCheck,
   MagnifyingGlass,
@@ -10,37 +12,55 @@ import {
 } from '@phosphor-icons/react'
 
 export function AuditLogsList() {
-  const [logs, setLogs] = useState<AuditLogItem[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
+  const [submittedSearch, setSubmittedSearch] = useState('')
   const [entityFilter, setEntityFilter] = useState('ALL')
   const [actionFilter, setActionFilter] = useState('ALL')
   const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null)
   const [detailsModalOpen, setDetailsModalOpen] = useState(false)
 
-  const fetchLogs = async () => {
-    setLoading(true)
-    try {
-      const res = await adminApi.listAuditLogs({
-        search: search.trim() || undefined,
-        entity: entityFilter,
-        action: actionFilter,
-      })
-      setLogs(res.data)
-    } catch {
-      // offline fallback
-    } finally {
-      setLoading(false)
-    }
-  }
+  const logsQuery = useQuery({
+    queryKey: [
+      'admin',
+      'audit-logs',
+      { search: submittedSearch, entity: entityFilter, action: actionFilter },
+    ],
+    queryFn: ({ signal }) =>
+      adminApi.listAuditLogs(
+        {
+          search: submittedSearch || undefined,
+          entity: entityFilter,
+          action: actionFilter,
+        },
+        signal
+      ),
+    placeholderData: keepPreviousData,
+  })
 
   useEffect(() => {
-    fetchLogs()
-  }, [entityFilter, actionFilter])
+    if (logsQuery.error) {
+      const msg =
+        logsQuery.error instanceof Error ? logsQuery.error.message : 'Failed to load audit logs'
+      showToast.error(msg)
+    }
+  }, [logsQuery.error])
+
+  const logs = logsQuery.data?.data ?? []
+  const loading = logsQuery.isPending
+
+  const fetchLogs = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+  }
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    fetchLogs()
+    const trimmed = search.trim()
+    if (trimmed === submittedSearch) {
+      fetchLogs()
+    } else {
+      setSubmittedSearch(trimmed)
+    }
   }
 
   const handleViewDetails = (log: AuditLogItem) => {
@@ -173,6 +193,7 @@ export function AuditLogsList() {
                 type="button"
                 onClick={() => {
                   setSearch('')
+                  setSubmittedSearch('')
                   setEntityFilter('ALL')
                   setActionFilter('ALL')
                 }}
