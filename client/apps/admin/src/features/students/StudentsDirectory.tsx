@@ -1,9 +1,6 @@
 import { useState, useEffect } from 'react'
-import {
-  adminApi,
-  type StudentListItem,
-  type EnrollmentItem,
-} from '../../services/adminApi'
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
+import { adminApi } from '../../services/adminApi'
 import { StudentDetailView } from './StudentDetailView'
 import { AdminEnrollModal } from './AdminEnrollModal'
 import { showToast } from '../../lib/toast'
@@ -32,11 +29,10 @@ interface StudentsDirectoryProps {
 }
 
 export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProps) {
+  const queryClient = useQueryClient()
   const [viewMode, setViewMode] = useState<ViewMode>('students')
-  const [students, setStudents] = useState<StudentListItem[]>([])
-  const [enrollments, setEnrollments] = useState<EnrollmentItem[]>([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [submittedSearch, setSubmittedSearch] = useState('')
   const [enrollmentStatusFilter, setEnrollmentStatusFilter] = useState<EnrollmentFilter>('ALL')
 
   // Full-page detail state & Enrollment modal
@@ -47,30 +43,67 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
     name: '',
   })
 
-  const fetchData = async () => {
-    setLoading(true)
-    try {
-      if (viewMode === 'students') {
-        const res = await adminApi.listStudents({ search: search.trim() || undefined })
-        setStudents(res.data)
-      } else {
-        const res = await adminApi.listEnrollments({
-          search: search.trim() || undefined,
+  const studentsQuery = useQuery({
+    queryKey: ['admin', 'students', { search: submittedSearch }],
+    queryFn: ({ signal }) =>
+      adminApi.listStudents({ search: submittedSearch || undefined }, signal),
+    enabled: viewMode === 'students',
+    placeholderData: keepPreviousData,
+  })
+
+  const enrollmentsQuery = useQuery({
+    queryKey: [
+      'admin',
+      'enrollments',
+      { search: submittedSearch, status: enrollmentStatusFilter },
+    ],
+    queryFn: ({ signal }) =>
+      adminApi.listEnrollments(
+        {
+          search: submittedSearch || undefined,
           status: enrollmentStatusFilter,
-        })
-        setEnrollments(res.data)
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load data'
-      showToast.error(msg)
-    } finally {
-      setLoading(false)
-    }
-  }
+        },
+        signal
+      ),
+    enabled: viewMode === 'enrollments',
+    placeholderData: keepPreviousData,
+  })
+
+  const activeError = viewMode === 'students' ? studentsQuery.error : enrollmentsQuery.error
 
   useEffect(() => {
-    fetchData()
-  }, [viewMode, enrollmentStatusFilter])
+    if (activeError) {
+      const msg = activeError instanceof Error ? activeError.message : 'Failed to load data'
+      showToast.error(msg)
+    }
+  }, [activeError])
+
+  const students = studentsQuery.data?.data ?? []
+  const enrollments = enrollmentsQuery.data?.data ?? []
+  const loading =
+    viewMode === 'students' ? studentsQuery.isPending : enrollmentsQuery.isPending
+
+  const fetchData = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'students'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'enrollments'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'student'] })
+  }
+
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ enrollmentId, nextStatus }: { enrollmentId: number; nextStatus: string }) =>
+      adminApi.updateEnrollmentStatus(enrollmentId, nextStatus),
+    onSuccess: (_updated, { enrollmentId, nextStatus }) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'enrollments'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'students'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'student'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+      showToast.success(`Enrollment #${enrollmentId} status updated to ${nextStatus}.`)
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Failed to update enrollment status'
+      showToast.error(msg)
+    },
+  })
 
   useEffect(() => {
     if (selectedStudentId) {
@@ -85,7 +118,12 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    fetchData()
+    const trimmed = search.trim()
+    if (trimmed === submittedSearch) {
+      fetchData()
+    } else {
+      setSubmittedSearch(trimmed)
+    }
   }
 
   const handleOpenEnrollModal = (email = '', name = '') => {
@@ -93,15 +131,8 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
     setEnrollModalOpen(true)
   }
 
-  const handleUpdateStatus = async (enrollmentId: number, nextStatus: string) => {
-    try {
-      const updated = await adminApi.updateEnrollmentStatus(enrollmentId, nextStatus)
-      setEnrollments((prev) => prev.map((e) => (e.id === enrollmentId ? updated : e)))
-      showToast.success(`Enrollment #${enrollmentId} status updated to ${nextStatus}.`)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to update enrollment status'
-      showToast.error(msg)
-    }
+  const handleUpdateStatus = (enrollmentId: number, nextStatus: string) => {
+    updateStatusMutation.mutate({ enrollmentId, nextStatus })
   }
 
   // Render full-page Bento student detail view when a student is selected
@@ -134,6 +165,7 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
             onClick={() => {
               setViewMode('students')
               setSearch('')
+              setSubmittedSearch('')
             }}
             className={`text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${viewMode === 'students'
               ? 'bg-[#1677FF] text-white shadow-2xs'
@@ -147,6 +179,7 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
             onClick={() => {
               setViewMode('enrollments')
               setSearch('')
+              setSubmittedSearch('')
             }}
             className={`text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${viewMode === 'enrollments'
               ? 'bg-[#1677FF] text-white shadow-2xs'
@@ -224,7 +257,7 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
               type="button"
               onClick={() => {
                 setSearch('')
-                fetchData()
+                setSubmittedSearch('')
               }}
               className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
             >
