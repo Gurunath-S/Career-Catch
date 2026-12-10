@@ -81,15 +81,15 @@ export default function HandsOnProjects() {
       <div className="container">
         {/* Header + Carousel Controls */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div className="max-w-2xl">
+          <div className="max-w-4xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold tracking-widest uppercase mb-3">
               <Sparkle size={14} weight="fill" />
               <span>Real Work</span>
             </div>
-            <h2 className="font-['Plus_Jakarta_Sans'] text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900">
+            <h2 className="font-['Plus_Jakarta_Sans'] text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900">
               Projects That Go in Your Portfolio
             </h2>
-            <p className="mt-4 font-['Inter'] text-sm md:text-base text-slate-600 leading-relaxed">
+            <p className="mt-4 font-['Inter'] text-sm md:text-base text-slate-600 leading-relaxed max-w-2xl">
               Each learning track includes domain-specific capstone projects—from full-stack web apps to data pipelines and cloud deployments.
             </p>
           </div> 
