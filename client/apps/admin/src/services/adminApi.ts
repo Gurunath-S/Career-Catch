@@ -9,6 +9,24 @@ function getAdminMutationHeaders(): Record<string, string> {
   }
 }
 
+export class AdminApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'AdminApiError'
+    this.status = status
+  }
+}
+
+async function parseAdminJson<T = any>(res: Response, fallbackMessage: string): Promise<T> {
+  const data = await res.json().catch(() => null)
+  if (!res.ok) {
+    throw new AdminApiError(data?.message || fallbackMessage, res.status)
+  }
+  return data as T
+}
+
 export interface AdminUser {
   id: string
   email: string
@@ -139,46 +157,36 @@ export const adminApi = {
     const res = await fetch(`${API_BASE}/auth/admin/me`, {
       credentials: 'include',
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Session verification failed')
+    const data = await parseAdminJson(res, 'Session verification failed')
     return data.data
   },
 
   async login(email: string, password: string): Promise<AdminUser> {
     const res = await fetch(`${API_BASE}/auth/admin/login`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
+      headers: getAdminMutationHeaders(),
       credentials: 'include',
       body: JSON.stringify({ email, password }),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Login failed')
+    const data = await parseAdminJson(res, 'Login failed')
     return data.data.user
   },
 
   async logout(): Promise<void> {
     const res = await fetch(`${API_BASE}/auth/admin/logout`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
+      headers: getAdminMutationHeaders(),
       credentials: 'include',
     })
-    if (!res.ok) {
-      const data = await res.json()
-      throw new Error(data.message || 'Logout failed')
-    }
+    await parseAdminJson(res, 'Logout failed')
   },
 
-  async listEvents(): Promise<Event[]> {
+  async listEvents(signal?: AbortSignal): Promise<Event[]> {
     const res = await fetch(`${API_BASE}/events?publishedOnly=false`, {
       credentials: 'include',
+      signal,
     })
-    const data = await res.json()
+    const data = await parseAdminJson(res, 'Failed to load events')
     return data.data || []
   },
 
@@ -189,8 +197,7 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify(eventData),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to create event')
+    const data = await parseAdminJson(res, 'Failed to create event')
     return data.data
   },
 
@@ -201,8 +208,7 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify(eventData),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to update event')
+    const data = await parseAdminJson(res, 'Failed to update event')
     return data.data
   },
 
@@ -212,10 +218,7 @@ export const adminApi = {
       headers: getAdminMutationHeaders(),
       credentials: 'include',
     })
-    if (!res.ok) {
-      const data = await res.json()
-      throw new Error(data.message || 'Failed to delete event')
-    }
+    await parseAdminJson(res, 'Failed to delete event')
   },
 
   async togglePublish(id: string, isPublished: boolean): Promise<Event> {
@@ -225,7 +228,7 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify({ isPublished }),
     })
-    const data = await res.json()
+    const data = await parseAdminJson(res, 'Failed to update event status')
     return data.data
   },
 
@@ -236,20 +239,25 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify({ fileName, fileType, folder, fileSize: 4 * 1024 * 1024 }),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to get upload URL')
+    const data = await parseAdminJson(res, 'Failed to get upload URL')
     return data.data
   },
 
   async uploadFile(uploadUrl: string, file: File): Promise<void> {
-    await fetch(uploadUrl, {
+    const res = await fetch(uploadUrl, {
       method: 'PUT',
       headers: { 'Content-Type': file.type },
       body: file,
     })
+    if (!res.ok) {
+      throw new AdminApiError('Failed to upload file', res.status)
+    }
   },
 
-  async listEnquiries(query?: { page?: number; limit?: number; search?: string; status?: string }): Promise<PaginatedResult<Enquiry>> {
+  async listEnquiries(
+    query?: { page?: number; limit?: number; search?: string; status?: string },
+    signal?: AbortSignal
+  ): Promise<PaginatedResult<Enquiry>> {
     const params = new URLSearchParams()
     if (query?.page) params.set('page', String(query.page))
     if (query?.limit) params.set('limit', String(query.limit))
@@ -258,15 +266,19 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/enquiries?${params.toString()}`, {
       credentials: 'include',
+      signal,
     })
-    const data = await res.json()
+    const data = await parseAdminJson(res, 'Failed to load inquiries')
     return {
       data: data.data || [],
       meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
     }
   },
 
-  async listAuditLogs(query?: { page?: number; limit?: number; search?: string; entity?: string; action?: string }): Promise<PaginatedResult<AuditLogItem>> {
+  async listAuditLogs(
+    query?: { page?: number; limit?: number; search?: string; entity?: string; action?: string },
+    signal?: AbortSignal
+  ): Promise<PaginatedResult<AuditLogItem>> {
     const params = new URLSearchParams()
     if (query?.page) params.set('page', String(query.page))
     if (query?.limit) params.set('limit', String(query.limit))
@@ -276,8 +288,9 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/audit-logs?${params.toString()}`, {
       credentials: 'include',
+      signal,
     })
-    const data = await res.json()
+    const data = await parseAdminJson(res, 'Failed to load audit logs')
     return {
       data: data.data || [],
       meta: data.meta || { total: (data.data || []).length, page: 1, limit: 25, totalPages: 1 },
@@ -291,29 +304,27 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify({ status, notes }),
     })
-    if (!res.ok) {
-      const data = await res.json()
-      throw new Error(data.message || 'Failed to update enquiry')
-    }
+    await parseAdminJson(res, 'Failed to update enquiry')
   },
 
-  async listCourses(): Promise<PaginatedResult<Course>> {
+  async listCourses(signal?: AbortSignal): Promise<PaginatedResult<Course>> {
     const res = await fetch(`${API_BASE}/courses?publishedOnly=false&limit=100`, {
       credentials: 'include',
+      signal,
     })
-    const data = await res.json()
+    const data = await parseAdminJson(res, 'Failed to load courses')
     return {
       data: data.data || [],
       meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
     }
   },
 
-  async getCourse(idOrSlug: string | number): Promise<Course> {
+  async getCourse(idOrSlug: string | number, signal?: AbortSignal): Promise<Course> {
     const res = await fetch(`${API_BASE}/courses/${idOrSlug}`, {
       credentials: 'include',
+      signal,
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to fetch course')
+    const data = await parseAdminJson(res, 'Failed to fetch course')
     return data.data
   },
 
@@ -324,8 +335,7 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify(courseData),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to create course')
+    const data = await parseAdminJson(res, 'Failed to create course')
     return data.data
   },
 
@@ -336,8 +346,7 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify(courseData),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to update course')
+    const data = await parseAdminJson(res, 'Failed to update course')
     return data.data
   },
 
@@ -347,8 +356,7 @@ export const adminApi = {
       headers: getAdminMutationHeaders(),
       credentials: 'include',
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to delete course')
+    await parseAdminJson(res, 'Failed to delete course')
   },
 
   async toggleCoursePublish(id: number, isPublished: boolean): Promise<Course> {
@@ -358,8 +366,7 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify({ isPublished }),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to update course publish status')
+    const data = await parseAdminJson(res, 'Failed to update course publish status')
     return data.data
   },
 
@@ -370,12 +377,14 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify({ isArchived }),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to update course archive status')
+    const data = await parseAdminJson(res, 'Failed to update course archive status')
     return data.data
   },
 
-  async listStudents(query?: { page?: number; limit?: number; search?: string }): Promise<PaginatedResult<StudentListItem>> {
+  async listStudents(
+    query?: { page?: number; limit?: number; search?: string },
+    signal?: AbortSignal
+  ): Promise<PaginatedResult<StudentListItem>> {
     const params = new URLSearchParams()
     if (query?.page) params.set('page', String(query.page))
     if (query?.limit) params.set('limit', String(query.limit))
@@ -383,24 +392,28 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/students?${params.toString()}`, {
       credentials: 'include',
+      signal,
     })
-    const data = await res.json()
+    const data = await parseAdminJson(res, 'Failed to load students')
     return {
       data: data.data || [],
       meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
     }
   },
 
-  async getStudentById(id: string): Promise<StudentDetail> {
+  async getStudentById(id: string, signal?: AbortSignal): Promise<StudentDetail> {
     const res = await fetch(`${API_BASE}/students/${id}`, {
       credentials: 'include',
+      signal,
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to fetch student details')
+    const data = await parseAdminJson(res, 'Failed to fetch student details')
     return data.data
   },
 
-  async listEnrollments(query?: { page?: number; limit?: number; search?: string; status?: string }): Promise<PaginatedResult<EnrollmentItem>> {
+  async listEnrollments(
+    query?: { page?: number; limit?: number; search?: string; status?: string },
+    signal?: AbortSignal
+  ): Promise<PaginatedResult<EnrollmentItem>> {
     const params = new URLSearchParams()
     if (query?.page) params.set('page', String(query.page))
     if (query?.limit) params.set('limit', String(query.limit))
@@ -409,8 +422,9 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/students/admin/enrollments?${params.toString()}`, {
       credentials: 'include',
+      signal,
     })
-    const data = await res.json()
+    const data = await parseAdminJson(res, 'Failed to load enrollments')
     return {
       data: data.data || [],
       meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
@@ -424,12 +438,14 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify({ status }),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to update enrollment status')
+    const data = await parseAdminJson(res, 'Failed to update enrollment status')
     return data.data
   },
 
-  async listDemos(query?: { page?: number; limit?: number; search?: string; status?: string }): Promise<PaginatedResult<DemoRequest>> {
+  async listDemos(
+    query?: { page?: number; limit?: number; search?: string; status?: string },
+    signal?: AbortSignal
+  ): Promise<PaginatedResult<DemoRequest>> {
     const params = new URLSearchParams()
     if (query?.page) params.set('page', String(query.page))
     if (query?.limit) params.set('limit', String(query.limit))
@@ -438,8 +454,9 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/demos?${params.toString()}`, {
       credentials: 'include',
+      signal,
     })
-    const data = await res.json()
+    const data = await parseAdminJson(res, 'Failed to load demo requests')
     return {
       data: data.data || [],
       meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
@@ -453,8 +470,7 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify(payload),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to update demo booking')
+    const data = await parseAdminJson(res, 'Failed to update demo booking')
     return data.data
   },
 
@@ -465,8 +481,6 @@ export const adminApi = {
       credentials: 'include',
       body: JSON.stringify(payload),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Failed to enroll student')
-    return data
+    return parseAdminJson(res, 'Failed to enroll student')
   },
 }
