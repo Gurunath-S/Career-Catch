@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
 import { AdminLogin } from './features/auth/AdminLogin'
 import { AdminLayout, type AdminTab } from './components/layout/AdminLayout'
@@ -10,14 +11,46 @@ import { StudentsDirectory } from './features/students/StudentsDirectory'
 import { DemosList } from './features/demos/DemosList'
 import { AuditLogsList } from './features/audit/AuditLogsList'
 import { PlatformSettings } from './features/settings/PlatformSettings'
-import { adminApi, type AdminUser } from './services/adminApi'
+import { adminApi, AdminApiError, type AdminUser } from './services/adminApi'
 import { showToast } from './lib/toast'
 
 export function App() {
+  const queryClient = useQueryClient()
   const [user, setUser] = useState<AdminUser | null>(null)
   const [currentTab, setCurrentTab] = useState<AdminTab>('overview')
   const [headerTitleOverride, setHeaderTitleOverride] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const handleUnauthorizedError = (error: unknown) => {
+      if (error instanceof AdminApiError && error.status === 401) {
+        setUser((prev) => {
+          if (prev) {
+            showToast.error('Your admin session expired. Please sign in again.')
+          }
+          return null
+        })
+        queryClient.clear()
+      }
+    }
+
+    const unsubscribeQueries = queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'error') {
+        handleUnauthorizedError(event.action.error)
+      }
+    })
+
+    const unsubscribeMutations = queryClient.getMutationCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action?.type === 'error') {
+        handleUnauthorizedError(event.action.error)
+      }
+    })
+
+    return () => {
+      unsubscribeQueries()
+      unsubscribeMutations()
+    }
+  }, [queryClient])
 
   useEffect(() => {
     async function verifySession() {
@@ -45,6 +78,7 @@ export function App() {
     } catch {
       // Handled silently
     } finally {
+      queryClient.clear()
       setUser(null)
     }
   }
@@ -84,6 +118,7 @@ export function App() {
         {toaster}
         <AdminLogin
           onLoginSuccess={(loggedInUser) => {
+            queryClient.clear()
             setUser(loggedInUser)
             showToast.success(`Welcome back, ${loggedInUser.name || 'Admin'}!`)
           }}
