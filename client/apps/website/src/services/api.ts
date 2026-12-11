@@ -64,7 +64,7 @@ function getAuthHeaders(): HeadersInit {
 export const apiService = {
   // ─── Public Content ───────────────────────────────────────────────
   async getCourses(): Promise<Course[]> {
-    return fetchWithFallback<Course[]>('/courses', COURSES)
+    return fetchWithFallback<Course[]>('/courses?limit=100', COURSES)
   },
 
   async getCoursesPaginated(params: CoursesQueryParams = {}): Promise<PaginatedCoursesResponse> {
@@ -132,14 +132,17 @@ export const apiService = {
         const q = params.search.toLowerCase().trim()
         const matchTitle = c.title.toLowerCase().includes(q)
         const matchCat = c.category.toLowerCase().includes(q)
+        const matchDesc = (c.description || '').toLowerCase().includes(q)
         const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(q))
-        if (!matchTitle && !matchCat && !matchSkills) return false
+        if (!matchTitle && !matchCat && !matchDesc && !matchSkills) return false
       }
       if (params.topic?.trim()) {
         const t = params.topic.toLowerCase().trim()
         const matchTitle = c.title.toLowerCase().includes(t)
+        const matchCat = c.category.toLowerCase().includes(t)
+        const matchDesc = (c.description || '').toLowerCase().includes(t)
         const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(t))
-        if (!matchTitle && !matchSkills) return false
+        if (!matchTitle && !matchCat && !matchDesc && !matchSkills) return false
       }
       if (params.level && params.level !== 'All') {
         if (c.level?.toLowerCase() !== params.level.toLowerCase()) return false
