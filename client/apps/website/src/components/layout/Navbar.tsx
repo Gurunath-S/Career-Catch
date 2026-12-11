@@ -13,13 +13,14 @@ import {
   SignOut,
   ArrowRight,
   ChatCircleDots,
+  BookOpen,
 } from '@phosphor-icons/react'
 import Logo from '../common/Logo'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { AuthModal } from '../modals/AuthModal'
 import NotificationBell from '@/components/layout/NotificationBell'
-import { COURSES } from '@/lib/constants'
 import { DesktopExploreMegaMenu, MobileExploreSection } from './ExploreMegaMenu'
+import { NavbarSearch } from './NavbarSearch'
 
 interface NavbarProps {
   className?: string
@@ -34,12 +35,10 @@ export default function Navbar({ className = '' }: NavbarProps) {
   const [navExploreOpen, setNavExploreOpen] = useState(false)
   const [userDropdownOpen, setUserDropdownOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchFocused, setSearchFocused] = useState(false)
 
   const navExploreRef = useRef<HTMLDivElement>(null)
   const explorePanelRef = useRef<HTMLDivElement>(null)
   const exploreCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const searchContainerRef = useRef<HTMLDivElement>(null)
   const userMenuRef = useRef<HTMLDivElement>(null)
 
   const openExploreMenu = () => {
@@ -85,9 +84,6 @@ export default function Navbar({ className = '' }: NavbarProps) {
       if (!insideExploreTrigger && !insideExplorePanel) {
         setNavExploreOpen(false)
       }
-      if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
-        setSearchFocused(false)
-      }
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserDropdownOpen(false)
       }
@@ -95,7 +91,6 @@ export default function Navbar({ className = '' }: NavbarProps) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setNavExploreOpen(false)
-        setSearchFocused(false)
         setUserDropdownOpen(false)
       }
     }
@@ -122,20 +117,9 @@ export default function Navbar({ className = '' }: NavbarProps) {
     }
   }, [])
 
-  // Filter available courses for live search suggestions
-  const queryClean = searchQuery.trim().toLowerCase()
-  const matchedCourses = queryClean
-    ? COURSES.filter((c) => {
-        const titleMatch = c.title.toLowerCase().includes(queryClean)
-        const catMatch = c.category.toLowerCase().includes(queryClean)
-        const skillMatch = c.skills?.some((s) => s.toLowerCase().includes(queryClean))
-        return titleMatch || catMatch || skillMatch
-      }).slice(0, 5)
-    : []
-
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setSearchFocused(false)
+    setMobileOpen(false)
     if (searchQuery.trim()) {
       router.push(`/courses?search=${encodeURIComponent(searchQuery.trim())}`)
     } else {
@@ -190,113 +174,8 @@ export default function Navbar({ className = '' }: NavbarProps) {
             <Logo className="shrink-0 flex items-center" />
           </div>
 
-          {/* ─── Center: Live Filter Search with Instant Dropdown ──────── */}
-          <div ref={searchContainerRef} className="flex-1 max-w-md hidden md:block relative">
-            <form onSubmit={handleSearchSubmit} className="relative w-full">
-              <input
-                type="text"
-                value={searchQuery}
-                onFocus={() => setSearchFocused(true)}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value)
-                  setSearchFocused(true)
-                }}
-                placeholder="Search available courses, skills, technologies..."
-                className="w-full pl-4 pr-10 py-2 rounded-full border border-slate-300 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0056D2] focus:ring-2 focus:ring-[#0056D2]/20 transition-all bg-slate-50/50 hover:bg-white"
-              />
-              <button
-                type="submit"
-                className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#0056D2] hover:bg-[#00419e] text-white flex items-center justify-center transition-colors cursor-pointer"
-                title="Search"
-                aria-label="Search available courses"
-              >
-                <MagnifyingGlass size={15} weight="bold" />
-              </button>
-            </form>
-
-            {/* Live Autocomplete Results Dropdown */}
-            <AnimatePresence>
-              {searchFocused && searchQuery.trim().length > 0 && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 4 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute left-0 right-0 top-[calc(100%+8px)] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50 p-2"
-                >
-                  <div className="px-3 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                    <span>Available Courses</span>
-                    <span className="text-[10px] text-slate-500 font-normal">
-                      {matchedCourses.length} results
-                    </span>
-                  </div>
-
-                  {matchedCourses.length > 0 ? (
-                    <div className="space-y-1">
-                      {matchedCourses.map((c) => (
-                        <Link
-                          key={c.id}
-                          href={`/courses/${c.slug || c.id}`}
-                          onClick={() => {
-                            setSearchFocused(false)
-                            setSearchQuery('')
-                          }}
-                          className="flex items-center gap-3 p-2 rounded-xl hover:bg-blue-50/70 transition-colors group"
-                        >
-                          <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-xs font-bold text-blue-600">
-                            {c.thumbnail ? (
-                              <img
-                                src={c.thumbnail}
-                                alt={c.title}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              c.category.substring(0, 2).toUpperCase()
-                            )}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className="text-xs font-bold text-slate-900 group-hover:text-[#0056D2] truncate">
-                              {c.title}
-                            </h4>
-                            <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
-                              <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 font-medium">
-                                {c.category}
-                              </span>
-                              <span>•</span>
-                              <span>{c.duration}</span>
-                            </div>
-                          </div>
-                          <span className="text-xs font-bold text-slate-800 shrink-0">
-                            ₹{c.price.toLocaleString('en-IN')}
-                          </span>
-                        </Link>
-                      ))}
-
-                      <div className="pt-2 mt-1 border-t border-slate-100 text-center">
-                        <Link
-                          href={`/courses?search=${encodeURIComponent(searchQuery)}`}
-                          onClick={() => setSearchFocused(false)}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#0056D2] hover:underline py-1"
-                        >
-                          <span>View all results for &ldquo;{searchQuery}&rdquo;</span>
-                          <ArrowRight size={13} weight="bold" />
-                        </Link>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-4 text-center space-y-1">
-                      <p className="text-xs font-semibold text-slate-700">
-                        No courses found for &ldquo;{searchQuery}&rdquo;
-                      </p>
-                      <p className="text-[11px] text-slate-400">
-                        Try searching for Full Stack, Python, AWS, or UI/UX
-                      </p>
-                    </div>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          {/* ─── Center: Rich Search Bar with Trending, Recently Viewed & Suggestions ──────── */}
+          <NavbarSearch onFocusSearch={() => setNavExploreOpen(false)} />
 
           {/* ─── Right: Navigation Links with Enquiry at the End & Auth ── */}
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -435,7 +314,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
                           onClick={() => setUserDropdownOpen(false)}
                           className="flex items-center gap-2 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 font-semibold transition-colors"
                         >
-                          {/* <BookOpen size={16} /> */}
+                          <BookOpen size={16} />
                           <span>My Learning Hub</span>
                         </Link>
                         <Link
