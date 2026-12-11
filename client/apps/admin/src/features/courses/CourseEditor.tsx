@@ -8,7 +8,6 @@ import {
   Trash,
   FloppyDisk,
   GraduationCap,
-  Sparkle,
   FilmStrip,
   Clock,
   CurrencyInr,
