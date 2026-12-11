@@ -183,8 +183,7 @@ export default function IndustrySkills() {
         {/* Clean Split Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0F6FF] border border-[#BFDBFE] text-[#155EEF] text-xs font-bold uppercase tracking-wider mb-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#155EEF]" />
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F0F6FF] border border-[#BFDBFE] text-[#155EEF] text-xs font-bold uppercase tracking-wider mb-3">
               Curated Competencies
             </span>
             <h2 className="font-['Plus_Jakarta_Sans'] text-3xl md:text-5xl font-extrabold tracking-tight text-[#101B3C] mb-3">
@@ -217,9 +216,8 @@ export default function IndustrySkills() {
             return (
               <div
                 key={domain.id}
-                className={`transition-colors duration-200 ${
-                  isOpen ? 'bg-[#F0F6FF]/60' : 'bg-white hover:bg-slate-50/70'
-                }`}
+                className={`transition-colors duration-200 ${isOpen ? 'bg-[#F0F6FF]/60' : 'bg-white hover:bg-slate-50/70'
+                  }`}
               >
                 {/* Row Header — Always Scannable */}
                 <button
@@ -234,11 +232,10 @@ export default function IndustrySkills() {
                     </span>
 
                     <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center border shrink-0 transition-colors ${
-                        isOpen
-                          ? 'bg-[#155EEF] text-white border-[#155EEF]'
-                          : 'bg-[#F0F6FF] text-[#155EEF] border-[#BFDBFE]/80'
-                      }`}
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center border shrink-0 transition-colors ${isOpen
+                        ? 'bg-[#155EEF] text-white border-[#155EEF]'
+                        : 'bg-[#F0F6FF] text-[#155EEF] border-[#BFDBFE]/80'
+                        }`}
                     >
                       <Icon size={22} weight="duotone" />
                     </div>
@@ -282,11 +279,10 @@ export default function IndustrySkills() {
                     </div>
 
                     <div
-                      className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all duration-200 ${
-                        isOpen
-                          ? 'bg-[#155EEF] border-[#155EEF] text-white rotate-180'
-                          : 'bg-white border-slate-200 text-slate-500'
-                      }`}
+                      className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all duration-200 ${isOpen
+                        ? 'bg-[#155EEF] border-[#155EEF] text-white rotate-180'
+                        : 'bg-white border-slate-200 text-slate-500'
+                        }`}
                     >
                       <CaretDown size={14} weight="bold" />
                     </div>
