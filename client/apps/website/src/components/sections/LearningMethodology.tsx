@@ -76,12 +76,6 @@ function StepPreviewPanel({
       <div className="flex flex-col gap-3.5 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              {!prefersReduced && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-              )}
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#155EEF]" />
-            </span>
             <span className="text-xs font-bold text-slate-800 tracking-wide uppercase">
               Curriculum • Active Track
             </span>
@@ -413,17 +407,15 @@ export default function LearningMethodology() {
                     stepRefs.current[i] = el
                   }}
                   onClick={() => scrollToStep(i)}
-                  className={`relative rounded-2xl p-5 sm:p-6 border transition-all duration-300 cursor-pointer ${
-                    isActive
-                      ? 'bg-white border-slate-200/90 shadow-[0_18px_45px_-15px_rgba(15,23,42,0.10)] opacity-100'
-                      : 'bg-white/60 border-slate-200/60 opacity-100 lg:opacity-50 lg:hover:opacity-85'
-                  }`}
+                  className={`relative rounded-2xl p-5 sm:p-6 border transition-all duration-300 cursor-pointer ${isActive
+                    ? 'bg-white border-slate-200/90 shadow-[0_18px_45px_-15px_rgba(15,23,42,0.10)] opacity-100'
+                    : 'bg-white/60 border-slate-200/60 opacity-100 lg:opacity-50 lg:hover:opacity-85'
+                    }`}
                 >
                   {/* Colored active left indicator bar */}
                   <span
-                    className={`hidden lg:block absolute left-0 top-5 bottom-5 w-1 rounded-r-full transition-opacity duration-300 ${
-                      isActive ? 'opacity-100' : 'opacity-0'
-                    }`}
+                    className={`hidden lg:block absolute left-0 top-5 bottom-5 w-1 rounded-r-full transition-opacity duration-300 ${isActive ? 'opacity-100' : 'opacity-0'
+                      }`}
                     style={{ backgroundColor: theme.accent }}
                   />
 
