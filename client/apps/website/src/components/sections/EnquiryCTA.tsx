@@ -11,13 +11,11 @@ import {
   EnvelopeSimple,
   PhoneCall,
   Sparkle,
-  ShieldCheck,
   GraduationCap,
   Clock,
   WhatsappLogo,
   Buildings,
   FileText,
-  Star,
 } from '@phosphor-icons/react'
 
 const TRACK_OPTIONS = [
@@ -80,28 +78,16 @@ export default function EnquiryCTA() {
   return (
     <section
       id="enquiry"
-      className="py-20 md:py-28 bg-gradient-to-b from-[#F0F6FF]/70 via-white to-[#F0F6FF]/60 text-slate-800 border-b border-slate-200/80 relative overflow-hidden"
+      className="py-20 md:py-28 bg-gradient-to-b from-[#F0F6FF]/70 via-white to-[#F0F6FF]/60 text-slate-800 border-b border-slate-200/80 relative"
     >
       {/* Anchor targets so #contact and #enroll also point directly here */}
       <div id="contact" className="absolute -top-10" />
       <div id="enroll" className="absolute -top-10" />
 
-      {/* Ambient background decoration */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-60"
-        style={{
-          backgroundImage: `radial-gradient(ellipse at 20% 20%, rgba(21, 94, 239, 0.08), transparent 50%), radial-gradient(ellipse at 80% 80%, rgba(255, 159, 28, 0.06), transparent 50%)`,
-        }}
-      />
-
       <div className="container relative z-10">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-14 md:mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold tracking-wide uppercase mb-3">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
+          <div className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold tracking-wide uppercase mb-3">
             <span>Course Enquiry &amp; Admissions</span>
           </div>
 
@@ -183,9 +169,6 @@ export default function EnquiryCTA() {
                   <span className="text-xs font-bold uppercase tracking-wider text-blue-200">
                     Direct Admissions Line
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 text-[11px] font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Active Now
-                  </span>
                 </div>
 
                 <div>
@@ -217,35 +200,6 @@ export default function EnquiryCTA() {
                     <span>Hubs: Bengaluru &amp; Hyderabad</span>
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Social Proof Snippet */}
-            <div className="bg-slate-50 rounded-xl border border-slate-200/80 p-4 flex items-center justify-between text-xs text-slate-600">
-              <div className="flex items-center gap-2">
-                <div className="flex -space-x-2">
-                  <img
-                    src="/images/faculty/ravi-kumar.jpg"
-                    alt="Learner"
-                    className="w-7 h-7 rounded-full border-2 border-white object-cover"
-                  />
-                  <img
-                    src="/images/faculty/priya-sharma.jpg"
-                    alt="Learner"
-                    className="w-7 h-7 rounded-full border-2 border-white object-cover"
-                  />
-                  <img
-                    src="/images/faculty/arjun-mehta.jpg"
-                    alt="Learner"
-                    className="w-7 h-7 rounded-full border-2 border-white object-cover"
-                  />
-                </div>
-                <span className="font-semibold text-slate-800">1,240+ Enrolled this Month</span>
-              </div>
-
-              <div className="flex items-center gap-1 text-amber-600 font-bold">
-                <Star size={14} weight="fill" />
-                <span>4.9 / 5 Rating</span>
               </div>
             </div>
           </div>
@@ -304,20 +258,10 @@ export default function EnquiryCTA() {
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* Card Header */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-5">
-                    <div>
-                      <h3 className="font-['Plus_Jakarta_Sans'] text-xl sm:text-2xl font-bold text-slate-900">
-                        Course Enquiry &amp; Admissions
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        No fees • Instant 2026 syllabus PDF • Direct advisor guidance
-                      </p>
-                    </div>
-
-                    <span className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold shrink-0">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                      <span>Admissions Open</span>
-                    </span>
+                  <div className="border-b border-slate-100 pb-5">
+                    <h3 className="font-['Plus_Jakarta_Sans'] text-xl sm:text-2xl font-bold text-slate-900">
+                      Course Enquiry &amp; Admissions
+                    </h3>
                   </div>
 
                   {/* Field 1: Interested Course */}
@@ -334,11 +278,10 @@ export default function EnquiryCTA() {
                             key={track.id}
                             type="button"
                             onClick={() => setSelectedTrack(track.label)}
-                            className={`p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between ${
-                              isSelected
-                                ? 'bg-blue-50/80 border-blue-600 text-blue-900 shadow-xs'
-                                : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between ${isSelected
+                              ? 'bg-blue-50/80 border-blue-600 text-blue-900 shadow-xs'
+                              : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
                               {track.category}
@@ -500,24 +443,6 @@ export default function EnquiryCTA() {
                         </>
                       )}
                     </button>
-                  </div>
-
-                  {/* Guarantees & Privacy */}
-                  <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500 pt-1">
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <ShieldCheck size={16} weight="fill" className="text-emerald-600" />
-                      <span>100% Free Consultation</span>
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <CheckCircle size={16} weight="fill" className="text-blue-600" />
-                      <span>No Spam Guarantee</span>
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <PaperPlaneRight size={16} weight="fill" className="text-indigo-600" />
-                      <span>Instant Syllabus PDF</span>
-                    </span>
                   </div>
                 </form>
               )}
