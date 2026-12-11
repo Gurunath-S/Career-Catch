@@ -6,7 +6,6 @@ import {
   X,
   UserPlus,
   GraduationCap,
-  CurrencyInr,
   IdentificationCard,
   EnvelopeSimple,
   Phone,
