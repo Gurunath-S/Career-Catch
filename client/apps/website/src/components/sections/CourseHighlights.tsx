@@ -79,8 +79,7 @@ export default function CourseHighlights() {
       <div className="container max-w-6xl">
         {/* Centered Editorial Header */}
         <motion.div {...reveal(0)} className="text-center max-w-2xl mx-auto mb-12">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#F0F6FF] border border-[#BFDBFE] text-[#155EEF] text-xs font-bold uppercase tracking-widest mb-4">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#155EEF]" />
+          <span className="inline-flex items-center px-3.5 py-1 rounded-full bg-[#F0F6FF] border border-[#BFDBFE] text-[#155EEF] text-xs font-bold uppercase tracking-widest mb-4">
             Curriculum Standards
           </span>
           <h2 className="font-['Plus_Jakarta_Sans'] text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#101B3C] mb-4">
@@ -135,7 +134,7 @@ export default function CourseHighlights() {
         </div>
 
         {/* Clean Centered Action */}
-        <div className="mt-14 pt-10 border-t border-slate-100 flex flex-col items-center justify-center text-center gap-3">
+        <div className="mt-14 pt-10 border-t border-slate-100 flex flex-col items-center justify-center text-center">
           <Link
             href="/courses"
             className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#155EEF] hover:bg-[#124BBF] text-white font-semibold text-sm transition-colors shadow-xs"
@@ -143,9 +142,6 @@ export default function CourseHighlights() {
             <span>Explore All Programs</span>
             <ArrowRight size={16} weight="bold" />
           </Link>
-          <span className="text-xs font-medium text-slate-500">
-            Self-paced HD modules · Full source code · Verified certificates
-          </span>
         </div>
       </div>
     </section>
