@@ -253,34 +253,30 @@ function HorizontalCoursesRow({
         className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 scrollbar-none scroll-smooth snap-x"
       >
         {courses.map((course) => (
-          <div
+          <Link
             key={course.id}
-            className="w-[270px] sm:w-[310px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-lg hover:border-blue-300 transition-all duration-200 flex flex-col justify-between overflow-hidden group"
+            href={`/courses/${course.slug || course.id}`}
+            className="w-[270px] sm:w-[310px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-lg hover:border-blue-300 transition-all duration-200 flex flex-col justify-between overflow-hidden group cursor-pointer"
           >
             <div>
               {/* Thumbnail with overlay tags */}
-              <Link
-                href={`/courses/${course.slug || course.id}`}
-                className="relative aspect-16/10 overflow-hidden bg-slate-100 block"
-              >
+              <div className="relative aspect-16/10 overflow-hidden bg-slate-100 block">
                 <img
                   src={course.thumbnail || '/images/courses/fullstack-web.jpg'}
                   alt={course.title}
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                   loading="lazy"
                 />
-              </Link>
+              </div>
 
               {/* Card Body */}
               <div className="p-4 space-y-2">
                 <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block">
                   {course.category}
                 </span>
-                <Link href={`/courses/${course.slug || course.id}`} className="block">
-                  <h4 className="font-['Plus_Jakarta_Sans'] font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-[#0056D2] transition-colors leading-snug line-clamp-2 min-h-[2.5rem]">
-                    {course.title}
-                  </h4>
-                </Link>
+                <h4 className="font-['Plus_Jakarta_Sans'] font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-[#0056D2] transition-colors leading-snug line-clamp-2 min-h-[2.5rem]">
+                  {course.title}
+                </h4>
 
                 {/* Instructor Row */}
                 <div className="flex items-center gap-2">
@@ -324,15 +320,12 @@ function HorizontalCoursesRow({
                 </span>
               </div>
 
-              <Link
-                href={`/courses/${course.slug || course.id}`}
-                className="px-3 py-1.5 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1"
-              >
+              <span className="px-3 py-1.5 rounded-lg bg-[#0056D2] group-hover:bg-[#00419e] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1">
                 <span>View Program</span>
                 <ArrowRight size={13} weight="bold" />
-              </Link>
+              </span>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
     </div>
