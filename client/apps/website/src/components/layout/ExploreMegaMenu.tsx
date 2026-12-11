@@ -1,9 +1,17 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'motion/react'
 import { CaretDown } from '@phosphor-icons/react'
+import { COURSES } from '@/lib/constants'
+import { apiService } from '@/services/api'
+import type { Course } from '@careercatch/shared-types'
+import {
+  deriveCategoriesFromCourses,
+  deriveRolesFromCourses,
+  deriveSkillsFromCourses,
+} from '@/lib/exploreCatalog'
 
 interface ExploreItem {
   label: string
@@ -17,73 +25,78 @@ interface ExploreSection {
   viewAllLabel?: string
 }
 
-const EXPLORE_ROLES_SECTION: ExploreSection = {
-  title: 'Explore roles',
-  items: [
-    { label: 'Full Stack Developer', href: '/courses?category=Full+Stack' },
-    { label: 'Frontend Engineer', href: '/courses?search=React' },
-    { label: 'Backend Developer', href: '/courses?search=Node' },
-    { label: 'Data Scientist', href: '/courses?category=Data+Science' },
-    { label: 'Machine Learning Engineer', href: '/courses?search=Machine+Learning' },
-    { label: 'UI / UX Designer', href: '/courses?category=UI%2FUX+Design' },
-    { label: 'Cloud Architect', href: '/courses?category=Cloud+Computing' },
-    { label: 'DevOps Engineer', href: '/courses?category=DevOps' },
-  ],
-  viewAllHref: '/courses',
-  viewAllLabel: 'View all',
-}
+function useExploreSections(): ExploreSection[] {
+  const [courses, setCourses] = useState<Course[]>(COURSES)
 
-const EXPLORE_CATEGORIES_SECTION: ExploreSection = {
-  title: 'Explore categories',
-  items: [
-    { label: 'Full Stack Web Development', href: '/courses?category=Full+Stack' },
-    { label: 'Data Science & ML', href: '/courses?category=Data+Science' },
-    { label: 'UI / UX Design', href: '/courses?category=UI%2FUX+Design' },
-    { label: 'Cloud Computing (AWS)', href: '/courses?category=Cloud+Computing' },
-    { label: 'DevOps & CI/CD', href: '/courses?category=DevOps' },
-    { label: 'React & Node.js', href: '/courses?search=React' },
-    { label: 'Python Programming', href: '/courses?search=Python' },
-  ],
-  viewAllHref: '/courses',
-  viewAllLabel: 'View all',
-}
+  useEffect(() => {
+    let active = true
+    apiService
+      .getCourses()
+      .then((data) => {
+        if (active && data && data.length > 0) {
+          setCourses(data)
+        }
+      })
+      .catch(() => {
+        // fallback to static COURSES
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
-const EXPLORE_COURSES_SECTION: ExploreSection = {
-  title: 'Explore our courses',
-  items: [
-    { label: 'Full Stack Web Development', href: '/courses/full-stack-web-development' },
-    { label: 'Data Science & Machine Learning', href: '/courses/data-science-machine-learning' },
-    { label: 'UI/UX Design Masterclass', href: '/courses/uiux-design-masterclass' },
-    { label: 'Cloud Computing with AWS', href: '/courses/cloud-computing-aws' },
-    { label: 'React & Node.js Advanced', href: '/courses/react-node-advanced' },
-    { label: 'DevOps & CI/CD Pipeline', href: '/courses/devops-cicd-pipeline' },
-  ],
-  viewAllHref: '/courses',
-  viewAllLabel: 'View all',
-}
+  return useMemo(() => {
+    const activeRoles = deriveRolesFromCourses(courses).slice(0, 8)
+    const activeCategories = deriveCategoriesFromCourses(courses).slice(0, 8)
+    const activeSkills = deriveSkillsFromCourses(courses).slice(0, 8)
+    const featuredCourses = courses
+      .slice()
+      .sort((a, b) => (b.reviews || 0) - (a.reviews || 0))
+      .slice(0, 6)
 
-const EXPLORE_SKILLS_SECTION: ExploreSection = {
-  title: 'Explore trending skills',
-  items: [
-    { label: 'React & Next.js', href: '/courses?search=React' },
-    { label: 'Python', href: '/courses?search=Python' },
-    { label: 'Machine Learning', href: '/courses?search=Machine+Learning' },
-    { label: 'AWS Cloud', href: '/courses?search=AWS' },
-    { label: 'Node.js & REST APIs', href: '/courses?search=Node' },
-    { label: 'Docker & CI/CD', href: '/courses?category=DevOps' },
-    { label: 'Figma & Design Systems', href: '/courses?category=UI%2FUX+Design' },
-    { label: 'PostgreSQL & Databases', href: '/courses?category=Full+Stack' },
-  ],
-  viewAllHref: '/courses',
-  viewAllLabel: 'View all',
-}
+    const rolesSection: ExploreSection = {
+      title: 'Explore roles',
+      items: activeRoles.map(({ role }) => ({
+        label: role.label,
+        href: `/courses?view=roles&role=${encodeURIComponent(role.label)}`,
+      })),
+      viewAllHref: '/courses?view=roles',
+      viewAllLabel: 'View all',
+    }
 
-const MOBILE_SECTIONS: ExploreSection[] = [
-  EXPLORE_ROLES_SECTION,
-  EXPLORE_CATEGORIES_SECTION,
-  EXPLORE_COURSES_SECTION,
-  EXPLORE_SKILLS_SECTION,
-]
+    const categoriesSection: ExploreSection = {
+      title: 'Explore categories',
+      items: activeCategories.map((cat) => ({
+        label: cat.name,
+        href: `/courses?view=categories&category=${encodeURIComponent(cat.name)}`,
+      })),
+      viewAllHref: '/courses?view=categories',
+      viewAllLabel: 'View all',
+    }
+
+    const coursesSection: ExploreSection = {
+      title: 'Explore our courses',
+      items: featuredCourses.map((c) => ({
+        label: c.title,
+        href: `/courses/${c.slug || c.id}`,
+      })),
+      viewAllHref: '/courses',
+      viewAllLabel: 'View all',
+    }
+
+    const skillsSection: ExploreSection = {
+      title: 'Explore trending skills',
+      items: activeSkills.map((skill) => ({
+        label: skill.name,
+        href: `/courses?view=skills&topic=${encodeURIComponent(skill.name)}`,
+      })),
+      viewAllHref: '/courses?view=skills',
+      viewAllLabel: 'View all',
+    }
+
+    return [rolesSection, categoriesSection, coursesSection, skillsSection]
+  }, [courses])
+}
 
 function MenuSectionBlock({
   section,
@@ -136,6 +149,8 @@ export function DesktopExploreMegaMenu({
   onMouseLeave,
   panelRef,
 }: DesktopExploreMegaMenuProps) {
+  const sections = useExploreSections()
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -151,17 +166,13 @@ export function DesktopExploreMegaMenu({
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-4">
             <div className="grid grid-cols-4 gap-8">
-              {/* Column 1: Roles */}
-              <MenuSectionBlock section={EXPLORE_ROLES_SECTION} onNavigate={onClose} />
-
-              {/* Column 2: Categories */}
-              <MenuSectionBlock section={EXPLORE_CATEGORIES_SECTION} onNavigate={onClose} />
-
-              {/* Column 3: CareerCatch Courses */}
-              <MenuSectionBlock section={EXPLORE_COURSES_SECTION} onNavigate={onClose} />
-
-              {/* Column 4: Trending Skills */}
-              <MenuSectionBlock section={EXPLORE_SKILLS_SECTION} onNavigate={onClose} />
+              {sections.map((section) => (
+                <MenuSectionBlock
+                  key={section.title}
+                  section={section}
+                  onNavigate={onClose}
+                />
+              ))}
             </div>
 
             {/* Bottom Helper Strip */}
@@ -184,6 +195,7 @@ export function DesktopExploreMegaMenu({
 
 export function MobileExploreSection({ onNavigate }: { onNavigate: () => void }) {
   const [openSection, setOpenSection] = useState<string>('Explore categories')
+  const sections = useExploreSections()
 
   return (
     <div className="p-2.5 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1.5">
@@ -191,7 +203,7 @@ export function MobileExploreSection({ onNavigate }: { onNavigate: () => void })
         Explore CareerCatch
       </span>
 
-      {MOBILE_SECTIONS.map((section) => {
+      {sections.map((section) => {
         const isExpanded = openSection === section.title
         return (
           <div key={section.title} className="rounded-lg bg-white border border-slate-200/70 overflow-hidden">
