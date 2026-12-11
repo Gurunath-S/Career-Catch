@@ -2,18 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { adminApi } from '../../services/adminApi'
 import {
   X,
-  User,
   GraduationCap,
-  CalendarCheck,
   Phone,
-  EnvelopeSimple,
   Buildings,
   Briefcase,
   Target,
-  FileText,
-  Clock,
-  CheckCircle,
-  ClockCounterClockwise,
   ArrowsClockwise,
   UserPlus,
 } from '@phosphor-icons/react'
