@@ -9,6 +9,14 @@
 export const AWS_COURSE_SLUG = 'cloud-computing-aws'
 export const AWS_COURSE_ID = 4
 
+/**
+ * Temporary demo override: forces all video players to play the local demo video
+ * (`client/apps/demo-video/SpiderMan-01.mp4` copied to `public/videos/SpiderMan-01.mp4`).
+ * Set `USE_DEMO_VIDEO` to `false` when wiring the real video streaming pipeline.
+ */
+export const DEMO_VIDEO_URL = '/videos/SpiderMan-01.mp4'
+export const USE_DEMO_VIDEO = true
+
 export const S3_AWS_VIDEOS = [
   '/api/v1/uploads/stream/SpiderMan-01.mp4',
   '/api/v1/uploads/stream/SpiderMan-02.mp4',
@@ -39,6 +47,7 @@ export function isAwsS3Course(
  * returns the full API base URL or respects local/proxy rewrites.
  */
 export function resolveVideoUrl(url?: string | null): string {
+  if (USE_DEMO_VIDEO) return DEMO_VIDEO_URL
   if (!url) return ''
   if (url.startsWith('http://') || url.startsWith('https://')) {
     return url
@@ -59,6 +68,7 @@ export function resolveVideoUrl(url?: string | null): string {
 export function getCoursePreviewVideo(
   course?: { id?: number | string; slug?: string } | null
 ): string {
+  if (USE_DEMO_VIDEO) return DEMO_VIDEO_URL
   if (isAwsS3Course(course)) {
     return resolveVideoUrl(S3_AWS_VIDEOS[0])
   }
@@ -76,6 +86,7 @@ export function getLectureVideoUrl(
   lectureVideoUrl?: string | null,
   index: number = 0
 ): string {
+  if (USE_DEMO_VIDEO) return DEMO_VIDEO_URL
   const isAws = isAwsS3Course(course)
 
   if (isAws) {

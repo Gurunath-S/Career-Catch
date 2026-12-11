@@ -29,8 +29,13 @@ import {
 import { Course } from '@careercatch/shared-types'
 import { showToast } from '@/lib/toast'
 import {
+  getCourseResumeState,
+  saveCourseResumeState,
+} from '@/lib/learningProgress'
+import {
   isAwsS3Course,
   getLectureVideoUrl,
+  getCoursePreviewVideo,
   resolveVideoUrl,
   AWS_COURSE_SYLLABUS,
 } from '@/lib/video'
@@ -230,14 +235,33 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
   })
 
   useEffect(() => {
-    if (currentLecture?.videoUrl) {
-      setVideoSrc(resolveVideoUrl(currentLecture.videoUrl))
+    setVideoSrc(resolveVideoUrl(currentLecture?.videoUrl) || getCoursePreviewVideo(course))
+    if (videoRef.current && Number.isFinite(videoRef.current.duration) && videoRef.current.duration > 0) {
+      setDuration(videoRef.current.duration)
     }
-  }, [currentLecture])
+  }, [currentLecture, course])
 
   // Completed Lectures Set (persisted in localStorage)
   const storageKey = `careercatch_progress_course_${course.id}`
   const [completedLectures, setCompletedLectures] = useState<Set<string>>(new Set())
+
+  const pendingResumeTimeRef = useRef<number>(0)
+  const hasRestoredResumeRef = useRef<boolean>(false)
+  const lastSavedAtRef = useRef<number>(0)
+  const latestPlaybackRef = useRef<{
+    lecture: LectureItem
+    completedCount: number
+  }>({
+    lecture: currentLecture,
+    completedCount: 0,
+  })
+
+  useEffect(() => {
+    latestPlaybackRef.current = {
+      lecture: currentLecture,
+      completedCount: completedLectures.size,
+    }
+  }, [currentLecture, completedLectures.size])
 
   useEffect(() => {
     try {
@@ -252,6 +276,62 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
       // ignore
     }
   }, [storageKey])
+
+  // Restore last watched lecture & timestamp from localStorage
+  useEffect(() => {
+    if (hasRestoredResumeRef.current || allLectures.length === 0) return
+    hasRestoredResumeRef.current = true
+
+    const saved = getCourseResumeState(course.id)
+    if (!saved) return
+
+    const matchedIndex = allLectures.findIndex((l) => l.id === saved.lectureId)
+    if (matchedIndex < 0) return
+
+    const matchedLecture = allLectures[matchedIndex]
+    const targetSectionIdx = sections.findIndex((sec) =>
+      (sec.lectures || []).some((l) => l.id === matchedLecture.id)
+    )
+    if (targetSectionIdx >= 0) {
+      setOpenSections((prev) => new Set(prev).add(targetSectionIdx))
+    }
+
+    setCurrentLecture(matchedLecture)
+    if (saved.currentTime > 1) {
+      pendingResumeTimeRef.current = saved.currentTime
+      const el = videoRef.current
+      if (el && el.readyState >= 1 && Number.isFinite(el.duration) && el.duration > 0) {
+        if (saved.currentTime < el.duration - 2) {
+          el.currentTime = saved.currentTime
+          setCurrentTime(saved.currentTime)
+        }
+        pendingResumeTimeRef.current = 0
+      }
+    }
+  }, [course.id, allLectures, sections])
+
+  // Persist playback position before leaving/unmounting
+  useEffect(() => {
+    const flushResume = () => {
+      const el = videoRef.current
+      const { lecture, completedCount: count } = latestPlaybackRef.current
+      saveCourseResumeState(course.id, {
+        lectureId: lecture.id,
+        lectureTitle: lecture.title,
+        currentTime: el ? el.currentTime : 0,
+        duration: el && Number.isFinite(el.duration) && el.duration > 0 ? el.duration : undefined,
+        completedCount: count,
+        totalLectures: allLectures.length,
+        updatedAt: Date.now(),
+      })
+    }
+
+    window.addEventListener('beforeunload', flushResume)
+    return () => {
+      window.removeEventListener('beforeunload', flushResume)
+      flushResume()
+    }
+  }, [course.id, allLectures.length])
 
   const toggleCompleteLecture = (lectureId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation()
@@ -269,6 +349,16 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
     } catch {
       // ignore
     }
+    const el = videoRef.current
+    saveCourseResumeState(course.id, {
+      lectureId: currentLecture.id,
+      lectureTitle: currentLecture.title,
+      currentTime: el ? el.currentTime : currentTime,
+      duration: el && Number.isFinite(el.duration) && el.duration > 0 ? el.duration : duration || undefined,
+      completedCount: updated.size,
+      totalLectures: allLectures.length,
+      updatedAt: Date.now(),
+    })
   }
 
   // Open Section Accordions
@@ -362,14 +452,42 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
     }
   }
 
+  const persistPlayback = (lecture: LectureItem, time: number, dur?: number) => {
+    saveCourseResumeState(course.id, {
+      lectureId: lecture.id,
+      lectureTitle: lecture.title,
+      currentTime: time,
+      duration: dur && Number.isFinite(dur) && dur > 0 ? dur : undefined,
+      completedCount: completedLectures.size,
+      totalLectures: allLectures.length,
+      updatedAt: Date.now(),
+    })
+  }
+
   const handleTimeUpdate = () => {
     if (!videoRef.current) return
-    setCurrentTime(videoRef.current.currentTime)
+    const nowTime = videoRef.current.currentTime
+    setCurrentTime(nowTime)
+    const now = Date.now()
+    if (now - lastSavedAtRef.current >= 1500) {
+      lastSavedAtRef.current = now
+      persistPlayback(currentLecture, nowTime, videoRef.current.duration)
+    }
   }
 
   const handleLoadedMetadata = () => {
     if (!videoRef.current) return
-    setDuration(videoRef.current.duration)
+    const vidDuration = videoRef.current.duration
+    if (Number.isFinite(vidDuration) && vidDuration > 0) {
+      setDuration(vidDuration)
+      if (pendingResumeTimeRef.current > 0) {
+        if (pendingResumeTimeRef.current < vidDuration - 2) {
+          videoRef.current.currentTime = pendingResumeTimeRef.current
+          setCurrentTime(pendingResumeTimeRef.current)
+        }
+        pendingResumeTimeRef.current = 0
+      }
+    }
   }
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -377,6 +495,7 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
     setCurrentTime(time)
     if (videoRef.current) {
       videoRef.current.currentTime = time
+      persistPlayback(currentLecture, time, videoRef.current.duration)
     }
   }
 
@@ -435,13 +554,19 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
     if (currentIndex >= 0 && currentIndex < allLectures.length - 1) {
       const nextLecture = allLectures[currentIndex + 1]
       setCurrentLecture(nextLecture)
+      if (videoRef.current) {
+        videoRef.current.currentTime = 0
+      }
+      persistPlayback(nextLecture, 0, videoRef.current?.duration)
       showToast.success(`Now playing: ${nextLecture.title}`)
     }
   }
 
   // Select Lecture
   const handleSelectLecture = (lecture: LectureItem, sidx: number) => {
+    pendingResumeTimeRef.current = 0
     setCurrentLecture(lecture)
+    setCurrentTime(0)
     if (!openSections.has(sidx)) {
       setOpenSections((prev) => new Set(prev).add(sidx))
     }
@@ -449,6 +574,7 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
       videoRef.current.currentTime = 0
       videoRef.current.play().catch(() => {})
     }
+    persistPlayback(lecture, 0, videoRef.current?.duration)
   }
 
   // Add Q&A Question
@@ -606,10 +732,17 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
               ref={videoRef}
               src={videoSrc}
               poster={course.thumbnail || undefined}
+              preload="metadata"
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={handleLoadedMetadata}
+              onDurationChange={handleLoadedMetadata}
               onPlay={() => setIsPlaying(true)}
-              onPause={() => setIsPlaying(false)}
+              onPause={() => {
+                setIsPlaying(false)
+                if (videoRef.current) {
+                  persistPlayback(currentLecture, videoRef.current.currentTime, videoRef.current.duration)
+                }
+              }}
               onEnded={handleVideoEnded}
               onError={() => {
                 console.warn('Video load error on:', videoSrc)
@@ -645,6 +778,7 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
                 type="range"
                 min={0}
                 max={duration || 100}
+                step={0.1}
                 value={currentTime}
                 onChange={handleSeek}
                 className="w-full h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-blue-500"

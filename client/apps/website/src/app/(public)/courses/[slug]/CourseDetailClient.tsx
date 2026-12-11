@@ -13,6 +13,7 @@ import { DemoBookingModal } from '@/components/modals/DemoBookingModal'
 import { AuthModal } from '@/components/modals/AuthModal'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { useNotifications } from '@/context/NotificationContext'
+import { recordRecentlyViewedCourse } from '@/components/layout/NavbarSearch'
 import { showToast } from '@/lib/toast'
 import {
   Star,
@@ -39,6 +40,7 @@ import {
   getLectureVideoUrl,
   getCoursePreviewVideo,
   resolveVideoUrl,
+  USE_DEMO_VIDEO,
   AWS_COURSE_SYLLABUS,
 } from '@/lib/video'
 
@@ -378,7 +380,7 @@ export default function CourseDetailClient({
   const [previewModalOpen, setPreviewModalOpen] = useState(false)
   const [previewLectureTitle, setPreviewLectureTitle] = useState('')
   const [previewVideoUrl, setPreviewVideoUrl] = useState('')
-  const [enrolling, setEnrolling] = useState(false)
+  const [enrolling] = useState(false)
   const [isEnrolled, setIsEnrolled] = useState(false)
   const [wishlist, setWishlist] = useState<Record<number, boolean>>({})
 
@@ -439,6 +441,12 @@ export default function CourseDetailClient({
     }
     loadCourse()
   }, [slug, initialCourse])
+
+  useEffect(() => {
+    if (course) {
+      recordRecentlyViewedCourse(course)
+    }
+  }, [course])
 
   // Scroll listener for sticky sub-navbar, tab highlighting, and enroll button visibility
   useEffect(() => {
@@ -1890,7 +1898,7 @@ export default function CourseDetailClient({
                   <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">
                     Course Preview
                   </span>
-                  {isAwsS3Course(course) && (
+                  {!USE_DEMO_VIDEO && isAwsS3Course(course) && (
                     <span className="bg-amber-500/90 text-black text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded tracking-wide">
                       AWS S3 Stream
                     </span>
