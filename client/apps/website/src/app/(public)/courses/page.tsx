@@ -2,13 +2,23 @@
 
 import React, { useState, useMemo, Suspense } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
+import { RoleHorizontalSection } from '@/components/courses/RoleHorizontalSection'
 import { COURSES } from '@/lib/constants'
 import { apiService, PaginationMeta } from '@/services/api'
 import type { Course } from '@careercatch/shared-types'
+import {
+  deriveCategoriesFromCourses,
+  deriveRolesFromCourses,
+  deriveSkillsFromCourses,
+  doesCourseMatchCategory,
+  doesCourseMatchRole,
+  doesCourseMatchSkill,
+  findCareerRole,
+} from '@/lib/exploreCatalog'
 import {
   Star,
   Clock,
@@ -84,20 +94,80 @@ const DEFAULT_TOPIC_PILLS = [
 ]
 
 
+type ExploreViewMode = 'courses' | 'roles' | 'categories' | 'skills'
+
+function parseViewMode(rawView: string | null, rawRole: string): ExploreViewMode {
+  if (rawView === 'roles' || rawView === 'categories' || rawView === 'skills' || rawView === 'courses') {
+    return rawView
+  }
+  if (rawRole) return 'roles'
+  return 'courses'
+}
+
 function CoursesPageContent() {
+  const router = useRouter()
   const searchParams = useSearchParams()
+  const rawViewParam = searchParams.get('view')
+  const rawRoleParam = searchParams.get('role') || ''
   const rawCategoryParam = searchParams.get('category') || ''
+  const rawTopicParam = searchParams.get('topic') || ''
   const rawSearchParam = searchParams.get('search') || ''
 
-  // Filter States
+  const [viewMode, setViewMode] = useState<ExploreViewMode>(parseViewMode(rawViewParam, rawRoleParam))
+  const [selectedRole, setSelectedRole] = useState<string>(rawRoleParam)
   const [selectedCategory, setSelectedCategory] = useState<string>(rawCategoryParam)
   const [searchQuery, setSearchQuery] = useState<string>(rawSearchParam)
-  const [selectedTopic, setSelectedTopic] = useState<string>('')
+  const [selectedTopic, setSelectedTopic] = useState<string>(rawTopicParam)
   const [selectedLevel, setSelectedLevel] = useState<string>('All')
   const [selectedType, setSelectedType] = useState<string>('All')
   const [selectedDuration, setSelectedDuration] = useState<string>('All')
   const [sortBy, setSortBy] = useState<'popular' | 'rating' | 'newest'>('popular')
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
+
+  // Live master catalog from backend (drives dynamic Roles, Categories, Skills & client-side role/skill filtering)
+  const [allCourses, setAllCourses] = useState<Course[]>(COURSES)
+
+  React.useEffect(() => {
+    let active = true
+    apiService
+      .getCourses()
+      .then((data) => {
+        if (active && data && data.length > 0) {
+          setAllCourses(data)
+        }
+      })
+      .catch(() => {
+        // fallback to static COURSES
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Sync URL params when navigating from ExploreMegaMenu or NavbarSearch
+  React.useEffect(() => {
+    setViewMode(parseViewMode(rawViewParam, rawRoleParam))
+  }, [rawViewParam, rawRoleParam])
+
+  React.useEffect(() => {
+    setSelectedRole(rawRoleParam)
+  }, [rawRoleParam])
+
+  React.useEffect(() => {
+    setSelectedCategory(rawCategoryParam)
+  }, [rawCategoryParam])
+
+  React.useEffect(() => {
+    setSelectedTopic(rawTopicParam)
+  }, [rawTopicParam])
+
+  React.useEffect(() => {
+    setSearchQuery(rawSearchParam)
+  }, [rawSearchParam])
+
+  const liveCategories = useMemo(() => deriveCategoriesFromCourses(allCourses), [allCourses])
+  const liveRoles = useMemo(() => deriveRolesFromCourses(allCourses), [allCourses])
+  const liveSkills = useMemo(() => deriveSkillsFromCourses(allCourses), [allCourses])
 
   const PAGE_SIZE = 9
   const [currentPage, setCurrentPage] = useState<number>(1)
@@ -110,13 +180,92 @@ function CoursesPageContent() {
   })
   const [loadingPage, setLoadingPage] = useState<boolean>(false)
 
+  const updateUrlParams = (updates: Record<string, string>) => {
+    const next = new URLSearchParams(searchParams.toString())
+    for (const [k, v] of Object.entries(updates)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
+    const qs = next.toString()
+    router.replace(qs ? `/courses?${qs}` : '/courses', { scroll: false })
+  }
+
+  const handleSelectRole = (roleLabel: string) => {
+    const nextRole = selectedRole === roleLabel ? '' : roleLabel
+    setSelectedRole(nextRole)
+    setViewMode('roles')
+    updateUrlParams({ view: 'roles', role: nextRole })
+  }
+
+  const handleSelectCategory = (catName: string) => {
+    const nextCat = selectedCategory === catName ? '' : catName
+    setSelectedCategory(nextCat)
+    if (viewMode === 'categories') {
+      updateUrlParams({ view: 'categories', category: nextCat })
+    } else {
+      updateUrlParams({ category: nextCat })
+    }
+  }
+
+  const handleSelectTopic = (topicName: string) => {
+    const nextTopic = selectedTopic === topicName ? '' : topicName
+    setSelectedTopic(nextTopic)
+    if (viewMode === 'skills') {
+      updateUrlParams({ view: 'skills', topic: nextTopic })
+    } else {
+      updateUrlParams({ topic: nextTopic })
+    }
+  }
+
   // Reset to page 1 when filters or sorting change
   React.useEffect(() => {
     setCurrentPage(1)
-  }, [selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedType, sortBy])
+  }, [viewMode, selectedRole, selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedType, selectedDuration, sortBy])
 
-  // Fetch paginated courses from backend API
+  const useClientCatalogFiltering = Boolean(selectedRole || (viewMode === 'skills' && selectedTopic))
+
+  // Fetch paginated courses from backend API (for standard course/category browsing)
+  // or compute precise role/skill matches across live courses
   React.useEffect(() => {
+    if (useClientCatalogFiltering) {
+      const matched = allCourses
+        .filter((c) => {
+          if (selectedRole && !doesCourseMatchRole(c, selectedRole)) return false
+          if (selectedCategory && !doesCourseMatchCategory(c, selectedCategory)) return false
+          if (selectedTopic && !doesCourseMatchSkill(c, selectedTopic)) return false
+          if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim()
+            const hay = [c.title, c.category, c.instructor, c.description, ...(c.skills || [])]
+              .filter(Boolean)
+              .join(' ')
+              .toLowerCase()
+            if (!hay.includes(q)) return false
+          }
+          if (selectedLevel !== 'All' && c.level?.toLowerCase() !== selectedLevel.toLowerCase()) {
+            return false
+          }
+          if (selectedType !== 'All' && c.certificateType !== selectedType) {
+            return false
+          }
+          return true
+        })
+        .sort((a, b) => {
+          if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
+          if (sortBy === 'newest') return b.id - a.id
+          return (b.reviews || 0) - (a.reviews || 0)
+        })
+
+      const total = matched.length
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+      const safePage = Math.min(currentPage, totalPages)
+      const start = (safePage - 1) * PAGE_SIZE
+
+      setCourses(matched.slice(start, start + PAGE_SIZE))
+      setMeta({ page: safePage, limit: PAGE_SIZE, total, totalPages })
+      setLoadingPage(false)
+      return
+    }
+
     let active = true
     const timer = setTimeout(async () => {
       setLoadingPage(true)
@@ -146,24 +295,29 @@ function CoursesPageContent() {
       active = false
       clearTimeout(timer)
     }
-  }, [currentPage, selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedType, sortBy])
+  }, [
+    useClientCatalogFiltering,
+    allCourses,
+    currentPage,
+    selectedRole,
+    selectedCategory,
+    searchQuery,
+    selectedTopic,
+    selectedLevel,
+    selectedType,
+    sortBy,
+  ])
 
-  // Sync category and search when URL params change
-  React.useEffect(() => {
-    setSelectedCategory(rawCategoryParam)
-  }, [rawCategoryParam])
-
-  React.useEffect(() => {
-    setSearchQuery(rawSearchParam)
-  }, [rawSearchParam])
-
-  // Topics for the active category
+  // Topics for the active category or view
   const activeTopics = useMemo(() => {
     if (selectedCategory && TOPIC_PILLS_BY_CATEGORY[selectedCategory]) {
       return TOPIC_PILLS_BY_CATEGORY[selectedCategory]
     }
+    if (liveSkills.length > 0) {
+      return liveSkills.slice(0, 12).map((s) => s.name)
+    }
     return DEFAULT_TOPIC_PILLS
-  }, [selectedCategory])
+  }, [selectedCategory, liveSkills])
 
   // Apply optional duration filter on the current page's dataset
   const filteredCourses = useMemo(() => {
@@ -184,33 +338,96 @@ function CoursesPageContent() {
   }
 
   const clearAllFilters = () => {
+    setSelectedRole('')
     setSelectedCategory('')
     setSearchQuery('')
     setSelectedTopic('')
     setSelectedLevel('All')
     setSelectedType('All')
     setSelectedDuration('All')
+    updateUrlParams({
+      view: viewMode === 'courses' ? '' : viewMode,
+      role: '',
+      category: '',
+      topic: '',
+      search: '',
+    })
   }
 
-  // Active Category Title
-  const activeTitle = selectedCategory || 'All Courses & Specializations'
-  const activeDescription = selectedCategory
-    ? `Learn ${selectedCategory} or advance your tech career online today. Choose from high-impact courses and industry-standard specializations.`
-    : 'Choose from a wide range of industry-aligned tech courses and programs with verified credentials and expert mentorship.'
+  const activeRoleDef = selectedRole ? findCareerRole(selectedRole) : undefined
+
+  // Dynamic Hero Title & Description based on Explore View Mode
+  let activeTitle = 'All Courses & Specializations'
+  let activeDescription =
+    'Choose from a wide range of industry-aligned tech courses and programs with verified credentials and expert mentorship.'
+
+  if (viewMode === 'roles') {
+    if (selectedRole) {
+      activeTitle = selectedRole
+      activeDescription =
+        activeRoleDef?.description ||
+        `Recommended courses and specializations to help you become a job-ready ${selectedRole}.`
+    } else {
+      activeTitle = 'Explore Career Roles'
+      activeDescription =
+        'Select a target engineering, data, cloud, or design role below to view courses tailored to that career path.'
+    }
+  } else if (viewMode === 'categories') {
+    if (selectedCategory) {
+      activeTitle = selectedCategory
+      activeDescription = `Explore all ${selectedCategory} courses and specializations available in our catalog.`
+    } else {
+      activeTitle = 'Explore Categories'
+      activeDescription =
+        'Browse courses organized by discipline. Select any category below to filter matching programs.'
+    }
+  } else if (viewMode === 'skills') {
+    if (selectedTopic) {
+      activeTitle = `Courses Teaching ${selectedTopic}`
+      activeDescription = `Master ${selectedTopic} with hands-on projects, real-world exercises, and verified credentials.`
+    } else {
+      activeTitle = 'Explore Trending Skills'
+      activeDescription =
+        'Pick a technical skill below to find courses and specializations covering it.'
+    }
+  } else if (selectedCategory) {
+    activeTitle = selectedCategory
+    activeDescription = `Learn ${selectedCategory} or advance your tech career online today. Choose from high-impact courses and industry-standard specializations.`
+  }
+
+  const breadcrumbItems = (() => {
+    if (viewMode === 'roles') {
+      return [
+        { label: 'Explore Roles', href: '/courses?view=roles' },
+        ...(selectedRole ? [{ label: selectedRole }] : []),
+      ]
+    }
+    if (viewMode === 'categories') {
+      return [
+        { label: 'Categories', href: '/courses?view=categories' },
+        ...(selectedCategory ? [{ label: selectedCategory }] : []),
+      ]
+    }
+    if (viewMode === 'skills') {
+      return [
+        { label: 'Trending Skills', href: '/courses?view=skills' },
+        ...(selectedTopic ? [{ label: selectedTopic }] : []),
+      ]
+    }
+    return [
+      { label: 'All Courses', href: '/courses' },
+      ...(selectedCategory ? [{ label: selectedCategory }] : []),
+    ]
+  })()
 
   return (
-    <div className="bg-[#F8FAFC] min-h-screen font-['Inter'] text-slate-800">
+    <div className={`${viewMode === 'roles' ? 'bg-white' : 'bg-[#F8FAFC]'} min-h-screen font-['Inter'] text-slate-800`}>
       <Navbar />
 
       {/* ─── Breadcrumb Navigation ─────────────────────────────────── */}
-      <Breadcrumbs
-        items={[
-          { label: 'Categories', href: '/courses' },
-          ...(selectedCategory ? [{ label: selectedCategory }] : []),
-        ]}
-      />
+      <Breadcrumbs items={breadcrumbItems} />
 
-      {/* ─── Category Hero Banner (Coursera Image 2 Style) ─────────── */}
+      {/* ─── Context-Aware Hero Banner ─────────────────────────────── */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           <div className="max-w-4xl">
@@ -222,30 +439,188 @@ function CoursesPageContent() {
             </p>
           </div>
 
-          {/* Topic Pills */}
-          <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-            {activeTopics.map((topic) => {
-              const isActive = selectedTopic === topic
-              return (
-                <button
-                  key={topic}
-                  type="button"
-                  onClick={() => setSelectedTopic(isActive ? '' : topic)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${isActive
+          {/* Directory Selector for Roles / Categories / Skills / Default Topics */}
+          {viewMode === 'roles' && (
+            <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedRole('')
+                  updateUrlParams({ view: 'roles', role: '' })
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer shrink-0 ${
+                  !selectedRole
                     ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-xs'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
+                }`}
+              >
+                All Roles
+              </button>
+              {liveRoles.map(({ role, count }) => {
+                const isActive = selectedRole.toLowerCase() === role.label.toLowerCase()
+                return (
+                  <button
+                    key={role.label}
+                    type="button"
+                    onClick={() => handleSelectRole(role.label)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer shrink-0 ${
+                      isActive
+                        ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
                     }`}
-                >
-                  {topic}
-                  {isActive && <span className="ml-1.5 font-bold">×</span>}
-                </button>
-              )
-            })}
-          </div>
+                  >
+                    <span>{role.label}</span>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-white text-slate-500 border border-slate-200'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {viewMode === 'categories' && (
+            <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {liveCategories.map((cat) => {
+                const isActive = selectedCategory.toLowerCase() === cat.name.toLowerCase()
+                return (
+                  <button
+                    key={cat.name}
+                    type="button"
+                    onClick={() => handleSelectCategory(cat.name)}
+                    className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                      isActive
+                        ? 'bg-blue-50/90 border-[#0056D2] shadow-xs'
+                        : 'bg-slate-50/70 border-slate-200 hover:bg-white hover:border-blue-300'
+                    }`}
+                  >
+                    <span
+                      className={`font-['Plus_Jakarta_Sans'] text-xs sm:text-sm font-bold truncate ${
+                        isActive ? 'text-[#0056D2]' : 'text-[#101B3C]'
+                      }`}
+                    >
+                      {cat.name}
+                    </span>
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                        isActive
+                          ? 'bg-[#0056D2] text-white'
+                          : 'bg-white border border-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {cat.count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {viewMode === 'skills' && (
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              {liveSkills.map((skill) => {
+                const isActive = selectedTopic.toLowerCase() === skill.name.toLowerCase()
+                return (
+                  <button
+                    key={skill.name}
+                    type="button"
+                    onClick={() => handleSelectTopic(skill.name)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
+                    }`}
+                  >
+                    <span>{skill.name}</span>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-white text-slate-500 border border-slate-200'
+                      }`}
+                    >
+                      {skill.count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {viewMode === 'courses' && (
+            <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+              {activeTopics.map((topic) => {
+                const isActive = selectedTopic === topic
+                return (
+                  <button
+                    key={topic}
+                    type="button"
+                    onClick={() => handleSelectTopic(topic)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${isActive
+                      ? 'bg-[#0056D2] text-white border-[#0056D2] shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
+                      }`}
+                  >
+                    {topic}
+                    {isActive && <span className="ml-1.5 font-bold">×</span>}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* ─── Main 2-Column Catalog Section ─────────────────────────── */}
+      {/* ─── Role-by-Role Clean Horizontal Shelves vs Standard 2-Column Catalog ─── */}
+      {viewMode === 'roles' ? (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+          {(() => {
+            const matchedSelected = selectedRole
+              ? liveRoles.filter(
+                  ({ role }) => role.label.toLowerCase() === selectedRole.toLowerCase()
+                )
+              : []
+            const remainingRoles = selectedRole
+              ? liveRoles.filter(
+                  ({ role }) => role.label.toLowerCase() !== selectedRole.toLowerCase()
+                )
+              : liveRoles
+
+            return (
+              <>
+                {matchedSelected.map(({ role }) => (
+                  <RoleHorizontalSection
+                    key={role.label}
+                    role={role}
+                    courses={allCourses.filter((c) => doesCourseMatchRole(c, role))}
+                    isHighlighted
+                  />
+                ))}
+
+                {matchedSelected.length > 0 && remainingRoles.length > 0 && (
+                  <div className="pt-4 border-t border-slate-200/80">
+                    <h3 className="font-['Plus_Jakarta_Sans'] text-base sm:text-lg font-bold text-slate-900">
+                      Explore more roles
+                    </h3>
+                  </div>
+                )}
+
+                {remainingRoles.map(({ role }) => (
+                  <RoleHorizontalSection
+                    key={role.label}
+                    role={role}
+                    courses={allCourses.filter((c) => doesCourseMatchRole(c, role))}
+                  />
+                ))}
+              </>
+            )
+          })()}
+        </div>
+      ) : (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-center justify-between pb-5 border-b border-slate-200 mb-6">
           <div className="flex items-center gap-3">
@@ -262,7 +637,7 @@ function CoursesPageContent() {
                 <>Showing 0 programs</>
               )}
             </span>
-            {(selectedCategory || selectedTopic || selectedLevel !== 'All' || searchQuery) && (
+            {(selectedRole || selectedCategory || selectedTopic || selectedLevel !== 'All' || selectedType !== 'All' || selectedDuration !== 'All' || searchQuery) && (
               <button
                 type="button"
                 onClick={clearAllFilters}
@@ -346,11 +721,11 @@ function CoursesPageContent() {
                 Subject Category
               </label>
               <div className="space-y-1.5 text-xs">
-                {['All', 'Data Science', 'Full Stack', 'UI/UX Design', 'Cloud Computing', 'DevOps'].map((cat) => {
+                {['All', ...liveCategories.map((c) => c.name)].map((cat) => {
                   const isChecked =
                     (!selectedCategory && cat === 'All') ||
-                    selectedCategory === cat ||
-                    (selectedCategory === 'Cloud' && cat === 'Cloud Computing')
+                    selectedCategory.toLowerCase() === cat.toLowerCase() ||
+                    (selectedCategory === 'Cloud' && cat.toLowerCase().includes('cloud'))
                   return (
                     <label
                       key={cat}
@@ -361,7 +736,14 @@ function CoursesPageContent() {
                           type="radio"
                           name="categoryFilter"
                           checked={isChecked}
-                          onChange={() => setSelectedCategory(cat === 'All' ? '' : cat)}
+                          onChange={() => {
+                            const nextCat = cat === 'All' ? '' : cat
+                            setSelectedCategory(nextCat)
+                            updateUrlParams({
+                              ...(viewMode === 'categories' ? { view: 'categories' } : {}),
+                              category: nextCat,
+                            })
+                          }}
                           className="text-[#0056D2] focus:ring-[#0056D2]"
                         />
                         <span className={`text-slate-700 ${isChecked ? 'font-bold text-[#0056D2]' : ''}`}>
@@ -660,6 +1042,7 @@ function CoursesPageContent() {
           </main>
         </div>
       </div>
+      )}
 
       <Footer />
     </div>
