@@ -1,8 +1,26 @@
 import { Request, Response, NextFunction } from 'express'
+import fs from 'fs'
+import path from 'path'
 import { generatePresignedUploadUrl, getObjectFromS3, headObjectFromS3 } from '../../config/s3'
 import { successResponse } from '../../utils/apiResponse'
 import { ApiError } from '../../utils/apiError'
 import { Readable } from 'stream'
+
+// Temporary demo override: streams the local demo MP4 instead of S3.
+// Set to false when wiring up the real video streaming pipeline.
+const USE_DEMO_VIDEO_STREAM = true
+
+function resolveDemoVideoPath(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), '../client/apps/website/public/videos/SpiderMan-01.mp4'),
+    path.resolve(process.cwd(), 'client/apps/website/public/videos/SpiderMan-01.mp4'),
+    path.resolve(__dirname, '../../../../client/apps/website/public/videos/SpiderMan-01.mp4'),
+    path.resolve(process.cwd(), '../client/apps/demo-video/SpiderMan-01.mp4'),
+    path.resolve(process.cwd(), 'client/apps/demo-video/SpiderMan-01.mp4'),
+    path.resolve(__dirname, '../../../../client/apps/demo-video/SpiderMan-01.mp4'),
+  ]
+  return candidates.find((p) => fs.existsSync(p)) ?? null
+}
 
 export async function requestPresignedUrl(req: Request, res: Response, next: NextFunction) {
   try {
@@ -31,6 +49,54 @@ export async function requestPresignedUrl(req: Request, res: Response, next: Nex
  */
 export async function streamMedia(req: Request, res: Response, next: NextFunction) {
   try {
+    if (USE_DEMO_VIDEO_STREAM) {
+      const demoPath = resolveDemoVideoPath()
+      if (demoPath) {
+        const stat = await fs.promises.stat(demoPath)
+        const fileSize = stat.size
+        const range = req.headers.range
+
+        if (range) {
+          const parts = range.replace(/bytes=/, '').split('-')
+          const start = Math.max(0, parseInt(parts[0], 10) || 0)
+          const end = parts[1]
+            ? Math.min(fileSize - 1, parseInt(parts[1], 10))
+            : fileSize - 1
+
+          if (start >= fileSize || start > end) {
+            res.writeHead(416, {
+              'Content-Range': `bytes */${fileSize}`,
+            })
+            return res.end()
+          }
+
+          const chunkSize = end - start + 1
+          res.writeHead(206, {
+            'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': chunkSize,
+            'Content-Type': 'video/mp4',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges, Content-Length, Content-Type',
+          })
+
+          const stream = fs.createReadStream(demoPath, { start, end })
+          stream.on('error', next)
+          return stream.pipe(res)
+        }
+
+        res.writeHead(200, {
+          'Content-Length': fileSize,
+          'Content-Type': 'video/mp4',
+          'Accept-Ranges': 'bytes',
+          'Access-Control-Allow-Origin': '*',
+        })
+        const stream = fs.createReadStream(demoPath)
+        stream.on('error', next)
+        return stream.pipe(res)
+      }
+    }
+
     const rawKey = req.params.key
     const key = Array.isArray(rawKey) ? rawKey[0] : rawKey
     if (!key) throw ApiError.badRequest('Missing media key')

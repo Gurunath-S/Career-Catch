@@ -17,7 +17,6 @@ import {
   X,
   ShieldCheck,
   VideoCamera,
-  PlayCircle,
   MagnifyingGlass,
   Funnel,
   ArrowsDownUp,
@@ -25,9 +24,13 @@ import {
   GraduationCap,
 } from '@phosphor-icons/react'
 import { useStudentAuth } from '@/context/StudentAuthContext'
-import { useNotifications } from '@/context/NotificationContext'
 import { showToast } from '@/lib/toast'
 import { apiService } from '@/services/api'
+import {
+  getCourseProgressPercent,
+  getCourseResumeState,
+  formatResumeTime,
+} from '@/lib/learningProgress'
 
 interface CourseEnrollment {
   id: number
@@ -81,7 +84,6 @@ export function StudentDashboardView() {
   const searchParams = useSearchParams()
   const enrolledParam = searchParams.get('enrolled')
   const { user } = useStudentAuth()
-  const { addNotification } = useNotifications()
 
   // State
   const [activeTab, setActiveTab] = useState<'all' | 'ongoing' | 'completed' | 'certificates' | 'demos'>('all')
@@ -99,8 +101,12 @@ export function StudentDashboardView() {
     demoBookings: [],
   })
   const [loadingData, setLoadingData] = useState(true)
-  const [actionMsg, setActionMsg] = useState('')
   const [selectedCertificate, setSelectedCertificate] = useState<StudentCertificate | null>(null)
+  const [hydrated, setHydrated] = useState(false)
+
+  useEffect(() => {
+    setHydrated(true)
+  }, [])
   const [profileAvatar, setProfileAvatar] = useState<string | null>(null)
 
   // Filter & Search states
@@ -154,29 +160,6 @@ export function StudentDashboardView() {
       setActiveTab(tabParam as typeof activeTab)
     }
   }, [searchParams])
-
-  // Handle Mark Course Completed
-  const handleCompleteCourse = async (enrollmentId: number) => {
-    try {
-      await apiService.completeCourse(enrollmentId)
-      const msg = '🎉 Course completed! Your verified certificate has been issued under Certificates.'
-      setActionMsg(msg)
-      showToast.success('Course completed! Verified certificate issued.')
-      addNotification({
-        title: 'Certificate Issued!',
-        message: 'You completed a course and earned a verified certificate.',
-        type: 'certificate',
-        link: '/student/dashboard?tab=certificates',
-        showToastNotification: false,
-      })
-      const refreshed = await apiService.getStudentCourses()
-      setCoursesData(refreshed as unknown as typeof coursesData)
-      setActiveTab('certificates')
-    } catch {
-      setActionMsg('Failed to update course completion.')
-      showToast.error('Failed to update course completion.')
-    }
-  }
 
   // Dynamic available categories from enrolled courses only
   const availableCategories = useMemo(() => {
@@ -265,19 +248,19 @@ export function StudentDashboardView() {
           return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
         }
         if (sortBy === 'progress-high') {
-          const aProg = a.status === 'COMPLETED' ? 100 : 65
-          const bProg = b.status === 'COMPLETED' ? 100 : 65
+          const aProg = hydrated ? getCourseProgressPercent(a.course.id, a.status === 'COMPLETED') : a.status === 'COMPLETED' ? 100 : 0
+          const bProg = hydrated ? getCourseProgressPercent(b.course.id, b.status === 'COMPLETED') : b.status === 'COMPLETED' ? 100 : 0
           return bProg - aProg
         }
         if (sortBy === 'progress-low') {
-          const aProg = a.status === 'COMPLETED' ? 100 : 65
-          const bProg = b.status === 'COMPLETED' ? 100 : 65
+          const aProg = hydrated ? getCourseProgressPercent(a.course.id, a.status === 'COMPLETED') : a.status === 'COMPLETED' ? 100 : 0
+          const bProg = hydrated ? getCourseProgressPercent(b.course.id, b.status === 'COMPLETED') : b.status === 'COMPLETED' ? 100 : 0
           return aProg - bProg
         }
         // Default: newest
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       })
-  }, [baseCourses, activeTab, selectedStatus, selectedCategory, selectedLevel, searchQuery, sortBy])
+  }, [baseCourses, activeTab, selectedStatus, selectedCategory, selectedLevel, searchQuery, sortBy, hydrated])
 
   // Filter and sort certificates
   const filteredCertificates = useMemo(() => {
@@ -347,19 +330,6 @@ export function StudentDashboardView() {
                 <button
                   onClick={() => router.replace('/')}
                   className="text-xs text-emerald-300 hover:text-white underline font-medium cursor-pointer"
-                >
-                  Dismiss
-                </button>
-              </div>
-            )}
-
-            {/* Action feedback toast */}
-            {actionMsg && (
-              <div className="mb-6 p-4 rounded-2xl bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs sm:text-sm font-semibold flex items-center justify-between">
-                <span>{actionMsg}</span>
-                <button
-                  onClick={() => setActionMsg('')}
-                  className="text-blue-300 hover:text-white hover:underline text-xs cursor-pointer"
                 >
                   Dismiss
                 </button>
@@ -812,10 +782,28 @@ export function StudentDashboardView() {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredCourses.map((enrollment) => {
                       const isCompleted = enrollment.status === 'COMPLETED'
+                      const progressPct = hydrated
+                        ? getCourseProgressPercent(enrollment.course.id, isCompleted)
+                        : isCompleted
+                          ? 100
+                          : 0
+                      const resumeState =
+                        hydrated && !isCompleted ? getCourseResumeState(enrollment.course.id) : null
+                      const learnHref = `/courses/${enrollment.course.slug}/learn`
+
                       return (
                         <div
                           key={enrollment.id}
-                          className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-2xs hover:shadow-lg transition-all duration-200 flex flex-col justify-between overflow-hidden group"
+                          onClick={() => router.push(learnHref)}
+                          role="link"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault()
+                              router.push(learnHref)
+                            }
+                          }}
+                          className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-2xs hover:shadow-lg transition-all duration-200 flex flex-col justify-between overflow-hidden group cursor-pointer"
                         >
                           <div>
                             {/* Course Thumbnail Image */}
@@ -881,70 +869,52 @@ export function StudentDashboardView() {
                                 <div className="flex items-center justify-between text-xs font-medium">
                                   <span className="text-slate-600">Progress</span>
                                   <span className={`font-bold ${isCompleted ? 'text-emerald-600' : 'text-blue-600'}`}>
-                                    {isCompleted ? '100% Completed' : '65% Completed'}
+                                    {progressPct}% Completed
                                   </span>
                                 </div>
                                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                                   <div
                                     className={`h-full rounded-full transition-all duration-500 ${isCompleted ? 'bg-emerald-500' : 'bg-[#155EEF]'
                                       }`}
-                                    style={{ width: isCompleted ? '100%' : '65%' }}
+                                    style={{ width: `${progressPct}%` }}
                                   />
                                 </div>
+                                {resumeState?.lectureTitle && (
+                                  <p className="text-[11px] text-slate-500 truncate pt-0.5">
+                                    Last watched: <span className="font-medium text-slate-700">{resumeState.lectureTitle}</span>
+                                    {resumeState.currentTime > 1 ? ` · ${formatResumeTime(resumeState.currentTime)}` : ''}
+                                  </p>
+                                )}
                               </div>
                             </div>
                           </div>
 
-                          {/* Action Footers */}
-                          <div className="p-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
-                            {isCompleted ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const cert = coursesData.certificates.find(
-                                      (c) => c.courseSlug === enrollment.course.slug
-                                    )
-                                    if (cert) {
-                                      setSelectedCertificate(cert)
-                                    } else {
-                                      setActiveTab('certificates')
-                                    }
-                                  }}
-                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 hover:text-purple-900 cursor-pointer"
-                                >
-                                  <Certificate size={16} />
-                                  <span>View Certificate</span>
-                                </button>
+                          {isCompleted && (
+                            <div className="p-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  const cert = coursesData.certificates.find(
+                                    (c) => c.courseSlug === enrollment.course.slug
+                                  )
+                                  if (cert) {
+                                    setSelectedCertificate(cert)
+                                  } else {
+                                    setActiveTab('certificates')
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 hover:text-purple-900 cursor-pointer"
+                              >
+                                <Certificate size={16} />
+                                <span>View Certificate</span>
+                              </button>
 
-                                <Link
-                                  href={`/courses/${enrollment.course.slug}/learn`}
-                                  className="text-xs font-semibold text-slate-600 hover:text-blue-600"
-                                >
-                                  Review Materials →
-                                </Link>
-                              </>
-                            ) : (
-                              <>
-                                <Link
-                                  href={`/courses/${enrollment.course.slug}/learn`}
-                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800"
-                                >
-                                  <PlayCircle size={16} weight="bold" />
-                                  <span>Resume Learning</span>
-                                </Link>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleCompleteCourse(enrollment.id)}
-                                  className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"
-                                  title="Simulate course completion to generate certificate"
-                                >
-                                  Mark Completed
-                                </button>
-                              </>
-                            )}
-                          </div>
+                              <span className="text-xs font-semibold text-slate-600 group-hover:text-blue-600">
+                                Review Materials →
+                              </span>
+                            </div>
+                          )}
                         </div>
                       )
                     })}
