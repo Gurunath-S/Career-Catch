@@ -113,9 +113,8 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
         {!hideHeader && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end mb-10 pb-6 border-b border-slate-100">
             <div className="md:col-span-8">
-              <span className="inline-grid grid-flow-col items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold tracking-wider uppercase mb-3">
-                <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                <span>INDUSTRY-ALIGNED PROGRAMS</span>
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold tracking-wider uppercase mb-3">
+                INDUSTRY-ALIGNED PROGRAMS
               </span>
 
               <h2 className="font-['Plus_Jakarta_Sans'] font-extrabold text-2xl sm:text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">
@@ -197,19 +196,20 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
           className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 scrollbar-none scroll-smooth snap-x"
         >
           {displayedCourses.map((course) => (
-            <div
+            <Link
               key={course.id}
-              className="w-[285px] sm:w-[340px] shrink-0 snap-start grid grid-rows-[auto_1fr] rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:shadow-xl hover:border-blue-300 transition-all duration-200 group"
+              href={`/courses/${course.slug || course.id}`}
+              className="w-[285px] sm:w-[340px] shrink-0 snap-start grid grid-rows-[auto_1fr] rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:shadow-xl hover:border-blue-300 transition-all duration-200 group cursor-pointer"
             >
               {/* Thumbnail Container */}
-              <Link href={`/courses/${course.slug || course.id}`} className="relative aspect-16/10 overflow-hidden bg-slate-100 block">
+              <div className="relative aspect-16/10 overflow-hidden bg-slate-100 block">
                 <img
                   src={course.thumbnail || '/images/courses/fullstack-web.jpg'}
                   alt={course.title}
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                   loading="lazy"
                 />
-              </Link>
+              </div>
 
               {/* Card Content: Pure CSS Grid Rows */}
               <div className="grid grid-rows-[auto_auto_auto_1fr_auto] p-5 gap-3">
@@ -218,11 +218,9 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                   <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider mb-1.5 block">
                     {course.category}
                   </span>
-                  <Link href={`/courses/${course.slug || course.id}`}>
-                    <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-blue-700 transition-colors tracking-tight line-clamp-1">
-                      {course.title}
-                    </h3>
-                  </Link>
+                  <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-blue-700 transition-colors tracking-tight line-clamp-1">
+                    {course.title}
+                  </h3>
                 </div>
 
                 {/* Instructor Row: Pure 2-Column Grid */}
@@ -304,16 +302,13 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                     </span>
                   </div>
 
-                  <Link
-                    href={`/courses/${course.slug || course.id}`}
-                    className="grid grid-flow-col items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.98] text-white text-xs font-bold shadow-md shadow-blue-700/20 transition-all cursor-pointer"
-                  >
+                  <span className="grid grid-flow-col items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 group-hover:bg-blue-800 text-white text-xs font-bold shadow-md shadow-blue-700/20 transition-all">
                     <span>Enroll Now</span>
                     <ArrowRight size={13} weight="bold" />
-                  </Link>
+                  </span>
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
 
