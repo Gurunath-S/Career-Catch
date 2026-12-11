@@ -85,11 +85,7 @@ export default function StudentAchievements() {
   const prefersReduced = useReducedMotion()
 
   return (
-    <section id="achievements" className="py-24 md:py-32 bg-slate-50/70 text-slate-800 relative overflow-hidden">
-      {/* Subtle ambient lighting */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(59,130,246,0.08),transparent)] pointer-events-none" />
-      <div className="absolute -bottom-24 right-0 w-96 h-96 bg-[radial-gradient(circle,rgba(99,102,241,0.06),transparent)] pointer-events-none" />
-
+    <section id="achievements" className="py-24 md:py-32 bg-slate-50/70 text-slate-800 relative">
       <div className="container relative z-10">
         {/* Section Header */}
         <div className="mb-16 text-center max-w-3xl mx-auto">
