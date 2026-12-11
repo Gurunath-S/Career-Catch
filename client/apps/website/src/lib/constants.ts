@@ -290,6 +290,24 @@ export const MENTORS: Mentor[] = [
     avatar: "/images/faculty/sneha-patel.jpg",
     tags: ["AWS", "Azure", "DevOps"],
   },
+  {
+    id: 5,
+    name: "Kiran Rao",
+    role: "Staff Software Engineer",
+    company: "Razorpay",
+    experience: "8 Years",
+    avatar: "/images/faculty/kiran-rao.jpg",
+    tags: ["React", "Microservices", "Redis"],
+  },
+  {
+    id: 6,
+    name: "Amit Singh",
+    role: "Principal DevOps Engineer",
+    company: "Atlassian",
+    experience: "9 Years",
+    avatar: "/images/faculty/amit-singh.jpg",
+    tags: ["Kubernetes", "Terraform", "CI/CD"],
+  },
 ];
 
 export const TESTIMONIALS: Testimonial[] = [
