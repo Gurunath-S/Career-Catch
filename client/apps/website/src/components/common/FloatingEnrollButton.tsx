@@ -7,7 +7,6 @@ import {
   ArrowRight,
   X,
   GraduationCap,
-  CheckCircle,
 } from '@phosphor-icons/react'
 
 import { useRouter } from 'next/navigation'
@@ -80,10 +79,6 @@ export default function FloatingEnrollButton() {
             aria-label="Expand enrollment prompt"
           >
             <RocketLaunch size={26} weight="fill" className="group-hover:rotate-12 transition-transform duration-300" />
-            <span className="absolute -top-1 -right-1 flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-            </span>
           </motion.button>
         ) : (
           /* Catchy expanded floating pill banner */
@@ -93,22 +88,13 @@ export default function FloatingEnrollButton() {
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 20, opacity: 0, scale: 0.9 }}
             transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-            className="relative bg-white/95 backdrop-blur-md rounded-2xl border border-blue-200/90 shadow-2xl shadow-blue-900/15 p-3 sm:p-3.5 max-w-[340px] sm:max-w-[380px] overflow-hidden"
+            className="relative bg-white/95 backdrop-blur-md rounded-2xl border border-blue-200/90 shadow-2xl shadow-blue-900/15 p-3.5 max-w-[340px] sm:max-w-[380px] overflow-hidden"
           >
-            {/* Top decorative gradient glow accent */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-amber-500" />
-
             {/* Header row with status & minimize button */}
             <div className="flex items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-1.5">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                </span>
-                <span className="text-[11px] font-bold tracking-wider uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-                  Admissions Open
-                </span>
-              </div>
+              <span className="text-[11px] font-bold tracking-wider uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+                Admissions Open
+              </span>
 
               <div className="flex items-center gap-1">
                 <button
@@ -134,7 +120,7 @@ export default function FloatingEnrollButton() {
 
               <div className="flex-1 min-w-0 pr-1">
                 <p className="font-['Plus_Jakarta_Sans'] text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight leading-snug">
-                  Start to Enroll Today 🚀
+                  Start to Enroll Today
                 </p>
                 <p className="text-[11px] text-slate-500 truncate">
                   Expert Mentorship • Tech Career Track
@@ -155,15 +141,6 @@ export default function FloatingEnrollButton() {
                 className="group-hover:translate-x-1 transition-transform duration-200"
               />
             </button>
-
-            {/* Micro reassurance */}
-            <div className="mt-1.5 flex items-center justify-center gap-3 text-[10px] text-slate-500 font-medium">
-              <span className="flex items-center gap-1">
-                <CheckCircle size={11} weight="fill" className="text-emerald-600" /> 100% Free Counseling
-              </span>
-              <span>•</span>
-              <span>Instant Syllabus PDF</span>
-            </div>
           </motion.div>
         )}
       </AnimatePresence>
