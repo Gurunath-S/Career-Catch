@@ -1,128 +1,193 @@
 "use client"
 
 import { motion, useReducedMotion } from 'motion/react'
-import { Briefcase, ArrowRight, CheckCircle, Sparkle } from '@phosphor-icons/react'
+import {
+  Code,
+  ChartLine,
+  Brain,
+  Cloud,
+  Layout,
+  DeviceMobile,
+  Buildings,
+} from '@phosphor-icons/react'
 import { HIRING_PARTNERS } from '@/lib/constants'
 
-const ROLES = [
-  { title: 'Full Stack Developer', avgLpa: '₹8 - 18 LPA', openings: '1,400+ Openings' },
-  { title: 'Data Scientist & AI Eng', avgLpa: '₹10 - 24 LPA', openings: '980+ Openings' },
-  { title: 'UI/UX & Product Designer', avgLpa: '₹7 - 16 LPA', openings: '620+ Openings' },
+interface AlumniPlacement {
+  name: string
+  initials: string
+  role: string
+  company: string
+}
+
+interface DomainOutcome {
+  domain: string
+  project: string
+  icon: typeof Code
+  alumni: AlumniPlacement[]
+}
+
+const ALUMNI_BY_DOMAIN: DomainOutcome[] = [
+  {
+    domain: 'Full Stack Development',
+    project: 'E-Commerce Platform',
+    icon: Code,
+    alumni: [
+      { name: 'Rahul Verma', initials: 'RV', role: 'Software Engineer', company: 'Razorpay' },
+      { name: 'Pooja Gupta', initials: 'PG', role: 'Full Stack SDE', company: 'TCS' },
+    ],
+  },
+  {
+    domain: 'Data & Analytics',
+    project: 'Data Analytics Dashboard',
+    icon: ChartLine,
+    alumni: [
+      { name: 'Anjali Desai', initials: 'AD', role: 'Data Analyst', company: 'Swiggy' },
+      { name: 'Siddharth Rao', initials: 'SR', role: 'BI Engineer', company: 'Infosys' },
+    ],
+  },
+  {
+    domain: 'AI & Machine Learning',
+    project: 'ML Recommendation Engine',
+    icon: Brain,
+    alumni: [
+      { name: 'Nikhil Sharma', initials: 'NS', role: 'Data Engineer', company: 'Amazon' },
+      { name: 'Divya Menon', initials: 'DM', role: 'ML Associate', company: 'Accenture' },
+    ],
+  },
+  {
+    domain: 'Cloud & DevOps',
+    project: 'DevOps CI/CD Pipeline',
+    icon: Cloud,
+    alumni: [
+      { name: 'Rohan Kulkarni', initials: 'RK', role: 'Cloud Engineer', company: 'Microsoft' },
+      { name: 'Karan Malhotra', initials: 'KM', role: 'DevOps Engineer', company: 'Wipro' },
+    ],
+  },
+  {
+    domain: 'Frontend Engineering',
+    project: 'Developer Portfolio Builder',
+    icon: Layout,
+    alumni: [
+      { name: 'Karthik Nair', initials: 'KN', role: 'Frontend Developer', company: 'CRED' },
+      { name: 'Neha Joshi', initials: 'NJ', role: 'UI Engineer', company: 'Flipkart' },
+    ],
+  },
+  {
+    domain: 'Mobile & Product Design',
+    project: 'Mobile Banking App',
+    icon: DeviceMobile,
+    alumni: [
+      { name: 'Vivek Nair', initials: 'VN', role: 'Mobile Developer', company: 'PhonePe' },
+      { name: 'Meera Iyer', initials: 'MI', role: 'UX Designer', company: 'Atlassian' },
+    ],
+  },
 ]
 
 export default function CareerOpportunities() {
   const prefersReduced = useReducedMotion()
 
   return (
-    <section id="careers" className="py-20 md:py-28 bg-white text-slate-800 border-b border-slate-200/80 relative">
-      <div className="container">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left Panel: Job Board Style */}
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold tracking-widest uppercase mb-4">
-              <Sparkle size={14} weight="fill" />
-              <span>Career Outcomes</span>
-            </div>
-            <h2 className="font-['Plus_Jakarta_Sans'] text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-6">
-              Where CareerCatch Alumni Work
-            </h2>
-            <p className="font-['Inter'] text-base md:text-lg text-slate-600 mb-8 max-w-xl leading-relaxed">
-              From high-growth hyper-scaling startups to global Fortune 500 tech leaders, our hiring network actively recruits directly from our graduating students.
-            </p>
+    <section
+      id="careers"
+      className="py-20 md:py-28 bg-white text-slate-800 border-b border-slate-200/80"
+    >
+      <div className="container max-w-6xl">
+        {/* Centered Header */}
+        <div className="text-center max-w-2xl mx-auto mb-14">
+          <p className="text-eyebrow mb-2">Alumni Outcomes</p>
+          <h2 className="font-['Plus_Jakarta_Sans'] text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#101B3C] mb-4">
+            Where CareerCatch Alumni Work
+          </h2>
+          <p className="font-['Inter'] text-base md:text-lg text-slate-600 leading-relaxed">
+            Graduates who built real-world capstone projects across our engineering, data, cloud, mobile, and design tracks now work across leading tech teams.
+          </p>
+        </div>
 
-            {/* Hiring Partners Logos Grid */}
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 mb-8">
-              <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold block mb-4">
-                Active Hiring Partners
-              </span>
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-4 items-center">
-                {HIRING_PARTNERS.map((slug) => (
-                  <div
-                    key={slug}
-                    className="flex flex-col items-center justify-center p-3 rounded-lg bg-white border border-slate-200 hover:border-blue-400 transition-colors shadow-2xs"
-                  >
-                    <img
-                      src={`https://cdn.simpleicons.org/${slug}/0F172A`}
-                      alt={slug}
-                      className="h-6 w-auto max-w-20 object-contain opacity-85 hover:opacity-100 transition-opacity"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <span className="text-[10px] text-slate-600 font-medium capitalize mt-2">
-                      {slug}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Role Category Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-              {ROLES.map((role) => (
-                <div
-                  key={role.title}
-                  className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs"
-                >
-                  <span className="font-['Plus_Jakarta_Sans'] font-bold text-slate-900 text-sm block mb-1">
-                    {role.title}
-                  </span>
-                  <span className="text-xs font-bold text-amber-700 block">
-                    {role.avgLpa}
-                  </span>
-                  <span className="text-[11px] text-slate-500 font-medium">
-                    {role.openings}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4">
-              <a
-                href="#enquiry"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm transition-all shadow-md shadow-blue-700/20"
+        {/* Domain-to-Placement Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-14">
+          {ALUMNI_BY_DOMAIN.map((item, idx) => {
+            const Icon = item.icon
+            return (
+              <motion.div
+                key={item.domain}
+                initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                className="rounded-2xl bg-white border border-slate-200/90 p-6 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-600/5 transition-all duration-200 flex flex-col justify-between"
               >
-                Apply for Placement Drive <ArrowRight size={16} />
-              </a>
-              <span className="text-xs text-slate-600 flex items-center gap-1.5 font-medium">
-                <CheckCircle size={16} className="text-emerald-600" /> 100% placement support assistance
-              </span>
-            </div>
-          </div>
-
-          {/* Right Panel: Editorial Visual */}
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.6 }}
-            className="lg:col-span-5 relative"
-          >
-            <div className="relative rounded-[20px] overflow-hidden border border-slate-200 aspect-4/5 bg-slate-100 shadow-xl">
-              <img
-                src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=900&auto=format&fit=crop&q=80"
-                alt="Students collaborating in modern tech office"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-linear-to-t from-slate-950/40 via-transparent to-transparent" />
-
-              <div className="absolute bottom-6 left-6 right-6 p-5 rounded-[14px] bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
-                    <Briefcase size={22} weight="duotone" />
+                {/* Domain & Project Header */}
+                <div className="flex items-start gap-3.5 pb-4 mb-4 border-b border-slate-100">
+                  <div className="w-10 h-10 rounded-xl bg-[#F0F6FF] border border-[#BFDBFE]/80 text-[#155EEF] flex items-center justify-center shrink-0">
+                    <Icon size={20} weight="duotone" />
                   </div>
-                  <div>
-                    <h4 className="font-['Plus_Jakarta_Sans'] font-bold text-slate-900 text-sm">
-                      CareerCatch Placement Cell
-                    </h4>
-                    <p className="font-['Inter'] text-xs text-slate-600">
-                      Weekly mock HR drills &amp; automated ATS screening
+                  <div className="min-w-0">
+                    <h3 className="font-['Plus_Jakarta_Sans'] text-base font-extrabold text-[#101B3C] leading-snug">
+                      {item.domain}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5 truncate">
+                      Project: <span className="font-semibold text-slate-700">{item.project}</span>
                     </p>
                   </div>
                 </div>
+
+                {/* Placed Alumni List */}
+                <div className="space-y-3">
+                  {item.alumni.map((person) => (
+                    <div
+                      key={person.name}
+                      className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/60"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE]/70 text-[#155EEF] text-xs font-bold flex items-center justify-center shrink-0">
+                          {person.initials}
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-slate-900 block truncate">
+                            {person.name}
+                          </span>
+                          <span className="text-[11px] text-slate-500 block truncate">
+                            {person.role}
+                          </span>
+                        </div>
+                      </div>
+
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 text-[11px] font-bold text-[#101B3C] shrink-0">
+                        <Buildings size={12} className="text-[#155EEF]" />
+                        {person.company}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )
+          })}
+        </div>
+
+        {/* Minimal Alumni Companies Strip */}
+        <div className="pt-8 border-t border-slate-100">
+          <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-6">
+            Companies Where Our Alumni Work
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-3 items-center">
+            {HIRING_PARTNERS.map((slug) => (
+              <div
+                key={slug}
+                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50/70 border border-slate-200/70"
+              >
+                <img
+                  src={`https://cdn.simpleicons.org/${slug}/0F172A`}
+                  alt={slug}
+                  className="h-5 w-auto max-w-16 object-contain opacity-80"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="text-[10px] text-slate-600 font-semibold capitalize mt-1.5">
+                  {slug}
+                </span>
               </div>
-            </div>
-          </motion.div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
