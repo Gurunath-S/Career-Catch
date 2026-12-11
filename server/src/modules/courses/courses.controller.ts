@@ -54,15 +54,33 @@ export async function listCourses(req: Request, res: Response, next: NextFunctio
     }
     if (topic && typeof topic === 'string' && topic.trim()) {
       const t = topic.trim()
+      const skillVariants = Array.from(
+        new Set([
+          t,
+          t.toLowerCase(),
+          t.toUpperCase(),
+          t.replace(/\b\w/g, (ch) => ch.toUpperCase()),
+        ])
+      )
       andConditions.push({
         OR: [
           { title: { contains: t, mode: 'insensitive' } },
           { category: { contains: t, mode: 'insensitive' } },
+          { description: { contains: t, mode: 'insensitive' } },
+          { skills: { hasSome: skillVariants } },
         ],
       })
     }
     if (search && typeof search === 'string' && search.trim()) {
       const s = search.trim()
+      const searchSkillVariants = Array.from(
+        new Set([
+          s,
+          s.toLowerCase(),
+          s.toUpperCase(),
+          s.replace(/\b\w/g, (ch) => ch.toUpperCase()),
+        ])
+      )
       andConditions.push({
         OR: [
           { title: { contains: s, mode: 'insensitive' } },
@@ -70,6 +88,7 @@ export async function listCourses(req: Request, res: Response, next: NextFunctio
           { description: { contains: s, mode: 'insensitive' } },
           { instructor: { contains: s, mode: 'insensitive' } },
           { category: { contains: s, mode: 'insensitive' } },
+          { skills: { hasSome: searchSkillVariants } },
         ],
       })
     }
