@@ -10,7 +10,6 @@ import {
   ArrowUpRight,
   Star,
   ChartLineUp,
-  CaretRight,
   Code,
   ChartBar,
   Cloud,
@@ -25,7 +24,6 @@ const POPULAR_TRACKS = [
     icon: Code,
     accent: '#155EEF',
     iconBg: '#EFF6FF',
-    badge: 'High Demand',
     href: '/courses?category=Full+Stack',
   },
   {
@@ -34,7 +32,6 @@ const POPULAR_TRACKS = [
     icon: ChartBar,
     accent: '#7C3AED',
     iconBg: '#F5F3FF',
-    badge: 'Trending',
     href: '/courses?category=Data+Science',
   },
   {
@@ -43,7 +40,6 @@ const POPULAR_TRACKS = [
     icon: Cloud,
     accent: '#059669',
     iconBg: '#ECFDF5',
-    badge: 'Enterprise',
     href: '/courses?category=Cloud',
   },
   {
@@ -52,7 +48,6 @@ const POPULAR_TRACKS = [
     icon: PenNib,
     accent: '#DB2777',
     iconBg: '#FDF2F8',
-    badge: 'Creative',
     href: '/courses?category=UI%2FUX+Design',
   },
   {
@@ -61,7 +56,6 @@ const POPULAR_TRACKS = [
     icon: DeviceMobile,
     accent: '#EA580C',
     iconBg: '#FFF7ED',
-    badge: 'Fast Track',
     href: '/courses?category=Mobile',
   },
 ]
@@ -72,19 +66,13 @@ export default function HeroBanner() {
   return (
     <section id="hero" className="pt-4 sm:pt-6 pb-12 sm:pb-16 bg-white relative">
       <div className="container relative">
-        {/* Contained Hero Card (Light Ice Blue with Ambient Glow) */}
+        {/* Contained Hero Card */}
         <div
-          className="relative rounded-3xl md:rounded-[36px] overflow-hidden border border-[#DBEAFE]/80 p-6 sm:p-10 lg:p-12 xl:p-14 pb-20 sm:pb-24 lg:pb-28"
+          className="relative rounded-3xl md:rounded-[36px] overflow-hidden border border-[#DBEAFE]/80 pt-6 px-6 sm:pt-10 sm:px-10 lg:pt-12 lg:px-12 xl:pt-14 xl:px-14 pb-24 sm:pb-28 lg:pb-32"
           style={{
             background: 'linear-gradient(135deg, #F0F6FF 0%, #E8F1FD 50%, #F5F9FF 100%)',
           }}
         >
-          {/* Subtle Ambient Radial Glow */}
-          <div
-            className="absolute top-0 right-0 w-96 h-96 pointer-events-none opacity-40 rounded-full blur-3xl"
-            style={{ background: 'radial-gradient(circle, rgba(21, 94, 239, 0.15) 0%, transparent 70%)' }}
-          />
-
           {/* Top Section: Headlines & Mentors */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center relative z-10">
             {/* Left Column: Admissions, Headline, Bullets, CTAs */}
@@ -178,13 +166,6 @@ export default function HeroBanner() {
 
             {/* Right Column: Hero Visual with Floating Cards */}
             <div className="lg:col-span-5 relative flex justify-center">
-              {/* Decorative Accent Sparkle in top-right */}
-              <div className="absolute -top-3 -right-2 text-[#FF9F1C] pointer-events-none hidden sm:block">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z" />
-                </svg>
-              </div>
-
               <div className="relative w-full max-w-[520px] aspect-4/3 sm:aspect-16/11 lg:aspect-4/3 rounded-3xl overflow-hidden shadow-lg border border-slate-200/70 bg-slate-100">
                 <img
                   src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=900&auto=format&fit=crop&q=80"
@@ -218,21 +199,9 @@ export default function HeroBanner() {
                       Learn. Build. Grow. Get Hired.
                     </span>
                   </div>
-                  <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 ml-1">
-                    <CaretRight size={13} weight="bold" />
-                  </div>
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Carousel Slide Indicators */}
-          <div className="pt-8 sm:pt-10 flex items-center justify-center gap-2 relative z-10">
-            <span className="w-8 h-1.5 bg-[#155EEF] rounded-full inline-block" />
-            <span className="w-8 h-1.5 bg-slate-300/80 rounded-full inline-block" />
-            <span className="w-8 h-1.5 bg-slate-300/80 rounded-full inline-block" />
-            <span className="w-8 h-1.5 bg-slate-300/80 rounded-full inline-block" />
-            <span className="w-8 h-1.5 bg-slate-300/80 rounded-full inline-block" />
           </div>
         </div>
 
