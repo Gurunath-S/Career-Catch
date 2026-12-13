@@ -15,7 +15,6 @@ import {
   ArrowsClockwise,
   Eye,
   BookOpen,
-  CalendarCheck,
   Phone,
   Check,
   X,
@@ -289,7 +288,6 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
                     <th className="py-3.5 px-5">Learner Profile</th>
                     <th className="py-3.5 px-4">Contact & Institution</th>
                     <th className="py-3.5 px-4">Course Enrollments</th>
-                    <th className="py-3.5 px-4">Event Bookings</th>
                     <th className="py-3.5 px-4">Joined</th>
                     <th className="py-3.5 px-5 text-right">Actions</th>
                   </tr>
@@ -361,16 +359,6 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
                                 ({totalCourses} total)
                               </span>
                             )}
-                          </div>
-                        </td>
-
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-1.5 text-slate-600">
-                            <CalendarCheck size={14} className="text-[#1677FF]" />
-                            <span className="font-semibold">
-                              {student.studentProfile?._count?.eventRegistrations || 0}
-                            </span>
-                            <span className="text-slate-400 text-[11px]">sessions</span>
                           </div>
                         </td>
 

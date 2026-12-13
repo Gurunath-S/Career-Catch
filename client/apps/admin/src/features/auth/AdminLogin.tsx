@@ -29,8 +29,8 @@ const CONSOLE_AREAS = [
   },
   {
     icon: CalendarCheck,
-    title: 'Demos & Workshops',
-    detail: 'Coordinate 1-on-1 sessions and live events.',
+    title: 'Course Demo Requests',
+    detail: 'Review and manage student demo access requests.',
   },
 ]
 

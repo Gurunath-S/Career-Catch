@@ -12,7 +12,6 @@ import {
   ArrowsClockwise,
   UserPlus,
   BookOpen,
-  CalendarBlank,
   FileText,
   CaretRight,
   X,
@@ -71,14 +70,12 @@ export function StudentDetailView({
   }
 
   const enrollments = student.enrollments || []
-  const eventRegs = student.studentProfile?.eventRegistrations || []
   const activeCount = enrollments.filter(
     (e) => e.status === 'CONFIRMED' || e.status === 'PENDING'
   ).length
   const completedCount = enrollments.filter((e) => e.status === 'COMPLETED').length
   const totalTuitionPaid = enrollments.reduce((sum, e) => sum + (e.amount ?? 0), 0)
   const latestEnrollment = enrollments[0]
-  const latestEvent = eventRegs[0]
   const overallStatus = activeCount > 0 || completedCount > 0 ? 'ACTIVE' : 'PENDING'
   const overallStatusLabel =
     activeCount > 0 ? 'Active Learner' : completedCount > 0 ? 'Alumni' : 'Registered'
@@ -173,7 +170,6 @@ export function StudentDetailView({
                     value={student.studentProfile?.interestedCourse || 'General'}
                   />
                   <KeyValueRow label="Active Courses" value={activeCount} />
-                  <KeyValueRow label="Events" value={eventRegs.length} />
                 </div>
 
                 <button
@@ -203,17 +199,6 @@ export function StudentDetailView({
                     }`}
                   >
                     {latestEnrollment ? formatDate(latestEnrollment.createdAt) : 'Pending'}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-slate-400 text-xs">Workshop Registration</div>
-                  <div
-                    className={`font-semibold mt-0.5 ${
-                      latestEvent ? 'text-emerald-600' : 'text-amber-500'
-                    }`}
-                  >
-                    {latestEvent ? formatDate(latestEvent.createdAt) : 'Pending'}
                   </div>
                 </div>
 
@@ -283,7 +268,7 @@ export function StudentDetailView({
             <AdminCard
               className="md:col-span-5"
               title="Enrollments & Files"
-              subtitle={`${enrollments.length} courses · ${eventRegs.length} events`}
+              subtitle={`${enrollments.length} ${enrollments.length === 1 ? 'course' : 'courses'}`}
             >
               <div className="space-y-2.5">
                 {student.studentProfile?.resumeUrl && (
@@ -308,9 +293,9 @@ export function StudentDetailView({
                   </a>
                 )}
 
-                {enrollments.length === 0 && eventRegs.length === 0 ? (
+                {enrollments.length === 0 ? (
                   <div className="py-6 text-center text-xs text-slate-400">
-                    No course enrollments or workshop registrations yet.
+                    No course enrollments yet.
                   </div>
                 ) : (
                   <>
@@ -333,28 +318,6 @@ export function StudentDetailView({
                           </div>
                         </div>
                         <StatusBadge status={enr.status} />
-                      </div>
-                    ))}
-
-                    {eventRegs.map((reg) => (
-                      <div
-                        key={reg.id}
-                        className="p-2.5 rounded-xl bg-slate-50/85 border border-slate-200/60 flex items-center justify-between gap-2.5"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#1677FF] flex items-center justify-center shrink-0">
-                            <CalendarBlank size={15} weight="bold" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-slate-900 truncate">
-                              {reg.event.title}
-                            </div>
-                            <div className="text-[10px] text-slate-400 truncate">
-                              {formatDate(reg.event.eventDate)} · {reg.event.location}
-                            </div>
-                          </div>
-                        </div>
-                        <StatusBadge status="CONFIRMED" />
                       </div>
                     ))}
                   </>
@@ -402,10 +365,7 @@ export function StudentDetailView({
 
             <AdminSubCard title="Account Details">
               <KeyValueRow label="Account ID" value={student.id.slice(0, 12)} />
-              <KeyValueRow
-                label="Events Booked"
-                value={`${eventRegs.length} ${eventRegs.length === 1 ? 'event' : 'events'}`}
-              />
+              <KeyValueRow label="Joined" value={formatDate(student.createdAt)} />
             </AdminSubCard>
           </div>
         </AdminCard>

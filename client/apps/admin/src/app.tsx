@@ -4,7 +4,6 @@ import { Toaster } from 'sonner'
 import { AdminLogin } from './features/auth/AdminLogin'
 import { AdminLayout, type AdminTab } from './components/layout/AdminLayout'
 import { DashboardOverview } from './features/dashboard/DashboardOverview'
-import { EventsList } from './features/events/EventsList'
 import { EnquiriesList } from './features/enquiries/EnquiriesList'
 import { CoursesList } from './features/courses/CoursesList'
 import { StudentsDirectory } from './features/students/StudentsDirectory'
@@ -141,13 +140,13 @@ export function App() {
         <DashboardOverview onNavigateTab={handleSelectTab} />
       )}
 
-      {currentTab === 'events' && <EventsList />}
-
       {currentTab === 'enquiries' && (
         <EnquiriesList onHeaderTitleChange={setHeaderTitleOverride} />
       )}
 
-      {currentTab === 'courses' && <CoursesList />}
+      {currentTab === 'courses' && (
+        <CoursesList onHeaderTitleChange={setHeaderTitleOverride} />
+      )}
 
       {currentTab === 'students' && (
         <StudentsDirectory onHeaderTitleChange={setHeaderTitleOverride} />
