@@ -23,12 +23,16 @@ import {
 
 type StatusFilter = 'ALL' | 'LIVE' | 'DRAFT' | 'ARCHIVED'
 
-export function CoursesList() {
+interface CoursesListProps {
+  onHeaderTitleChange?: (title: string | null) => void
+}
+
+export function CoursesList({ onHeaderTitleChange }: CoursesListProps) {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
   const [categoryFilter, setCategoryFilter] = useState('ALL')
-  const [editorOpen, setEditorOpen] = useState(false)
+  const [editorMode, setEditorMode] = useState<'list' | 'create' | 'edit'>('list')
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
 
   const coursesQuery = useQuery({
@@ -153,14 +157,44 @@ export function CoursesList() {
     deleteMutation.mutate(course)
   }
 
+  useEffect(() => {
+    if (editorMode === 'create') {
+      onHeaderTitleChange?.('Author New Course')
+    } else if (editorMode === 'edit') {
+      onHeaderTitleChange?.(selectedCourse ? `Edit Course — ${selectedCourse.title}` : 'Edit Course')
+    } else {
+      onHeaderTitleChange?.(null)
+    }
+    return () => {
+      onHeaderTitleChange?.(null)
+    }
+  }, [editorMode, selectedCourse, onHeaderTitleChange])
+
   const handleOpenCreate = () => {
     setSelectedCourse(null)
-    setEditorOpen(true)
+    setEditorMode('create')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const handleOpenEdit = (course: Course) => {
     setSelectedCourse(course)
-    setEditorOpen(true)
+    setEditorMode('edit')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleCloseEditor = () => {
+    setEditorMode('list')
+    setSelectedCourse(null)
+  }
+
+  if (editorMode !== 'list') {
+    return (
+      <CourseEditor
+        course={selectedCourse}
+        onClose={handleCloseEditor}
+        onSaved={fetchCourses}
+      />
+    )
   }
 
   const statTabs: Array<{ key: StatusFilter; label: string; count: number; dot?: string }> = [
@@ -431,14 +465,6 @@ export function CoursesList() {
           </div>
         )}
       </AdminCard>
-
-      {/* Integrated Course & Curriculum Editor Modal */}
-      <CourseEditor
-        course={selectedCourse}
-        isOpen={editorOpen}
-        onClose={() => setEditorOpen(false)}
-        onSaved={fetchCourses}
-      />
     </div>
   )
 }

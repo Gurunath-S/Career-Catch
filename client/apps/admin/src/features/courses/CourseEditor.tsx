@@ -3,7 +3,11 @@ import { Course } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
 import { showToast } from '../../lib/toast'
 import {
-  X,
+  AdminCard,
+  DetailActionBar,
+} from '../../components/ui/AdminPrimitives'
+import {
+  ArrowLeft,
   Plus,
   Trash,
   FloppyDisk,
@@ -31,7 +35,6 @@ interface SyllabusModule {
 
 interface CourseEditorProps {
   course?: Course | null
-  isOpen: boolean
   onClose: () => void
   onSaved: () => void
 }
@@ -48,7 +51,21 @@ const CATEGORIES = [
 
 const LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED']
 
-export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorProps) {
+const DEFAULT_MODULES: SyllabusModule[] = [
+  {
+    title: 'Module 1: Foundations & Architecture',
+    summary: 'Core paradigms, setting up development environment, and core workflows.',
+    lessons: [
+      { title: 'Environment Setup & Orientation', duration: '15m', isPreview: true },
+      { title: 'Core Principles & Best Practices', duration: '30m', isPreview: false },
+    ],
+  },
+]
+
+const INPUT_CLASS =
+  'w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 focus:border-[#1677FF] font-medium text-slate-900'
+
+export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
   const isEditing = Boolean(course?.id)
 
   const [title, setTitle] = useState('')
@@ -68,16 +85,7 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
   const [skillInput, setSkillInput] = useState('')
   const [isPublished, setIsPublished] = useState(false)
   const [isArchived, setIsArchived] = useState(false)
-  const [modules, setModules] = useState<SyllabusModule[]>([
-    {
-      title: 'Module 1: Foundations & Architecture',
-      summary: 'Core paradigms, setting up development environment, and core workflows.',
-      lessons: [
-        { title: 'Environment Setup & Orientation', duration: '15m', isPreview: true },
-        { title: 'Core Principles & Best Practices', duration: '30m', isPreview: false },
-      ],
-    },
-  ])
+  const [modules, setModules] = useState<SyllabusModule[]>(DEFAULT_MODULES)
 
   const [submitting, setSubmitting] = useState(false)
 
@@ -86,7 +94,7 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
       setTitle(course.title || '')
       setSlug(course.slug || '')
       setCategory(course.category || CATEGORIES[0])
-      setLevel((course.level ? String(course.level).toUpperCase() : 'BEGINNER'))
+      setLevel(course.level ? String(course.level).toUpperCase() : 'BEGINNER')
       setDuration(course.duration || '8 Weeks')
       setPrice(String(course.price ?? 4999))
       setOriginalPrice(String(course.originalPrice ?? 9999))
@@ -100,16 +108,20 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
       setIsPublished(Boolean(course.isPublished))
       setIsArchived(Boolean(course.isArchived))
 
-      // Parse syllabus if available
       if (course.syllabus) {
         if (Array.isArray(course.syllabus)) {
           setModules(course.syllabus)
-        } else if (typeof course.syllabus === 'object' && course.syllabus !== null && 'modules' in (course.syllabus as any)) {
-          setModules((course.syllabus as any).modules || [])
+        } else if (
+          typeof course.syllabus === 'object' &&
+          course.syllabus !== null &&
+          'modules' in (course.syllabus as Record<string, unknown>)
+        ) {
+          setModules((course.syllabus as { modules?: SyllabusModule[] }).modules || [])
         }
+      } else {
+        setModules(DEFAULT_MODULES)
       }
     } else {
-      // Default initial state for new course
       setTitle('')
       setSlug('')
       setCategory(CATEGORIES[0])
@@ -126,18 +138,9 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
       setSkills(['Full Stack', 'System Architecture', 'Production Ready'])
       setIsPublished(false)
       setIsArchived(false)
-      setModules([
-        {
-          title: 'Module 1: Foundations & Architecture',
-          summary: 'Core paradigms, setting up development environment, and core workflows.',
-          lessons: [
-            { title: 'Environment Setup & Orientation', duration: '15m', isPreview: true },
-            { title: 'Core Principles & Best Practices', duration: '30m', isPreview: false },
-          ],
-        },
-      ])
+      setModules(DEFAULT_MODULES)
     }
-  }, [course, isOpen])
+  }, [course])
 
   const generateSlug = (val: string) => {
     return val
@@ -171,12 +174,11 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
     setSkills(skills.filter((s) => s !== tag))
   }
 
-  // Module & Lesson management
   const handleAddModule = () => {
-    setModules([
-      ...modules,
+    setModules((prev) => [
+      ...prev,
       {
-        title: `Module ${modules.length + 1}: Next Concept Block`,
+        title: `Module ${prev.length + 1}: Next Concept Block`,
         summary: '',
         lessons: [{ title: 'Lesson 1: Overview', duration: '20m', isPreview: false }],
       },
@@ -188,49 +190,63 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
       showToast.error('A course requires at least one curriculum module.')
       return
     }
-    setModules(modules.filter((_, idx) => idx !== modIdx))
+    setModules((prev) => prev.filter((_, idx) => idx !== modIdx))
   }
 
-  const handleUpdateModuleTitle = (modIdx: number, val: string) => {
-    const copy = [...modules]
-    copy[modIdx].title = val
-    setModules(copy)
-  }
-
-  const handleUpdateModuleSummary = (modIdx: number, val: string) => {
-    const copy = [...modules]
-    copy[modIdx].summary = val
-    setModules(copy)
+  const handleUpdateModuleField = (modIdx: number, field: 'title' | 'summary', val: string) => {
+    setModules((prev) =>
+      prev.map((mod, idx) => (idx === modIdx ? { ...mod, [field]: val } : mod))
+    )
   }
 
   const handleAddLesson = (modIdx: number) => {
-    const copy = [...modules]
-    copy[modIdx].lessons.push({
-      title: `Lesson ${copy[modIdx].lessons.length + 1}: Topic`,
-      duration: '20m',
-      isPreview: false,
-    })
-    setModules(copy)
+    setModules((prev) =>
+      prev.map((mod, idx) =>
+        idx === modIdx
+          ? {
+              ...mod,
+              lessons: [
+                ...mod.lessons,
+                {
+                  title: `Lesson ${mod.lessons.length + 1}: Topic`,
+                  duration: '20m',
+                  isPreview: false,
+                },
+              ],
+            }
+          : mod
+      )
+    )
   }
 
   const handleRemoveLesson = (modIdx: number, lessonIdx: number) => {
-    const copy = [...modules]
-    copy[modIdx].lessons = copy[modIdx].lessons.filter((_, idx) => idx !== lessonIdx)
-    setModules(copy)
+    setModules((prev) =>
+      prev.map((mod, idx) =>
+        idx === modIdx
+          ? { ...mod, lessons: mod.lessons.filter((_, lIdx) => lIdx !== lessonIdx) }
+          : mod
+      )
+    )
   }
 
   const handleUpdateLesson = (
     modIdx: number,
     lessonIdx: number,
     field: keyof SyllabusLesson,
-    val: any
+    val: string | boolean
   ) => {
-    const copy = [...modules]
-    copy[modIdx].lessons[lessonIdx] = {
-      ...copy[modIdx].lessons[lessonIdx],
-      [field]: val,
-    }
-    setModules(copy)
+    setModules((prev) =>
+      prev.map((mod, idx) =>
+        idx === modIdx
+          ? {
+              ...mod,
+              lessons: mod.lessons.map((lesson, lIdx) =>
+                lIdx === lessonIdx ? { ...lesson, [field]: val } : lesson
+              ),
+            }
+          : mod
+      )
+    )
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -239,19 +255,24 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
 
     try {
       if (!title.trim()) throw new Error('Course title is required')
-      if (!slug.trim()) throw new Error('Course slug is required')
+      const resolvedSlug = isEditing && slug.trim() ? slug.trim() : generateSlug(title)
+      if (!resolvedSlug) {
+        throw new Error('Course title must include letters or numbers')
+      }
       if (!instructor.trim()) throw new Error('Instructor name is required')
 
       const parsedPrice = parseFloat(price)
       const parsedOriginal = parseFloat(originalPrice)
       if (isNaN(parsedPrice) || parsedPrice < 0) throw new Error('Valid price is required')
-      if (isNaN(parsedOriginal) || parsedOriginal < 0) throw new Error('Valid original price is required')
+      if (isNaN(parsedOriginal) || parsedOriginal < 0) {
+        throw new Error('Valid original price is required')
+      }
 
       const coursePayload: Partial<Course> = {
         title: title.trim(),
-        slug: slug.trim(),
+        slug: resolvedSlug,
         category,
-        level: level as any,
+        level: level as Course['level'],
         duration: duration.trim(),
         price: parsedPrice,
         originalPrice: parsedOriginal,
@@ -277,58 +298,82 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
 
       onSaved()
       onClose()
-    } catch (err: any) {
-      showToast.error(err.message || 'Failed to save course')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to save course'
+      showToast.error(msg)
     } finally {
       setSubmitting(false)
     }
   }
 
-  if (!isOpen) return null
-
   const totalLessons = modules.reduce((acc, m) => acc + (m.lessons?.length || 0), 0)
+  const currentStatus = isArchived ? 'ARCHIVED' : isPublished ? 'LIVE' : 'DRAFT'
+  const parsedPrice = parseFloat(price)
+  const parsedOriginal = parseFloat(originalPrice)
+  const discountPercent =
+    !isNaN(parsedPrice) && !isNaN(parsedOriginal) && parsedOriginal > parsedPrice && parsedOriginal > 0
+      ? Math.round(((parsedOriginal - parsedPrice) / parsedOriginal) * 100)
+      : 0
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 font-inter">
-      <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/70">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-xs">
-              <GraduationCap size={20} weight="bold" />
+    <form onSubmit={handleSubmit} className="space-y-5 w-full min-w-0">
+      {/* Top Action & Context Bar */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#1677FF] flex items-center justify-center text-white shadow-sm shadow-[#1677FF]/25 shrink-0">
+              <GraduationCap size={19} weight="bold" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 font-display">
-                {isEditing ? `Edit Course — ${course?.title}` : 'Author New Course'}
-              </h2>
-              <p className="text-[11px] text-slate-500 font-medium">
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500 font-medium truncate">
                 {isEditing
-                  ? `Course ID: #${course?.id} • Slug: /${course?.slug}`
+                  ? `Course ID: #${course?.id}`
                   : 'Define metadata, curriculum modules, streaming lessons, and pricing.'}
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
-          >
-            <X size={18} weight="bold" />
-          </button>
         </div>
 
-        {/* Content Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
-          {/* Section 1: Core Essentials */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-display">
-                1. Core Essentials & Classification
-              </h3>
-              <span className="text-[11px] text-slate-400">Basic catalog metadata</span>
-            </div>
+        <DetailActionBar
+          status={currentStatus}
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={submitting}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <ArrowLeft size={14} weight="bold" />
+                <span>Back to Courses</span>
+              </button>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5 md:col-span-2">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1677FF] hover:bg-[#0F62E6] text-white text-xs font-semibold shadow-sm shadow-[#1677FF]/25 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <FloppyDisk size={15} weight="bold" />
+                <span>
+                  {submitting ? 'Saving Course...' : isEditing ? 'Update Course' : 'Create Course'}
+                </span>
+              </button>
+            </>
+          }
+        />
+      </div>
+
+      {/* Main 12-Column Editor Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Main Column: Metadata & Curriculum Tree */}
+        <div className="lg:col-span-8 space-y-5 min-w-0">
+          {/* Section 1: Core Essentials */}
+          <AdminCard
+            title="Core Essentials & Classification"
+            subtitle="Course title, category, difficulty level, and target skills"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-1.5 md:col-span-3">
                 <label className="text-xs font-semibold text-slate-700">Course Title *</label>
                 <input
                   type="text"
@@ -336,25 +381,8 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                   value={title}
                   onChange={handleTitleChange}
                   placeholder="e.g. Production Full Stack Engineering with Next.js & Node"
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-medium text-slate-900"
+                  className={INPUT_CLASS}
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Catalog Slug *</label>
-                <div className="flex items-center">
-                  <span className="text-xs text-slate-400 bg-slate-100 px-2.5 py-2.5 rounded-l-lg border border-r-0 border-slate-200 font-mono">
-                    /courses/
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value)}
-                    placeholder="fullstack-engineering"
-                    className="w-full text-xs px-3 py-2.5 rounded-r-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-slate-900"
-                  />
-                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -362,7 +390,7 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-medium text-slate-900 cursor-pointer"
+                  className={`${INPUT_CLASS} cursor-pointer`}
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -377,7 +405,7 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                 <select
                   value={level}
                   onChange={(e) => setLevel(e.target.value)}
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-medium text-slate-900 cursor-pointer"
+                  className={`${INPUT_CLASS} cursor-pointer`}
                 >
                   {LEVELS.map((lvl) => (
                     <option key={lvl} value={lvl}>
@@ -395,152 +423,40 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                   value={duration}
                   onChange={(e) => setDuration(e.target.value)}
                   placeholder="e.g. 8 Weeks (40 Hours)"
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Section 2: Pricing & Commercials */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-display">
-                2. Commercials & Credentials
-              </h3>
-              <span className="text-[11px] text-slate-400">Tuition fee and partner certification</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Discounted / Offer Price (INR) *</label>
-                <div className="relative">
-                  <CurrencyInr size={15} className="absolute left-3 top-3 text-slate-400" />
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    required
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    placeholder="4999"
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Original Listing Price (INR) *</label>
-                <div className="relative">
-                  <CurrencyInr size={15} className="absolute left-3 top-3 text-slate-400" />
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    required
-                    value={originalPrice}
-                    onChange={(e) => setOriginalPrice(e.target.value)}
-                    placeholder="9999"
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Certification Name</label>
-                <input
-                  type="text"
-                  value={certificateType}
-                  onChange={(e) => setCertificateType(e.target.value)}
-                  placeholder="CareerCatch Industry Verified Certificate"
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
+                  className={INPUT_CLASS}
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Corporate / Co-Brand Partner</label>
-                <input
-                  type="text"
-                  value={partner}
-                  onChange={(e) => setPartner(e.target.value)}
-                  placeholder="e.g. AWS Partner Network / Google Cloud"
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Section 3: Instructor & Media */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-display">
-                3. Faculty & Course Branding
-              </h3>
-              <span className="text-[11px] text-slate-400">Instructor and catalog imagery</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Lead Instructor *</label>
-                <input
-                  type="text"
-                  required
-                  value={instructor}
-                  onChange={(e) => setInstructor(e.target.value)}
-                  placeholder="e.g. Priya Sharma, Principal Architect"
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Instructor Avatar Image URL</label>
-                <input
-                  type="url"
-                  value={instructorAvatar}
-                  onChange={(e) => setInstructorAvatar(e.target.value)}
-                  placeholder="https://images.unsplash.com/photo-..."
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-                />
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-semibold text-slate-700">Course Thumbnail URL</label>
-                <input
-                  type="url"
-                  value={thumbnail}
-                  onChange={(e) => setThumbnail(e.target.value)}
-                  placeholder="https://images.unsplash.com/photo-..."
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900"
-                />
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-semibold text-slate-700">Course Overview & Syllabus Summary</label>
+              <div className="space-y-1.5 md:col-span-3">
+                <label className="text-xs font-semibold text-slate-700">
+                  Course Overview & Syllabus Summary
+                </label>
                 <textarea
-                  rows={3}
+                  rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Comprehensive breakdown of what students will master throughout this curriculum..."
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-900 leading-relaxed"
+                  className={`${INPUT_CLASS} leading-relaxed`}
                 />
               </div>
 
-              {/* Skills Tags */}
-              <div className="space-y-1.5 md:col-span-2">
+              <div className="space-y-1.5 md:col-span-3">
                 <label className="text-xs font-semibold text-slate-700">
                   Target Skills (Type and press Enter or comma)
                 </label>
-                <div className="flex flex-wrap items-center gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-lg min-h-[42px]">
+                <div className="flex flex-wrap items-center gap-1.5 p-2.5 bg-slate-50/80 border border-slate-200 rounded-xl min-h-[44px]">
                   {skills.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md shadow-2xs"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg shadow-2xs"
                     >
-                      <Tag size={12} className="text-blue-500" />
+                      <Tag size={12} className="text-[#1677FF]" />
                       {tag}
                       <button
                         type="button"
                         onClick={() => handleRemoveSkill(tag)}
                         className="text-slate-400 hover:text-rose-600 transition-colors ml-0.5 cursor-pointer"
+                        aria-label={`Remove ${tag}`}
                       >
                         ×
                       </button>
@@ -551,52 +467,48 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                     value={skillInput}
                     onChange={(e) => setSkillInput(e.target.value)}
                     onKeyDown={handleAddSkill}
-                    placeholder={skills.length === 0 ? 'e.g. Next.js, Docker, Kubernetes...' : 'Add more...'}
-                    className="flex-1 min-w-[120px] text-xs bg-transparent focus:outline-none px-1 text-slate-900"
+                    placeholder={
+                      skills.length === 0 ? 'e.g. Next.js, Docker, Kubernetes...' : 'Add skill...'
+                    }
+                    className="flex-1 min-w-[140px] text-xs bg-transparent focus:outline-none px-1.5 text-slate-900"
                   />
                 </div>
               </div>
             </div>
-          </div>
+          </AdminCard>
 
-          {/* Section 4: Curriculum Studio (Modules & Lessons) */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <div>
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-display">
-                  4. Curriculum Studio & Video Stream Tree
-                </h3>
-                <p className="text-[11px] text-slate-500 font-medium">
-                  {modules.length} Module{modules.length !== 1 ? 's' : ''} • {totalLessons} Lesson{totalLessons !== 1 ? 's' : ''} configured
-                </p>
-              </div>
+          {/* Section 2: Curriculum Studio */}
+          <AdminCard
+            title="Curriculum Studio & Streaming Lessons"
+            subtitle={`${modules.length} Module${modules.length !== 1 ? 's' : ''} • ${totalLessons} Lesson${totalLessons !== 1 ? 's' : ''} configured`}
+            action={
               <button
                 type="button"
                 onClick={handleAddModule}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100/80 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1677FF] hover:text-[#0F62E6] bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
               >
                 <Plus size={14} weight="bold" />
-                Add Module
+                <span>Add Module</span>
               </button>
-            </div>
-
+            }
+          >
             <div className="space-y-4">
               {modules.map((mod, modIdx) => (
                 <div
                   key={modIdx}
-                  className="bg-slate-50/70 border border-slate-200/90 rounded-xl p-4 space-y-3"
+                  className="bg-slate-50/75 border border-slate-200/85 rounded-xl p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex-1 flex items-center gap-2">
-                      <span className="w-5 h-5 rounded bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                    <div className="flex-1 flex items-center gap-2.5">
+                      <span className="w-6 h-6 rounded-lg bg-[#1677FF] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                         {modIdx + 1}
                       </span>
                       <input
                         type="text"
                         value={mod.title}
-                        onChange={(e) => handleUpdateModuleTitle(modIdx, e.target.value)}
+                        onChange={(e) => handleUpdateModuleField(modIdx, 'title', e.target.value)}
                         placeholder={`Module ${modIdx + 1} Title`}
-                        className="flex-1 text-xs font-bold text-slate-900 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="flex-1 text-xs font-bold text-slate-900 bg-white border border-slate-200 px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 focus:border-[#1677FF]"
                       />
                     </div>
                     <button
@@ -612,12 +524,11 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                   <input
                     type="text"
                     value={mod.summary || ''}
-                    onChange={(e) => handleUpdateModuleSummary(modIdx, e.target.value)}
+                    onChange={(e) => handleUpdateModuleField(modIdx, 'summary', e.target.value)}
                     placeholder="Short summary of skills acquired in this module..."
-                    className="w-full text-[11px] text-slate-600 bg-white border border-slate-200/80 px-2.5 py-1 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full text-[11px] text-slate-600 bg-white border border-slate-200/80 px-3 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 focus:border-[#1677FF]"
                   />
 
-                  {/* Lessons list */}
                   <div className="space-y-2 pl-4 border-l-2 border-slate-200 pt-1">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                       Module Lessons ({mod.lessons?.length || 0})
@@ -626,10 +537,10 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                     {mod.lessons.map((lesson, lessonIdx) => (
                       <div
                         key={lessonIdx}
-                        className="bg-white border border-slate-200/80 rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center gap-2.5"
+                        className="bg-white border border-slate-200/80 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center gap-2.5"
                       >
-                        <div className="flex items-center gap-2 flex-1">
-                          <FilmStrip size={14} className="text-slate-400 shrink-0" />
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <FilmStrip size={15} className="text-slate-400 shrink-0" />
                           <input
                             type="text"
                             value={lesson.title}
@@ -637,7 +548,7 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                               handleUpdateLesson(modIdx, lessonIdx, 'title', e.target.value)
                             }
                             placeholder="Lesson Title"
-                            className="flex-1 text-xs text-slate-800 font-medium focus:outline-none"
+                            className="flex-1 min-w-0 text-xs text-slate-800 font-medium focus:outline-none"
                           />
                         </div>
 
@@ -651,7 +562,7 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                                 handleUpdateLesson(modIdx, lessonIdx, 'duration', e.target.value)
                               }
                               placeholder="20m"
-                              className="w-14 text-[11px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 focus:outline-none font-mono"
+                              className="w-14 text-[11px] text-slate-700 border border-slate-200 rounded-md px-1.5 py-0.5 focus:outline-none font-mono"
                             />
                           </div>
 
@@ -662,7 +573,7 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                               onChange={(e) =>
                                 handleUpdateLesson(modIdx, lessonIdx, 'isPreview', e.target.checked)
                               }
-                              className="rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer"
+                              className="rounded border-slate-300 text-[#1677FF] focus:ring-0 cursor-pointer"
                             />
                             <span>Free Preview</span>
                           </label>
@@ -682,28 +593,166 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                     <button
                       type="button"
                       onClick={() => handleAddLesson(modIdx)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 pt-1 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1677FF] hover:text-[#0F62E6] pt-1 cursor-pointer"
                     >
                       <Plus size={12} weight="bold" />
-                      Add Lesson to Module {modIdx + 1}
+                      <span>Add Lesson to Module {modIdx + 1}</span>
                     </button>
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          </AdminCard>
+        </div>
 
-          {/* Section 5: State & Lifecycle */}
-          <div className="space-y-4 pt-2">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-display">
-                5. Publication & Archival Status
-              </h3>
-              <span className="text-[11px] text-slate-400">Discoverability governance</span>
+        {/* Right Side Column: Pricing, Faculty/Media, Lifecycle */}
+        <div className="lg:col-span-4 space-y-5 min-w-0">
+          {/* Pricing & Commercials */}
+          <AdminCard
+            title="Commercials & Credentials"
+            subtitle="Tuition pricing and partner certificate"
+            action={
+              discountPercent > 0 ? (
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/70">
+                  {discountPercent}% OFF
+                </span>
+              ) : undefined
+            }
+          >
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">
+                  Discounted / Offer Price (INR) *
+                </label>
+                <div className="relative">
+                  <CurrencyInr size={15} className="absolute left-3 top-3 text-slate-400" />
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="4999"
+                    className={`${INPUT_CLASS} pl-8`}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">
+                  Original Listing Price (INR) *
+                </label>
+                <div className="relative">
+                  <CurrencyInr size={15} className="absolute left-3 top-3 text-slate-400" />
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={originalPrice}
+                    onChange={(e) => setOriginalPrice(e.target.value)}
+                    placeholder="9999"
+                    className={`${INPUT_CLASS} pl-8`}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Certification Name</label>
+                <input
+                  type="text"
+                  value={certificateType}
+                  onChange={(e) => setCertificateType(e.target.value)}
+                  placeholder="CareerCatch Industry Verified Certificate"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">
+                  Corporate / Co-Brand Partner
+                </label>
+                <input
+                  type="text"
+                  value={partner}
+                  onChange={(e) => setPartner(e.target.value)}
+                  placeholder="e.g. AWS Partner Network / Google Cloud"
+                  className={INPUT_CLASS}
+                />
+              </div>
             </div>
+          </AdminCard>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="flex items-start gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100/60 transition-colors">
+          {/* Faculty & Course Branding */}
+          <AdminCard
+            title="Faculty & Course Branding"
+            subtitle="Instructor details and catalog imagery"
+          >
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Lead Instructor *</label>
+                <input
+                  type="text"
+                  required
+                  value={instructor}
+                  onChange={(e) => setInstructor(e.target.value)}
+                  placeholder="e.g. Priya Sharma, Principal Architect"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">
+                  Instructor Avatar Image URL
+                </label>
+                <div className="flex items-center gap-2.5">
+                  {instructorAvatar.trim() && (
+                    <img
+                      src={instructorAvatar}
+                      alt={instructor || 'Instructor avatar'}
+                      className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100"
+                    />
+                  )}
+                  <input
+                    type="url"
+                    value={instructorAvatar}
+                    onChange={(e) => setInstructorAvatar(e.target.value)}
+                    placeholder="https://images.unsplash.com/photo-..."
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Course Thumbnail URL</label>
+                <input
+                  type="url"
+                  value={thumbnail}
+                  onChange={(e) => setThumbnail(e.target.value)}
+                  placeholder="https://images.unsplash.com/photo-..."
+                  className={INPUT_CLASS}
+                />
+                {thumbnail.trim() && (
+                  <div className="mt-2 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video">
+                    <img
+                      src={thumbnail}
+                      alt={title || 'Course thumbnail preview'}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </AdminCard>
+
+          {/* Publication & Archival Status */}
+          <AdminCard
+            title="Publication & Archival"
+            subtitle="Discoverability and catalog lifecycle"
+          >
+            <div className="space-y-3">
+              <label className="flex items-start gap-3 p-3.5 bg-slate-50/85 border border-slate-200/80 rounded-xl cursor-pointer hover:bg-slate-100/70 transition-colors">
                 <input
                   type="checkbox"
                   disabled={isArchived}
@@ -717,12 +766,13 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                     <span className="text-xs font-bold text-slate-900">Publish to Catalog</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                    Make this course visible to students on the public store and eligible for new enrollments.
+                    Make this course visible to students on the public store and eligible for new
+                    enrollments.
                   </p>
                 </div>
               </label>
 
-              <label className="flex items-start gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100/60 transition-colors">
+              <label className="flex items-start gap-3 p-3.5 bg-slate-50/85 border border-slate-200/80 rounded-xl cursor-pointer hover:bg-slate-100/70 transition-colors">
                 <input
                   type="checkbox"
                   checked={isArchived}
@@ -739,35 +789,47 @@ export function CourseEditor({ course, isOpen, onClose, onSaved }: CourseEditorP
                     <span className="text-xs font-bold text-slate-900">Archive Course</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                    Soft-retire from catalog. Existing enrolled students retain permanent lifetime access, but no new purchases can be made.
+                    Soft-retire from catalog. Existing enrolled students retain permanent lifetime
+                    access, but no new purchases can be made.
                   </p>
                 </div>
               </label>
             </div>
-          </div>
-        </form>
+          </AdminCard>
+        </div>
+      </div>
 
-        {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-slate-200/80 bg-slate-50/70 flex items-center justify-between">
+      {/* Bottom Footer Action Bar */}
+      <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200/75">
+        <span className="text-xs text-slate-400 font-medium">
+          {isEditing
+            ? `Editing Course #${course?.id} • ${modules.length} module${modules.length !== 1 ? 's' : ''}, ${totalLessons} lesson${totalLessons !== 1 ? 's' : ''}`
+            : `Drafting new course • ${modules.length} module${modules.length !== 1 ? 's' : ''}, ${totalLessons} lesson${totalLessons !== 1 ? 's' : ''}`}
+        </span>
+
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3.5 py-2 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
           >
-            Cancel
+            <ArrowLeft size={14} weight="bold" />
+            <span>Cancel</span>
           </button>
 
           <button
-            onClick={handleSubmit}
+            type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#1677FF] hover:bg-[#0F62E6] text-white text-xs font-semibold shadow-sm shadow-[#1677FF]/25 transition-colors cursor-pointer disabled:opacity-50"
           >
-            <FloppyDisk size={16} weight="bold" />
-            {submitting ? 'Saving Course...' : isEditing ? 'Update Course' : 'Create Course'}
+            <FloppyDisk size={15} weight="bold" />
+            <span>
+              {submitting ? 'Saving Course...' : isEditing ? 'Update Course' : 'Create Course'}
+            </span>
           </button>
         </div>
       </div>
-    </div>
+    </form>
   )
 }
