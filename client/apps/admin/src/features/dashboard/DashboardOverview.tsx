@@ -11,7 +11,6 @@ import {
   GraduationCap,
   EnvelopeSimple,
   CalendarCheck,
-  CalendarBlank,
   ArrowRight,
   WarningCircle,
   ArrowClockwise,
@@ -45,31 +44,23 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
     queryFn: ({ signal }) => adminApi.listDemos(undefined, signal),
   })
 
-  const eventsQuery = useQuery({
-    queryKey: ['admin', 'events'],
-    queryFn: ({ signal }) => adminApi.listEvents(signal),
-  })
-
   const loading =
     studentsQuery.isPending ||
     coursesQuery.isPending ||
     enquiriesQuery.isPending ||
-    demosQuery.isPending ||
-    eventsQuery.isPending
+    demosQuery.isPending
 
   const allFailed =
     studentsQuery.isError &&
     coursesQuery.isError &&
     enquiriesQuery.isError &&
-    demosQuery.isError &&
-    eventsQuery.isError
+    demosQuery.isError
 
   const firstError =
     studentsQuery.error ||
     coursesQuery.error ||
     enquiriesQuery.error ||
-    demosQuery.error ||
-    eventsQuery.error
+    demosQuery.error
 
   const error = allFailed
     ? firstError instanceof Error
@@ -83,7 +74,6 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
       coursesQuery.refetch(),
       enquiriesQuery.refetch(),
       demosQuery.refetch(),
-      eventsQuery.refetch(),
     ])
   }
 
@@ -103,17 +93,12 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
     demosTotal: demosQuery.data
       ? demosQuery.data.meta?.total ?? demosQuery.data.data.length
       : null,
-    events: eventsQuery.data || [],
   }
 
   const newEnquiriesCount = data.enquiries.filter((e) => e.status === 'NEW').length
   const contactedEnquiriesCount = data.enquiries.filter((e) => e.status === 'CONTACTED').length
   const enrolledEnquiriesCount = data.enquiries.filter((e) => e.status === 'ENROLLED').length
   const pendingDemosCount = data.demos.filter((d) => d.status === 'PENDING').length
-  const totalWorkshopRegistrations = data.events.reduce(
-    (acc, curr) => acc + (curr.registeredCount || 0),
-    0
-  )
 
   if (loading) {
     return (
@@ -183,7 +168,7 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
       label: 'Pending Demos',
       value: String(pendingDemosCount),
       total: `/ ${data.demosTotal ?? 0} total`,
-      note: '1-on-1 sessions to schedule',
+      note: 'Demo requests to review',
       icon: CalendarCheck,
       iconBg: 'bg-indigo-50 text-indigo-600',
       tab: 'demos' as AdminTab,
@@ -194,46 +179,35 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
 
   return (
     <div className="space-y-5 w-full min-w-0">
-      {/* ─── TOP ACTION & STATUS BAR ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[13px] text-slate-500 font-medium">Status:</span>
-          <StatusBadge status="ACTIVE" customLabel="Operations Live" size="md" />
-          <span className="text-xs text-slate-400 hidden md:inline">
-            {data.coursesPublished ?? 0} live courses · {newEnquiriesCount} new leads ·{' '}
-            {pendingDemosCount} pending demos
-          </span>
-        </div>
+      {/* ─── TOP ACTION BAR ─── */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => onNavigateTab('courses')}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200/60 text-[#1677FF] text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <Plus size={14} weight="bold" />
+          <span>Manage Courses</span>
+        </button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigateTab('courses')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200/60 text-[#1677FF] text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <Plus size={14} weight="bold" />
-            <span>Manage Courses</span>
-          </button>
+        <button
+          type="button"
+          onClick={() => onNavigateTab('enquiries')}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <span>Review Leads</span>
+          <ArrowRight size={13} weight="bold" />
+        </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigateTab('enquiries')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <span>Review Leads</span>
-            <ArrowRight size={13} weight="bold" />
-          </button>
-
-          <button
-            type="button"
-            onClick={loadDashboardData}
-            className="p-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
-            title="Refresh overview"
-            aria-label="Refresh overview"
-          >
-            <ArrowClockwise size={16} weight="bold" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={loadDashboardData}
+          className="p-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+          title="Refresh overview"
+          aria-label="Refresh overview"
+        >
+          <ArrowClockwise size={16} weight="bold" />
+        </button>
       </div>
 
       {/* ─── INTERACTIVE KPI CARDS ─── */}
@@ -369,71 +343,36 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
           )}
         </AdminCard>
 
-        {/* Right (5 Cols): Workshops & Quick Actions */}
+        {/* Right (5 Cols): Quick Shortcuts */}
         <div className="lg:col-span-5 space-y-5">
-          <AdminCard
-            title="Workshops & Events"
-            subtitle={`${totalWorkshopRegistrations} total registrations`}
-            action={
-              <button
-                type="button"
-                onClick={() => onNavigateTab('events')}
-                className="text-xs font-semibold text-[#1677FF] hover:text-[#0F62E6] inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span>Manage</span>
-                <ArrowRight size={13} weight="bold" />
-              </button>
-            }
-          >
-            <div className="space-y-2.5">
-              {data.events.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">
-                  No workshops scheduled yet.
-                </div>
-              ) : (
-                data.events.slice(0, 3).map((evt) => (
-                  <div
-                    key={evt.id}
-                    className="p-3.5 rounded-xl bg-slate-50/85 border border-slate-200/60 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-[#1677FF] text-white flex items-center justify-center shrink-0">
-                        <CalendarBlank size={17} weight="bold" />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="text-[13px] font-bold text-slate-900 truncate">
-                          {evt.title}
-                        </h4>
-                        <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500">
-                          <span
-                            className={
-                              evt.isPublished
-                                ? 'text-emerald-600 font-semibold'
-                                : 'text-amber-600 font-semibold'
-                            }
-                          >
-                            {evt.isPublished ? 'Live' : 'Draft'}
-                          </span>
-                          <span>·</span>
-                          <span className="truncate">{evt.speakerName}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <span className="text-sm font-bold text-slate-900 tabular-nums block">
-                        {evt.registeredCount || 0}
-                      </span>
-                      <span className="text-[10px] text-slate-400">seats</span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </AdminCard>
-
           <AdminCard title="Quick Shortcuts">
             <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('courses')}
+                className="p-3.5 rounded-xl bg-slate-50/85 border border-slate-200/60 hover:border-blue-200 hover:bg-blue-50/40 text-left transition-all cursor-pointer group"
+              >
+                <GraduationCap
+                  size={18}
+                  className="text-slate-400 group-hover:text-[#1677FF] mb-1.5"
+                />
+                <div className="text-[13px] font-bold text-slate-900">Courses</div>
+                <div className="text-[11px] text-slate-400">Catalog &amp; curriculum</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab('students')}
+                className="p-3.5 rounded-xl bg-slate-50/85 border border-slate-200/60 hover:border-blue-200 hover:bg-blue-50/40 text-left transition-all cursor-pointer group"
+              >
+                <Users
+                  size={18}
+                  className="text-slate-400 group-hover:text-[#1677FF] mb-1.5"
+                />
+                <div className="text-[13px] font-bold text-slate-900">Students</div>
+                <div className="text-[11px] text-slate-400">Directory &amp; access</div>
+              </button>
+
               <button
                 type="button"
                 onClick={() => onNavigateTab('audit-logs')}

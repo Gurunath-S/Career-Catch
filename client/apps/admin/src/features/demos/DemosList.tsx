@@ -188,7 +188,7 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
             </div>
             <div>
               <h2 className="text-[15px] font-bold text-slate-900">
-                Coordinate 1-on-1 Demo Session
+                Manage Course Demo Request
               </h2>
               <p className="text-[11px] text-slate-400">
                 Learner: {selectedDemo.fullName} ({selectedDemo.email})
@@ -331,7 +331,7 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
                   label="Time"
                   value={viewingDemo.preferredTime || 'Flexible Timing'}
                 />
-                <KeyValueRow label="Format" value="1-on-1 Live Video" />
+                <KeyValueRow label="Format" value="Limited-Time Course Demo" />
               </AdminCard>
 
               <AdminCard title="Learner Snapshot">
@@ -477,7 +477,7 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
     <div className="space-y-5 w-full min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-slate-500">
-          Coordinate 1-on-1 counseling sessions, assign meeting links, and record evaluation notes.
+          Review course demo access requests, update access status, and record evaluation notes.
         </p>
 
         <button
@@ -598,7 +598,7 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
             <CalendarCheck size={32} className="text-slate-300" />
             <span className="font-semibold text-slate-600">No demo requests found</span>
             <p className="text-[11px] text-slate-400">
-              Requests submitted through the 1-on-1 booking portal will populate here.
+              Requests submitted through the course demo form will populate here.
             </p>
           </div>
         ) : (
