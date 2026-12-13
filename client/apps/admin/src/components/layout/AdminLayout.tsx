@@ -6,7 +6,6 @@ import {
   Users,
   EnvelopeSimple,
   CalendarCheck,
-  CalendarBlank,
   ClockCounterClockwise,
   Gear,
   SignOut,
@@ -26,7 +25,6 @@ export type AdminTab =
   | 'students'
   | 'enquiries'
   | 'demos'
-  | 'events'
   | 'audit-logs'
   | 'settings'
 
@@ -53,8 +51,7 @@ const MAIN_MENU_ITEMS: NavItem[] = [
 
 const ADMISSIONS_SUB_ITEMS: NavItem[] = [
   { id: 'enquiries', label: 'Inquiries & Leads', icon: EnvelopeSimple },
-  { id: 'demos', label: '1-on-1 Demos', icon: CalendarCheck },
-  { id: 'events', label: 'Workshops & Events', icon: CalendarBlank },
+  { id: 'demos', label: 'Demo Requests', icon: CalendarCheck },
 ]
 
 const OTHER_DIRECT_ITEMS: NavItem[] = [
@@ -67,8 +64,7 @@ const TAB_TITLES: Record<AdminTab, string> = {
   courses: 'Courses',
   students: 'Students & Enrollments',
   enquiries: 'Inquiries & Leads',
-  demos: '1-on-1 Demo Requests',
-  events: 'Workshops & Events',
+  demos: 'Course Demo Requests',
   'audit-logs': 'Audit Logs',
   settings: 'Platform Settings',
 }
@@ -425,10 +421,6 @@ export function AdminLayout({
             >
               <List size={20} weight="bold" />
             </button>
-
-            <h1 className="text-lg sm:text-[21px] font-bold text-slate-900 tracking-tight truncate">
-              {activeHeaderTitle}
-            </h1>
           </div>
 
           {/* Right Header Controls matching reference */}
@@ -491,7 +483,7 @@ export function AdminLayout({
                       }}
                       className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-between cursor-pointer"
                     >
-                      <span className="text-xs text-slate-700 font-medium">Pending 1-on-1 Demos</span>
+                      <span className="text-xs text-slate-700 font-medium">Pending Demo Requests</span>
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-[#1677FF]">
                         {alertsCount.pendingDemos}
                       </span>
@@ -581,7 +573,12 @@ export function AdminLayout({
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-7 w-full min-w-0">
-          <div className="w-full min-w-0">{children}</div>
+          <div className="w-full min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mb-4 sm:mb-5">
+              {activeHeaderTitle}
+            </h1>
+            {children}
+          </div>
         </main>
       </div>
     </div>
