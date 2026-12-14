@@ -12,6 +12,40 @@ import { COURSES, MENTORS, FAQS, TESTIMONIALS, PROJECTS } from '@/lib/constants'
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1'
 
+const CLIENT_CACHE_TTL_MS = 60_000
+const PAGINATED_CACHE_TTL_MS = 30_000
+const clientCache = new Map<string, { value: unknown; expiresAt: number }>()
+const inFlightRequests = new Map<string, Promise<unknown>>()
+
+function withClientCache<T>(key: string, ttlMs: number, fetcher: () => Promise<T>): Promise<T> {
+  if (typeof window === 'undefined') {
+    return fetcher()
+  }
+
+  const now = Date.now()
+  const cached = clientCache.get(key)
+  if (cached && cached.expiresAt > now) {
+    return Promise.resolve(cached.value as T)
+  }
+
+  const pending = inFlightRequests.get(key)
+  if (pending) {
+    return pending as Promise<T>
+  }
+
+  const promise = fetcher()
+    .then((result) => {
+      clientCache.set(key, { value: result, expiresAt: Date.now() + ttlMs })
+      return result
+    })
+    .finally(() => {
+      inFlightRequests.delete(key)
+    })
+
+  inFlightRequests.set(key, promise)
+  return promise
+}
+
 export interface PaginationMeta {
   page: number
   limit: number
@@ -36,17 +70,19 @@ export interface CoursesQueryParams {
 }
 
 async function fetchWithFallback<T>(endpoint: string, fallbackData: T): Promise<T> {
-  try {
-    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-      next: { revalidate: 60 },
-      headers: { 'Content-Type': 'application/json' },
-    })
-    if (!res.ok) return fallbackData
-    const json = await res.json()
-    return (json.data ?? json) as T
-  } catch {
-    return fallbackData
-  }
+  return withClientCache(`fallback:${endpoint}`, CLIENT_CACHE_TTL_MS, async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+        next: { revalidate: 60 },
+        headers: { 'Content-Type': 'application/json' },
+      })
+      if (!res.ok) return fallbackData
+      const json = await res.json()
+      return (json.data ?? json) as T
+    } catch {
+      return fallbackData
+    }
+  })
 }
 function getAuthHeaders(): HeadersInit {
   const headers: Record<string, string> = {
@@ -83,106 +119,110 @@ export const apiService = {
     }
     if (params.sortBy) qs.set('sortBy', params.sortBy)
 
-    try {
-      const res = await fetch(`${API_BASE_URL}/courses?${qs.toString()}`, {
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-      })
-      if (res.ok) {
-        const json = await res.json()
-        if (Array.isArray(json.data) && json.meta) {
-          if (json.data.length > 0) {
-            return { data: json.data as Course[], meta: json.meta as PaginationMeta }
-          }
-          const hasFilters = Boolean(
-            (params.category && params.category !== 'All') ||
-              params.search?.trim() ||
-              params.topic?.trim() ||
-              (params.level && params.level !== 'All') ||
-              (params.certificateType && params.certificateType !== 'All')
-          )
-          if (hasFilters) {
-            const probeRes = await fetch(`${API_BASE_URL}/courses?limit=1`, {
-              cache: 'no-store',
-              headers: { 'Content-Type': 'application/json' },
-            }).catch(() => null)
-            const probeJson = probeRes?.ok ? await probeRes.json().catch(() => null) : null
-            if (Array.isArray(probeJson?.data) && probeJson.data.length > 0) {
-              return { data: [], meta: json.meta as PaginationMeta }
+    const cacheKey = `paginated:${qs.toString()}`
+    return withClientCache(cacheKey, PAGINATED_CACHE_TTL_MS, async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/courses?${qs.toString()}`, {
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+        })
+        if (res.ok) {
+          const json = await res.json()
+          if (Array.isArray(json.data) && json.meta) {
+            if (json.data.length > 0) {
+              return { data: json.data as Course[], meta: json.meta as PaginationMeta }
+            }
+            const hasFilters = Boolean(
+              (params.category && params.category !== 'All') ||
+                params.search?.trim() ||
+                params.topic?.trim() ||
+                (params.level && params.level !== 'All') ||
+                (params.certificateType && params.certificateType !== 'All')
+            )
+            if (hasFilters) {
+              const probeRes = await fetch(`${API_BASE_URL}/courses?limit=1`, {
+                cache: 'no-store',
+                headers: { 'Content-Type': 'application/json' },
+              }).catch(() => null)
+              const probeJson = probeRes?.ok ? await probeRes.json().catch(() => null) : null
+              if (Array.isArray(probeJson?.data) && probeJson.data.length > 0) {
+                return { data: [], meta: json.meta as PaginationMeta }
+              }
             }
           }
         }
+      } catch {
+        // Fallback to local constants pagination below
       }
-    } catch {
-      // Fallback to local constants pagination below
-    }
 
-    // Fallback pagination over local COURSES when API is unavailable or DB has no courses
-    const filtered = COURSES.filter((c) => {
-      if (params.category && params.category !== 'All') {
-        const reqCat = params.category.toLowerCase()
-        const courseCat = c.category.toLowerCase()
-        const catMatch =
-          courseCat.includes(reqCat) ||
-          reqCat.includes(courseCat) ||
-          (reqCat === 'cloud' && (courseCat.includes('cloud') || courseCat.includes('devops')))
-        if (!catMatch) return false
+      // Fallback pagination over local COURSES when API is unavailable or DB has no courses
+      const filtered = COURSES.filter((c) => {
+        if (params.category && params.category !== 'All') {
+          const reqCat = params.category.toLowerCase()
+          const courseCat = c.category.toLowerCase()
+          const catMatch =
+            courseCat.includes(reqCat) ||
+            reqCat.includes(courseCat) ||
+            (reqCat === 'cloud' && (courseCat.includes('cloud') || courseCat.includes('devops')))
+          if (!catMatch) return false
+        }
+        if (params.search?.trim()) {
+          const q = params.search.toLowerCase().trim()
+          const matchTitle = c.title.toLowerCase().includes(q)
+          const matchCat = c.category.toLowerCase().includes(q)
+          const matchDesc = (c.description || '').toLowerCase().includes(q)
+          const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(q))
+          if (!matchTitle && !matchCat && !matchDesc && !matchSkills) return false
+        }
+        if (params.topic?.trim()) {
+          const t = params.topic.toLowerCase().trim()
+          const matchTitle = c.title.toLowerCase().includes(t)
+          const matchCat = c.category.toLowerCase().includes(t)
+          const matchDesc = (c.description || '').toLowerCase().includes(t)
+          const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(t))
+          if (!matchTitle && !matchCat && !matchDesc && !matchSkills) return false
+        }
+        if (params.level && params.level !== 'All') {
+          if (c.level?.toLowerCase() !== params.level.toLowerCase()) return false
+        }
+        if (params.certificateType && params.certificateType !== 'All') {
+          if (c.certificateType !== params.certificateType) return false
+        }
+        return true
+      }).sort((a, b) => {
+        if (params.sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
+        if (params.sortBy === 'newest') return b.id - a.id
+        return (b.reviews || 0) - (a.reviews || 0)
+      })
+
+      const total = filtered.length
+      const totalPages = Math.max(1, Math.ceil(total / limit))
+      const safePage = Math.min(page, totalPages)
+      const start = (safePage - 1) * limit
+      return {
+        data: filtered.slice(start, start + limit),
+        meta: { page: safePage, limit, total, totalPages },
       }
-      if (params.search?.trim()) {
-        const q = params.search.toLowerCase().trim()
-        const matchTitle = c.title.toLowerCase().includes(q)
-        const matchCat = c.category.toLowerCase().includes(q)
-        const matchDesc = (c.description || '').toLowerCase().includes(q)
-        const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(q))
-        if (!matchTitle && !matchCat && !matchDesc && !matchSkills) return false
-      }
-      if (params.topic?.trim()) {
-        const t = params.topic.toLowerCase().trim()
-        const matchTitle = c.title.toLowerCase().includes(t)
-        const matchCat = c.category.toLowerCase().includes(t)
-        const matchDesc = (c.description || '').toLowerCase().includes(t)
-        const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(t))
-        if (!matchTitle && !matchCat && !matchDesc && !matchSkills) return false
-      }
-      if (params.level && params.level !== 'All') {
-        if (c.level?.toLowerCase() !== params.level.toLowerCase()) return false
-      }
-      if (params.certificateType && params.certificateType !== 'All') {
-        if (c.certificateType !== params.certificateType) return false
-      }
-      return true
-    }).sort((a, b) => {
-      if (params.sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
-      if (params.sortBy === 'newest') return b.id - a.id
-      return (b.reviews || 0) - (a.reviews || 0)
     })
-
-    const total = filtered.length
-    const totalPages = Math.max(1, Math.ceil(total / limit))
-    const safePage = Math.min(page, totalPages)
-    const start = (safePage - 1) * limit
-    return {
-      data: filtered.slice(start, start + limit),
-      meta: { page: safePage, limit, total, totalPages },
-    }
   },
 
   async getCourseBySlug(slug: string): Promise<Course | null> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/courses/${slug}`, {
-        next: { revalidate: 60 },
-        headers: { 'Content-Type': 'application/json' },
-      })
-      if (!res.ok) {
-        // Fallback search in constants
-        const found = COURSES.find((c) => String(c.id) === slug || c.slug === slug)
-        return found || null
+    return withClientCache(`course:${slug}`, CLIENT_CACHE_TTL_MS, async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/courses/${slug}`, {
+          next: { revalidate: 60 },
+          headers: { 'Content-Type': 'application/json' },
+        })
+        if (!res.ok) {
+          const found = COURSES.find((c) => String(c.id) === slug || c.slug === slug)
+          return found || null
+        }
+        const json = await res.json()
+        return json.data
+      } catch {
+        return COURSES.find((c) => String(c.id) === slug || c.slug === slug) || null
       }
-      const json = await res.json()
-      return json.data
-    } catch {
-      return COURSES.find((c) => String(c.id) === slug || c.slug === slug) || null
-    }
+    })
   },
 
   async getMentors(): Promise<Mentor[]> {

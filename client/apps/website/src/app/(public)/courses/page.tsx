@@ -224,9 +224,14 @@ function CoursesPageContent() {
 
   const useClientCatalogFiltering = Boolean(selectedRole || (viewMode === 'skills' && selectedTopic))
 
+  const prevSearchRef = React.useRef(searchQuery)
+
   // Fetch paginated courses from backend API (for standard course/category browsing)
   // or compute precise role/skill matches across live courses
   React.useEffect(() => {
+    const searchChanged = prevSearchRef.current !== searchQuery
+    prevSearchRef.current = searchQuery
+
     if (useClientCatalogFiltering) {
       const matched = allCourses
         .filter((c) => {
@@ -267,7 +272,7 @@ function CoursesPageContent() {
     }
 
     let active = true
-    const timer = setTimeout(async () => {
+    const runFetch = async () => {
       setLoadingPage(true)
       try {
         const res = await apiService.getCoursesPaginated({
@@ -289,11 +294,19 @@ function CoursesPageContent() {
       } finally {
         if (active) setLoadingPage(false)
       }
-    }, 150)
+    }
 
+    if (searchChanged) {
+      const timer = setTimeout(runFetch, 150)
+      return () => {
+        active = false
+        clearTimeout(timer)
+      }
+    }
+
+    void runFetch()
     return () => {
       active = false
-      clearTimeout(timer)
     }
   }, [
     useClientCatalogFiltering,

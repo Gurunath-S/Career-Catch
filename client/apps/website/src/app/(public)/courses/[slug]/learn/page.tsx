@@ -14,8 +14,9 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const resolvedParams = use(params)
   const slug = resolvedParams.slug
 
-  const [course, setCourse] = useState<Course | null>(null)
-  const [loading, setLoading] = useState(true)
+  const fallbackCourse = COURSES.find((c) => c.slug === slug || String(c.id) === slug) || null
+  const [course, setCourse] = useState<Course | null>(fallbackCourse)
+  const [loading, setLoading] = useState(!fallbackCourse)
 
   useEffect(() => {
     let active = true
