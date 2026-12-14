@@ -116,7 +116,7 @@ const renderFaqItem = (faq: { q: string; a: string }, actualIdx: number) => {
 
 - **Plus / Minus Icon Swap:** Instant transition between Phosphor `Plus` and `Minus` icons with circular background inversion (`bg-slate-100` $\rightarrow$ `bg-blue-700 text-white`).
 - **Smooth Expand / Collapse:** Toggling is instantaneous and clean, preventing layout jank.
-- **Link Hover:** Bottom counseling callout includes an animated right arrow prompt (`Request a Free 15-Minute Counseling Call →`).
+- **Link Hover:** Bottom counseling callout includes an animated right arrow prompt (`Talk to Our expert →`).
 
 ---
 

@@ -7,25 +7,30 @@ import {
   CheckCircle,
   CircleNotch,
   PaperPlaneRight,
-  User,
-  EnvelopeSimple,
   PhoneCall,
-  Sparkle,
-  GraduationCap,
-  Clock,
   WhatsappLogo,
-  Buildings,
-  FileText,
+  MapPin,
+  Check,
+  EnvelopeSimple,
 } from '@phosphor-icons/react'
 
 const TRACK_OPTIONS = [
-  { id: 'fullstack', label: 'Full Stack Web', category: 'Web Dev' },
-  { id: 'datascience', label: 'Data Science & AI', category: 'AI & Data' },
-  { id: 'uiux', label: 'UI/UX Design', category: 'Design' },
-  { id: 'cloud', label: 'Cloud Computing (AWS)', category: 'Cloud' },
-  { id: 'reactnode', label: 'React & Node.js', category: 'Frontend' },
-  { id: 'devops', label: 'DevOps & CI/CD', category: 'Infra' },
+  'Full Stack Web',
+  'Data Science & AI',
+  'UI/UX Design',
+  'Cloud Computing (AWS)',
+  'React & Node.js',
+  'DevOps & CI/CD',
 ]
+
+const HIGHLIGHTS = [
+  'Syllabus breakdown and prerequisite guidance for your background',
+  'Help picking the right self-paced course and project path',
+  'Support with course demo access and instant enrollment',
+]
+
+const FIELD_CLASS =
+  'w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#101B3C] placeholder:text-[#667085] text-sm focus:outline-none focus:bg-white focus:border-[#155EEF] focus:ring-2 focus:ring-[#155EEF]/15 transition-all'
 
 export default function EnquiryCTA() {
   const [fullName, setFullName] = useState('')
@@ -33,7 +38,7 @@ export default function EnquiryCTA() {
   const [phone, setPhone] = useState('')
   const [college, setCollege] = useState('')
   const [currentYear, setCurrentYear] = useState('3rd Year / 4th Year')
-  const [selectedTrack, setSelectedTrack] = useState('Full Stack Web')
+  const [selectedTrack, setSelectedTrack] = useState(TRACK_OPTIONS[0])
   const [message, setMessage] = useState('')
 
   const [loading, setLoading] = useState(false)
@@ -45,7 +50,9 @@ export default function EnquiryCTA() {
     if (!fullName.trim()) errs.fullName = 'Please enter your full name.'
     if (!email.trim() || !email.includes('@')) errs.email = 'Please provide a valid email address.'
     const cleanedPhone = phone.replace(/\D/g, '')
-    if (!cleanedPhone || cleanedPhone.length < 10) errs.phone = 'Please provide a valid 10-digit phone number.'
+    if (!cleanedPhone || cleanedPhone.length < 10) {
+      errs.phone = 'Please provide a valid 10-digit phone number.'
+    }
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -78,375 +85,325 @@ export default function EnquiryCTA() {
   return (
     <section
       id="enquiry"
-      className="py-20 md:py-28 bg-gradient-to-b from-[#F0F6FF]/70 via-white to-[#F0F6FF]/60 text-slate-800 border-b border-slate-200/80 relative"
+      className="section-pad bg-[#F0F6FF] text-[#101B3C] border-b border-[#DBEAFE] relative"
     >
       {/* Anchor targets so #contact and #enroll also point directly here */}
-      <div id="contact" className="absolute -top-10" />
-      <div id="enroll" className="absolute -top-10" />
+      <div id="contact" className="absolute -top-16" />
+      <div id="enroll" className="absolute -top-16" />
 
       <div className="container relative z-10">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14 md:mb-16">
-          <div className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold tracking-wide uppercase mb-3">
-            <span>Course Enquiry &amp; Admissions</span>
-          </div>
-
-          <h2 className="font-['Plus_Jakarta_Sans'] text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-4 leading-tight">
-            Start Your Tech Career Journey Today
+        {/* Section Heading matching other page sections */}
+        <div className="text-center max-w-2xl mx-auto mb-12 md:mb-14">
+          <p className="text-eyebrow mb-2">Course Enquiry</p>
+          <h2 className="font-['Plus_Jakarta_Sans'] text-3xl md:text-5xl font-extrabold tracking-tight text-[#101B3C] mb-4 leading-tight">
+            Find the Right Course for Your Goal
           </h2>
-
-          <p className="font-['Inter'] text-base md:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto">
-            Speak directly with our senior mentors and career advisors. Get a personalized roadmap, course syllabus, and curriculum details in minutes.
+          <p className="font-['Inter'] text-base md:text-lg text-[#475467] leading-relaxed">
+            Have questions before enrolling? Compare syllabi, prerequisites, and course demos with our team.
           </p>
         </div>
 
-        {/* 2-Column Conversion Hub */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start max-w-6xl mx-auto">
-          {/* Left Column: Value Proposition & Direct Contact Hub */}
-          <div className="lg:col-span-5 space-y-6">
-            {/* Value Props Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm">
-              <h3 className="font-['Plus_Jakarta_Sans'] text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <Sparkle size={20} weight="fill" className="text-amber-500" />
-                <span>What You Get in Your Session</span>
-              </h3>
+        <div
+          id="enrollment-form-card"
+          className="w-full rounded-3xl border border-[#DBEAFE] bg-white shadow-[0_20px_50px_-15px_rgba(21,94,239,0.1)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-all duration-300"
+        >
+          {/* Left Panel: Vibrant Brand Blue (#155EEF) Context & Direct Channels */}
+          <div
+            className="lg:col-span-5 text-white p-8 sm:p-10 lg:p-11 flex flex-col justify-between gap-8 relative overflow-hidden"
+            style={{
+              background: 'linear-gradient(145deg, #155EEF 0%, #1D4ED8 55%, #1E40AF 100%)',
+            }}
+          >
+            {/* Subtle luminous highlights */}
+            <div
+              className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-35 blur-3xl"
+              style={{ background: 'radial-gradient(circle, #60A5FA 0%, transparent 70%)' }}
+            />
+            <div
+              className="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full opacity-20 blur-3xl"
+              style={{ background: 'radial-gradient(circle, #FF9F1C 0%, transparent 70%)' }}
+            />
 
-              <ul className="space-y-4 text-sm text-slate-700">
-                <li className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 mt-0.5 border border-blue-100">
-                    <GraduationCap size={18} weight="fill" />
-                  </div>
-                  <div>
-                    <strong className="block text-slate-900 font-semibold">Personalized Career Roadmap</strong>
-                    <span className="text-slate-500 text-xs leading-relaxed">
-                      Personalized timeline mapped to your background and target engineering role.
-                    </span>
-                  </div>
-                </li>
+            <div className="relative z-10 space-y-6">
+              <div className="space-y-2.5">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white text-xs font-bold backdrop-blur-xs">
+                  Guidance &amp; Syllabus Support
+                </span>
+                <h3 className="font-['Plus_Jakarta_Sans'] text-2xl sm:text-[28px] font-extrabold tracking-tight text-white leading-snug">
+                  Not sure which course fits best?
+                </h3>
+                <p className="font-['Inter'] text-sm text-blue-100/95 leading-relaxed">
+                  Tell us your background and target role — we&apos;ll help you pick the right self-paced course and project track.
+                </p>
+              </div>
 
-                <li className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 border border-emerald-100">
-                    <Clock size={18} weight="fill" />
-                  </div>
-                  <div>
-                    <strong className="block text-slate-900 font-semibold">15-Min Priority Callback</strong>
-                    <span className="text-slate-500 text-xs leading-relaxed">
-                      Connect with an active tech practitioner or dedicated academic advisor.
+              <ul className="space-y-3.5 pt-1">
+                {HIGHLIGHTS.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-sm text-white">
+                    <span className="w-5 h-5 rounded-full bg-white/20 border border-white/30 text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <Check size={12} weight="bold" />
                     </span>
-                  </div>
-                </li>
-
-                <li className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5 border border-indigo-100">
-                    <FileText size={18} weight="fill" />
-                  </div>
-                  <div>
-                    <strong className="block text-slate-900 font-semibold">2026 Syllabus &amp; Project Dossier</strong>
-                    <span className="text-slate-500 text-xs leading-relaxed">
-                      Full breakdown of capstone projects, salary data, and hiring partner list.
+                    <span className="leading-snug text-[13px] sm:text-sm text-blue-50 font-medium">
+                      {item}
                     </span>
-                  </div>
-                </li>
-
-                <li className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 mt-0.5 border border-amber-100">
-                    <Sparkle size={18} weight="fill" />
-                  </div>
-                  <div>
-                    <strong className="block text-slate-900 font-semibold">Course Format &amp; Access</strong>
-                    <span className="text-slate-500 text-xs leading-relaxed">
-                      Full walkthrough of recorded HD modules, hands-on projects, and self-paced access.
-                    </span>
-                  </div>
-                </li>
+                  </li>
+                ))}
               </ul>
             </div>
 
-            {/* Direct Helpline & Office Hub Card */}
-            <div className="bg-gradient-to-br from-blue-700 to-indigo-800 text-white rounded-2xl p-6 sm:p-7 shadow-lg shadow-blue-700/15 relative overflow-hidden">
-              <div className="relative z-10 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-blue-200">
-                    Direct Admissions Line
+            {/* Direct Contact Card */}
+            <div className="relative z-10 bg-white/12 backdrop-blur-md rounded-2xl border border-white/20 p-5 space-y-4">
+              <div>
+                <span className="text-[11px] font-semibold text-blue-100/90 block mb-1">
+                  Talk to our team (Mon – Sat, 9 AM – 9 PM IST)
+                </span>
+                <a
+                  href="tel:18008902282"
+                  className="font-['Plus_Jakarta_Sans'] text-xl sm:text-2xl font-extrabold text-white hover:text-blue-100 transition-colors inline-flex items-center gap-2.5"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-white/15 text-[#FF9F1C] flex items-center justify-center border border-white/20">
+                    <PhoneCall size={18} weight="fill" />
                   </span>
-                </div>
+                  <span>1800-890-2282</span>
+                </a>
+              </div>
 
-                <div>
-                  <a
-                    href="tel:18008902282"
-                    className="font-['Plus_Jakarta_Sans'] text-2xl sm:text-3xl font-black text-white hover:text-blue-100 transition-colors flex items-center gap-2"
-                  >
-                    <PhoneCall size={24} weight="fill" className="text-amber-400" />
-                    <span>1800-890-2282</span>
-                  </a>
-                  <p className="text-xs text-blue-100/80 mt-1">
-                    Toll-free • Available Mon – Sat, 9:00 AM – 9:00 PM IST
-                  </p>
-                </div>
+              <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/15">
+                <a
+                  href="https://wa.me/919876543210"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold transition-colors shadow-xs"
+                >
+                  <WhatsappLogo size={16} weight="fill" />
+                  <span>WhatsApp Us</span>
+                </a>
 
-                <div className="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center gap-3">
-                  <a
-                    href="https://wa.me/919876543210"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition-all shadow-sm"
-                  >
-                    <WhatsappLogo size={16} weight="fill" />
-                    <span>Chat on WhatsApp</span>
-                  </a>
+                <a
+                  href="mailto:hello@careercatch.in"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-100 hover:text-white transition-colors"
+                >
+                  <EnvelopeSimple size={15} />
+                  <span>hello@careercatch.in</span>
+                </a>
+              </div>
 
-                  <div className="text-[11px] text-blue-100/90 flex items-center gap-1.5">
-                    <Buildings size={14} weight="fill" />
-                    <span>Hubs: Bengaluru &amp; Hyderabad</span>
-                  </div>
-                </div>
+              <div className="flex items-center gap-1.5 text-[11px] text-blue-100/85">
+                <MapPin size={14} weight="fill" className="text-[#FF9F1C]" />
+                <span>Bengaluru &amp; Hyderabad</span>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Interactive Enrollment & Counseling Form */}
-          <div className="lg:col-span-7">
-            <div
-              id="enrollment-form-card"
-              className="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-blue-900/5 p-6 sm:p-8 md:p-10 relative overflow-hidden transition-all duration-300"
-            >
-              {/* Top Accent Gradient Bar */}
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-amber-500" />
-
-              {submitted ? (
-                <div className="py-8 text-center max-w-md mx-auto">
-                  <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-                    <CheckCircle size={40} weight="fill" />
-                  </div>
-                  <h3 className="font-['Plus_Jakarta_Sans'] text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
-                    Application Received!
-                  </h3>
-                  <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-                    Thank you, <strong className="text-slate-900">{fullName}</strong>! We have dispatched the <strong className="text-blue-700">{selectedTrack}</strong> curriculum dossier to your email.
-                  </p>
-
-                  <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 text-left mb-6 text-xs text-slate-700 space-y-2">
-                    <p className="font-bold text-slate-900">What happens next?</p>
-                    <p className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0 text-[10px]">1</span>
-                      <span>Detailed syllabus &amp; project briefs delivered to <strong>{email}</strong>.</span>
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0 text-[10px]">2</span>
-                      <span>An academic advisor will call you on <strong>{phone}</strong> within 15 minutes.</span>
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0 text-[10px]">3</span>
-                      <span>Course schedule details and batch seat reservation.</span>
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSubmitted(false)
-                      setFullName('')
-                      setEmail('')
-                      setPhone('')
-                      setMessage('')
-                    }}
-                    className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    Submit Another Application
-                  </button>
+          {/* Right Panel: Clean Enquiry Form */}
+          <div className="lg:col-span-7 p-8 sm:p-10 lg:p-12 bg-white">
+            {submitted ? (
+              <div className="h-full flex flex-col items-center justify-center text-center py-8 max-w-md mx-auto">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 border border-emerald-200/80">
+                  <CheckCircle size={32} weight="fill" />
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  {/* Card Header */}
-                  <div className="border-b border-slate-100 pb-5">
-                    <h3 className="font-['Plus_Jakarta_Sans'] text-xl sm:text-2xl font-bold text-slate-900">
-                      Course Enquiry &amp; Admissions
-                    </h3>
-                  </div>
+                <h3 className="font-['Plus_Jakarta_Sans'] text-2xl font-extrabold text-[#101B3C] mb-2">
+                  Enquiry received
+                </h3>
+                <p className="text-sm text-[#475467] mb-6 leading-relaxed">
+                  Thanks, <strong className="text-[#101B3C]">{fullName}</strong>. We have logged your interest in{' '}
+                  <strong className="text-[#155EEF]">{selectedTrack}</strong> and will reach out to{' '}
+                  <strong className="text-[#101B3C]">{email}</strong> shortly.
+                </p>
 
-                  {/* Field 1: Interested Course */}
+                <div className="w-full bg-[#F8FAFC] rounded-2xl p-4 border border-[#E2E8F0] text-left mb-6 text-xs text-[#475467] space-y-2">
+                  <p className="font-semibold text-[#101B3C]">What happens next</p>
+                  <p>1. We share the detailed syllabus and project overview on {email}.</p>
+                  <p>2. An advisor contacts you on {phone} to answer any course questions.</p>
+                  <p>3. You can preview a course demo or enroll anytime for instant access.</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmitted(false)
+                    setFullName('')
+                    setEmail('')
+                    setPhone('')
+                    setMessage('')
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-[#F0F6FF] hover:bg-[#DBEAFE] text-[#101B3C] text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Send another enquiry
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="space-y-1">
+                  <h3 className="font-['Plus_Jakarta_Sans'] text-2xl font-bold text-[#101B3C]">
+                    Request course details
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#667085]">
+                    Pick a course below and tell us how to reach you.
+                  </p>
+                </div>
+
+                {/* Course Chips */}
+                <div className="space-y-2">
+                  <span className="block text-xs font-semibold text-[#101B3C]">
+                    Course of interest <span className="text-[#155EEF]">*</span>
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {TRACK_OPTIONS.map((track) => {
+                      const isSelected = selectedTrack === track
+                      return (
+                        <button
+                          key={track}
+                          type="button"
+                          onClick={() => setSelectedTrack(track)}
+                          className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${isSelected
+                            ? 'bg-[#155EEF] text-white border-[#155EEF] shadow-xs shadow-[#155EEF]/25'
+                            : 'bg-[#F0F6FF]/70 hover:bg-[#EFF6FF] text-[#101B3C] border-[#DBEAFE]'
+                            }`}
+                        >
+                          {track}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Name & Phone */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5">
-                      1. Interested Course <span className="text-blue-700">*</span>
+                    <label htmlFor="form-full-name" className="block text-xs font-semibold text-[#101B3C] mb-1.5">
+                      Full name <span className="text-[#155EEF]">*</span>
                     </label>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {TRACK_OPTIONS.map((track) => {
-                        const isSelected = selectedTrack === track.label
-                        return (
-                          <button
-                            key={track.id}
-                            type="button"
-                            onClick={() => setSelectedTrack(track.label)}
-                            className={`p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between ${isSelected
-                              ? 'bg-blue-50/80 border-blue-600 text-blue-900 shadow-xs'
-                              : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200 text-slate-700'
-                              }`}
-                          >
-                            <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-                              {track.category}
-                            </span>
-                            <span className={`text-xs font-bold mt-1 line-clamp-1 ${isSelected ? 'text-blue-700' : 'text-slate-800'}`}>
-                              {track.label}
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
+                    <input
+                      id="form-full-name"
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="e.g. Vikramaditya Rathore"
+                      className={FIELD_CLASS}
+                    />
+                    {errors.fullName && (
+                      <p className="text-xs text-rose-600 mt-1">{errors.fullName}</p>
+                    )}
                   </div>
 
-                  {/* Field 2 & 3: Personal Contact Information */}
-                  <div className="space-y-4">
-                    <div>
-                      <label htmlFor="form-full-name" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        2. Full Name <span className="text-blue-700">*</span>
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                          <User size={18} />
-                        </div>
-                        <input
-                          id="form-full-name"
-                          type="text"
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder="e.g. Vikramaditya Rathore"
-                          className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white text-sm transition-all shadow-2xs"
-                        />
-                      </div>
-                      {errors.fullName && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.fullName}</p>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* Phone */}
-                      <div>
-                        <label htmlFor="form-phone" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                          Phone Number <span className="text-blue-700">*</span>
-                        </label>
-                        <div className="relative">
-                          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 font-semibold text-xs">
-                            +91
-                          </div>
-                          <input
-                            id="form-phone"
-                            type="tel"
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            placeholder="98765 43210"
-                            className="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white text-sm transition-all shadow-2xs"
-                          />
-                        </div>
-                        {errors.phone && (
-                          <p className="text-xs text-rose-600 mt-1">{errors.phone}</p>
-                        )}
-                      </div>
-
-                      {/* Email */}
-                      <div>
-                        <label htmlFor="form-email" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                          Email Address <span className="text-blue-700">*</span>
-                        </label>
-                        <div className="relative">
-                          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                            <EnvelopeSimple size={18} />
-                          </div>
-                          <input
-                            id="form-email"
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="vikram@example.com"
-                            className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white text-sm transition-all shadow-2xs"
-                          />
-                        </div>
-                        {errors.email && (
-                          <p className="text-xs text-rose-600 mt-1">{errors.email}</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Field 4 & 5: College/Organization & Current Year/Qualification */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="form-college" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        College / Organization
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                          <Buildings size={18} />
-                        </div>
-                        <input
-                          id="form-college"
-                          type="text"
-                          value={college}
-                          onChange={(e) => setCollege(e.target.value)}
-                          placeholder="e.g. RV College of Engineering"
-                          className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white text-sm transition-all shadow-2xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="form-current-year" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Current Year / Qualification
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                          <GraduationCap size={18} />
-                        </div>
-                        <input
-                          id="form-current-year"
-                          type="text"
-                          value={currentYear}
-                          onChange={(e) => setCurrentYear(e.target.value)}
-                          placeholder="e.g. 3rd Year B.Tech / BCA Graduate"
-                          className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white text-sm transition-all shadow-2xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Field 7: Message */}
                   <div>
-                    <label htmlFor="form-message" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                      Message / Career Goals (Optional)
+                    <label htmlFor="form-phone" className="block text-xs font-semibold text-[#101B3C] mb-1.5">
+                      Phone number <span className="text-[#155EEF]">*</span>
                     </label>
-                    <textarea
-                      id="form-message"
-                      rows={2}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="e.g. Looking to switch to frontend, want to know about placement support and upcoming batches..."
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white text-sm transition-all shadow-2xs resize-none"
+                    <div className="relative">
+                      <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#667085] font-semibold text-xs">
+                        +91
+                      </span>
+                      <input
+                        id="form-phone"
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="98765 43210"
+                        className={`${FIELD_CLASS} pl-11`}
+                      />
+                    </div>
+                    {errors.phone && (
+                      <p className="text-xs text-rose-600 mt-1">{errors.phone}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Email & Background */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="form-email" className="block text-xs font-semibold text-[#101B3C] mb-1.5">
+                      Email address <span className="text-[#155EEF]">*</span>
+                    </label>
+                    <input
+                      id="form-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className={FIELD_CLASS}
+                    />
+                    {errors.email && (
+                      <p className="text-xs text-rose-600 mt-1">{errors.email}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="form-current-year" className="block text-xs font-semibold text-[#101B3C] mb-1.5">
+                      Current status / qualification
+                    </label>
+                    <input
+                      id="form-current-year"
+                      type="text"
+                      value={currentYear}
+                      onChange={(e) => setCurrentYear(e.target.value)}
+                      placeholder="e.g. 3rd Year B.Tech / Working Dev"
+                      className={FIELD_CLASS}
+                    />
+                  </div>
+                </div>
+
+                {/* College & Message */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="form-college" className="block text-xs font-semibold text-[#101B3C] mb-1.5">
+                      College or company
+                    </label>
+                    <input
+                      id="form-college"
+                      type="text"
+                      value={college}
+                      onChange={(e) => setCollege(e.target.value)}
+                      placeholder="e.g. RV College of Engineering"
+                      className={FIELD_CLASS}
                     />
                   </div>
 
-                  {/* Submit Button */}
                   <div>
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full h-13 rounded-xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 active:scale-[0.99] text-white font-bold text-sm sm:text-base transition-all shadow-lg shadow-blue-700/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 group"
-                    >
-                      {loading ? (
-                        <>
-                          <CircleNotch size={20} className="animate-spin" />
-                          <span>Submitting Course Enquiry...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Submit Course Enquiry</span>
-                          <PaperPlaneRight size={18} weight="bold" className="group-hover:translate-x-1 transition-transform" />
-                        </>
-                      )}
-                    </button>
+                    <label htmlFor="form-message" className="block text-xs font-semibold text-[#101B3C] mb-1.5">
+                      Question or goal (optional)
+                    </label>
+                    <input
+                      id="form-message"
+                      type="text"
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      placeholder="e.g. Looking to switch into backend dev"
+                      className={FIELD_CLASS}
+                    />
                   </div>
-                </form>
-              )}
-            </div>
+                </div>
+
+                {/* Submit */}
+                <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-[11px] text-[#667085]">
+                    No spam. Used only to share the syllabus and answer your query.
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[10px] bg-[#155EEF] hover:bg-[#124BBF] active:scale-[0.99] text-white font-semibold text-sm transition-all shadow-md shadow-[#155EEF]/20 cursor-pointer disabled:opacity-70 shrink-0 group"
+                  >
+                    {loading ? (
+                      <>
+                        <CircleNotch size={18} className="animate-spin" />
+                        <span>Sending enquiry...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Send enquiry</span>
+                        <PaperPlaneRight
+                          size={16}
+                          weight="bold"
+                          className="group-hover:translate-x-0.5 transition-transform"
+                        />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       </div>
