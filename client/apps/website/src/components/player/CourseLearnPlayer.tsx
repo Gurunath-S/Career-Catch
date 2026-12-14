@@ -20,8 +20,6 @@ import {
   SpeakerSlash,
   CornersOut,
   CornersIn,
-  ArrowCounterClockwise,
-  ArrowClockwise,
   CalendarBlank,
   ThumbsUp,
   GraduationCap,
@@ -47,6 +45,56 @@ interface LectureItem {
   preview?: boolean
   description?: string
   videoUrl?: string
+}
+
+function SkipSecondsIcon({
+  direction,
+  seconds = 10,
+}: {
+  direction: 'backward' | 'forward'
+  seconds?: number
+}) {
+  const isBack = direction === 'backward'
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d={
+          isBack
+            ? 'M12 5a8 8 0 1 1-7.45 5.1'
+            : 'M12 5a8 8 0 1 0 7.45 5.1'
+        }
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d={
+          isBack
+            ? 'M12 2.2L8.1 5.1L12 8V2.2Z'
+            : 'M12 2.2L15.9 5.1L12 8V2.2Z'
+        }
+        fill="currentColor"
+      />
+      <text
+        x="12"
+        y="16.2"
+        textAnchor="middle"
+        fontSize="7.5"
+        fontWeight="800"
+        fill="currentColor"
+        fontFamily="system-ui, -apple-system, sans-serif"
+      >
+        {seconds}
+      </text>
+    </svg>
+  )
 }
 
 interface SyllabusSection {
@@ -375,13 +423,33 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
   // Video Player Controls & State
   const videoRef = useRef<HTMLVideoElement>(null)
   const playerContainerRef = useRef<HTMLDivElement>(null)
+  const speedMenuRef = useRef<HTMLDivElement>(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(1)
   const [isMuted, setIsMuted] = useState(false)
   const [playbackRate, setPlaybackRate] = useState(1)
+  const [speedMenuOpen, setSpeedMenuOpen] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    if (!speedMenuOpen) return
+    const handleOutside = (event: MouseEvent) => {
+      if (speedMenuRef.current && !speedMenuRef.current.contains(event.target as Node)) {
+        setSpeedMenuOpen(false)
+      }
+    }
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSpeedMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleEsc)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleEsc)
+    }
+  }, [speedMenuOpen])
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [showProgressDropdown, setShowProgressDropdown] = useState(false)
   const [showScheduleBanner, setShowScheduleBanner] = useState(true)
@@ -772,17 +840,31 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
             </div>
 
             {/* Bottom Video Controls Overlay */}
-            <div className="absolute bottom-0 inset-x-0 p-3 sm:p-4 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-2">
-              {/* Scrubbing timeline */}
-              <input
-                type="range"
-                min={0}
-                max={duration || 100}
-                step={0.1}
-                value={currentTime}
-                onChange={handleSeek}
-                className="w-full h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-blue-500"
-              />
+            <div
+              className={`absolute bottom-0 inset-x-0 p-3 sm:p-4 bg-gradient-to-t from-black/90 via-black/55 to-transparent transition-opacity flex flex-col gap-2 ${
+                speedMenuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+              }`}
+            >
+              {/* Scrubbing timeline with watched progress fill */}
+              {(() => {
+                const playedPercent =
+                  duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0
+                return (
+                  <input
+                    type="range"
+                    min={0}
+                    max={duration || 100}
+                    step={0.1}
+                    value={currentTime}
+                    onChange={handleSeek}
+                    aria-label="Seek video timeline"
+                    style={{
+                      background: `linear-gradient(to right, #3b82f6 0%, #2563eb ${playedPercent}%, rgba(255, 255, 255, 0.28) ${playedPercent}%, rgba(255, 255, 255, 0.28) 100%)`,
+                    }}
+                    className="w-full h-1.5 hover:h-2 transition-all rounded-full appearance-none cursor-pointer accent-white [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:ring-2 [&::-webkit-slider-thumb]:ring-blue-500 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-500"
+                  />
+                )
+              })()}
 
               {/* Controls bar */}
               <div className="flex items-center justify-between text-white text-xs sm:text-sm">
@@ -790,7 +872,8 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
                   <button
                     type="button"
                     onClick={togglePlay}
-                    className="hover:text-blue-400 transition-colors p-1"
+                    className="hover:text-blue-400 transition-colors p-1 cursor-pointer"
+                    aria-label={isPlaying ? 'Pause' : 'Play'}
                   >
                     {isPlaying ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
                   </button>
@@ -798,68 +881,135 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
                   <button
                     type="button"
                     onClick={() => skipTime(-10)}
-                    className="hover:text-blue-400 transition-colors p-1"
+                    className="hover:text-blue-400 transition-colors p-1 cursor-pointer flex items-center justify-center"
                     title="Rewind 10s"
+                    aria-label="Rewind 10 seconds"
                   >
-                    <ArrowCounterClockwise size={16} weight="bold" />
+                    <SkipSecondsIcon direction="backward" seconds={10} />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => skipTime(10)}
-                    className="hover:text-blue-400 transition-colors p-1"
+                    className="hover:text-blue-400 transition-colors p-1 cursor-pointer flex items-center justify-center"
                     title="Forward 10s"
+                    aria-label="Forward 10 seconds"
                   >
-                    <ArrowClockwise size={16} weight="bold" />
+                    <SkipSecondsIcon direction="forward" seconds={10} />
                   </button>
 
                   {/* Volume */}
                   <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={toggleMute} className="hover:text-blue-400 p-1">
+                    <button
+                      type="button"
+                      onClick={toggleMute}
+                      className="hover:text-blue-400 p-1 cursor-pointer"
+                      aria-label={isMuted || volume === 0 ? 'Unmute' : 'Mute'}
+                    >
                       {isMuted || volume === 0 ? (
                         <SpeakerSlash size={16} weight="fill" />
                       ) : (
                         <SpeakerHigh size={16} weight="fill" />
                       )}
                     </button>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={isMuted ? 0 : volume}
-                      onChange={handleVolumeChange}
-                      className="w-16 h-1 bg-white/30 rounded-lg appearance-none cursor-pointer accent-blue-500 hidden sm:inline-block"
-                    />
+                    {(() => {
+                      const volumePercent = isMuted
+                        ? 0
+                        : Math.min(100, Math.max(0, volume * 100))
+                      return (
+                        <input
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={isMuted ? 0 : volume}
+                          onChange={handleVolumeChange}
+                          aria-label="Volume"
+                          style={{
+                            background: `linear-gradient(to right, #60a5fa 0%, #3b82f6 ${volumePercent}%, rgba(255, 255, 255, 0.28) ${volumePercent}%, rgba(255, 255, 255, 0.28) 100%)`,
+                          }}
+                          className="w-16 h-1 rounded-full appearance-none cursor-pointer accent-white hidden sm:inline-block [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow"
+                        />
+                      )
+                    })()}
                   </div>
 
-                  <span className="text-[11px] sm:text-xs text-slate-300 ml-1">
+                  <span className="text-[11px] sm:text-xs text-slate-300 ml-1 tabular-nums">
                     {formatTime(currentTime)} / {formatTime(duration || 0)}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  {/* Playback speed selector */}
-                  <div className="flex items-center gap-1 text-[11px] font-bold">
-                    {[1, 1.25, 1.5, 2].map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => handleRateChange(r)}
-                        className={`px-1.5 py-0.5 rounded ${
-                          playbackRate === r ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white'
-                        }`}
+                <div className="flex items-center gap-2.5">
+                  {/* Playback speed drop-up selector */}
+                  <div className="relative" ref={speedMenuRef}>
+                    {speedMenuOpen && (
+                      <div
+                        role="menu"
+                        aria-label="Playback speed"
+                        className="absolute bottom-full right-0 mb-2.5 w-32 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/15 shadow-2xl p-1.5 z-30"
                       >
-                        {r}x
-                      </button>
-                    ))}
+                        <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Speed
+                        </div>
+                        {[0.75, 1, 1.25, 1.5, 2].map((r) => {
+                          const active = playbackRate === r
+                          return (
+                            <button
+                              key={r}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={active}
+                              onClick={() => {
+                                handleRateChange(r)
+                                setSpeedMenuOpen(false)
+                              }}
+                              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-[#155EEF] text-white'
+                                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                              }`}
+                            >
+                              <span>{r}x</span>
+                              {active ? (
+                                <Check size={12} weight="bold" />
+                              ) : r === 1 ? (
+                                <span className="text-[10px] text-slate-400">Normal</span>
+                              ) : null}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setSpeedMenuOpen((prev) => !prev)}
+                      aria-haspopup="menu"
+                      aria-expanded={speedMenuOpen}
+                      title="Playback speed"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                        speedMenuOpen || playbackRate !== 1
+                          ? 'bg-[#155EEF] text-white'
+                          : 'bg-white/15 hover:bg-white/25 text-white'
+                      }`}
+                    >
+                      <span>{playbackRate}x</span>
+                      <CaretUp
+                        size={11}
+                        weight="bold"
+                        className={`transition-transform duration-150 ${
+                          speedMenuOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
                   </div>
 
                   {/* Fullscreen */}
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="hover:text-blue-400 p-1"
+                    className="hover:text-blue-400 p-1 cursor-pointer"
+                    aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                   >
                     {isFullscreen ? <CornersIn size={18} /> : <CornersOut size={18} />}
                   </button>
