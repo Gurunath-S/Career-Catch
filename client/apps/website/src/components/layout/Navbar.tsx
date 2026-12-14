@@ -214,23 +214,13 @@ export default function Navbar({ className = '' }: NavbarProps) {
                   <Link href="/#why-us" className="hover:text-[#0056D2] transition-colors">
                     Why Us
                   </Link>
-                  <Link href="/#methodology" className="hover:text-[#0056D2] transition-colors">
-                    Learning Flow
-                  </Link>
-                  <Link href="/#mentors" className="hover:text-[#0056D2] transition-colors">
-                    Mentors
-                  </Link>
                   <Link href="/blog" className="hover:text-[#0056D2] transition-colors">
-                    Blog
+                     Our Blogs
                   </Link>
 
                   {/* Enquiry Link - Placed Last in the Navigation Menu */}
-                  <Link
-                    href="/#enquiry"
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-[#0056D2] bg-blue-50 hover:bg-blue-100/80 border border-blue-200 transition-all flex items-center gap-1.5"
-                  >
-                    <ChatCircleDots size={14} weight="bold" />
-                    <span>Enquiry</span>
+                  <Link href="/#enquiry" className="hover:text-[#0056D2] transition-colors">
+                    Enquiry
                   </Link>
                 </>
               )}
@@ -464,22 +454,6 @@ export default function Navbar({ className = '' }: NavbarProps) {
                     className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition-colors"
                   >
                     <span>Why Learn With Us</span>
-                    <ArrowRight size={13} className="text-slate-400" />
-                  </Link>
-                  <Link
-                    href="/#methodology"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition-colors"
-                  >
-                    <span>Learning Methodology</span>
-                    <ArrowRight size={13} className="text-slate-400" />
-                  </Link>
-                  <Link
-                    href="/#mentors"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition-colors"
-                  >
-                    <span>Mentors &amp; Faculty</span>
                     <ArrowRight size={13} className="text-slate-400" />
                   </Link>
                   <Link
