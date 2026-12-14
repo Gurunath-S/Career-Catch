@@ -1004,16 +1004,16 @@ export function StudentDashboardView() {
               </div>
             )}
 
-            {/* ─── TAB 4: LIVE DEMOS & MENTORSHIP ──────────────────────────────── */}
+            {/* ─── TAB 4: COURSE DEMO REQUESTS ─────────────────────────────────── */}
             {activeTab === 'demos' && (
               <div className="w-full flex-1 flex flex-col justify-start">
                 {coursesData.demoBookings.length === 0 ? (
                   <div className="p-8 sm:p-14 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-3 my-8 max-w-2xl mx-auto w-full">
                     <VideoCamera size={32} className="text-slate-300 mx-auto" />
-                    <h3 className="text-base font-bold text-slate-900">No sessions scheduled</h3>
+                    <h3 className="text-base font-bold text-slate-900">No demo requests yet</h3>
                     <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                      Need personalized roadmap guidance? Explore available programs below or schedule a 1-on-1 session
-                      with a mentor.
+                      Want to preview a course before enrolling? Explore available programs below and request
+                      limited-time demo access.
                     </p>
                     <Link
                       href="/courses"
@@ -1032,20 +1032,20 @@ export function StudentDashboardView() {
                       >
                         <div className="flex items-center justify-between">
                           <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                            {demo.status || 'SCHEDULED'}
+                            {demo.status || 'PENDING'}
                           </span>
-                          <span className="text-xs text-slate-500 font-medium">Mentor Session</span>
+                          <span className="text-xs text-slate-500 font-medium">Course Demo</span>
                         </div>
 
                         <h4 className="text-sm font-bold text-slate-900">
-                          {demo.courseInterest || 'Career Roadmap & Tech Evaluation'}
+                          {demo.courseInterest || 'Course Demo Access'}
                         </h4>
 
                         <div className="text-xs text-slate-600 space-y-1">
                           <div className="flex items-center gap-2">
                             <CalendarBlank size={14} className="text-blue-600" />
                             <span>
-                              Date:{' '}
+                              Start Date:{' '}
                               {demo.preferredDate
                                 ? new Date(demo.preferredDate).toLocaleDateString()
                                 : 'To be confirmed'}
@@ -1053,13 +1053,13 @@ export function StudentDashboardView() {
                           </div>
                           <div className="flex items-center gap-2">
                             <Clock size={14} className="text-blue-600" />
-                            <span>Slot: {demo.preferredTime || '4:00 PM IST'}</span>
+                            <span>Duration: {demo.preferredTime || '24 Hours Demo Access'}</span>
                           </div>
                         </div>
 
                         <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                          <span className="text-[11px] text-slate-500">Google Meet</span>
-                          <span className="text-xs font-bold text-blue-600">Mentor Assigned</span>
+                          <span className="text-[11px] text-slate-500">Course Portal</span>
+                          <span className="text-xs font-bold text-blue-600">Demo Access</span>
                         </div>
                       </div>
                     ))}

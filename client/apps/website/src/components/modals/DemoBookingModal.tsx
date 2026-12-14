@@ -31,22 +31,24 @@ const COURSES = [
   'Cybersecurity & Ethical Hacking',
 ]
 
-const TIME_SLOTS = [
-  'Morning (10:00 AM - 12:00 PM)',
-  'Afternoon (02:00 PM - 04:00 PM)',
-  'Evening (06:00 PM - 08:00 PM)',
-  'Weekend Batch Consultation',
+const DEMO_WINDOWS = [
+  '24 Hours Demo Access',
+  '48 Hours Demo Access',
+  '3 Days Trial Access',
+  'Weekend Demo Access',
 ]
 
 export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBookingModalProps) {
   const { addNotification } = useNotifications()
+  const courseOptions =
+    initialCourse && !COURSES.includes(initialCourse) ? [initialCourse, ...COURSES] : COURSES
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [college, setCollege] = useState('')
   const [courseInterest, setCourseInterest] = useState(initialCourse || COURSES[0])
   const [preferredDate, setPreferredDate] = useState('')
-  const [preferredTime, setPreferredTime] = useState(TIME_SLOTS[0])
+  const [preferredTime, setPreferredTime] = useState(DEMO_WINDOWS[0])
   const [message, setMessage] = useState('')
 
   const [loading, setLoading] = useState(false)
@@ -78,12 +80,12 @@ export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBooking
       })
       setSubmitted(true)
       addNotification({
-        title: 'Demo Session Reserved!',
-        message: `A career counselor will confirm your ${courseInterest} demo session shortly.`,
+        title: 'Course Demo Requested!',
+        message: `Your temporary demo request for ${courseInterest} (${preferredTime}) has been received.`,
         type: 'success',
         showToastNotification: false,
       })
-      showToast.success('Demo session reserved! Counselor will reach out soon.')
+      showToast.success('Course demo request submitted! We will notify you shortly.')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to submit demo request'
       setError(msg)
@@ -112,13 +114,13 @@ export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBooking
           </button>
           <div className="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-wider mb-1">
             <Sparkle size={14} weight="fill" />
-            <span>1-on-1 Career Consultation</span>
+            <span>Limited-Time Course Access</span>
           </div>
           <h3 className="text-xl font-bold font-['Plus_Jakarta_Sans']">
-            Schedule a Free Consultation
+            Request Course Demo
           </h3>
           <p className="text-xs text-slate-300 mt-1">
-            Connect with an industry mentor to review curricula, project roadmaps, and career trajectories.
+            Request temporary demo access to preview lessons, curriculum structure, and course resources before enrolling.
           </p>
         </div>
 
@@ -129,9 +131,9 @@ export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBooking
               <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
                 <CheckCircle size={36} weight="fill" />
               </div>
-              <h4 className="text-xl font-bold text-slate-900 mb-2">Demo Session Reserved!</h4>
+              <h4 className="text-xl font-bold text-slate-900 mb-2">Demo Request Submitted!</h4>
               <p className="text-sm text-slate-600 max-w-sm mx-auto mb-6">
-                Thank you, <strong>{fullName}</strong>! A career counselor will reach out via WhatsApp/Phone within 2 hours to confirm your session timing for <strong>{courseInterest}</strong>.
+                Thank you, <strong>{fullName}</strong>! Our team will review your request and activate <strong>{preferredTime}</strong> for <strong>{courseInterest}</strong> shortly.
               </p>
               <button
                 onClick={handleReset}
@@ -228,7 +230,7 @@ export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBooking
                   onChange={(e) => setCourseInterest(e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white"
                 >
-                  {COURSES.map((c) => (
+                  {courseOptions.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -239,7 +241,7 @@ export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBooking
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Preferred Date
+                    Preferred Start Date
                   </label>
                   <input
                     type="date"
@@ -251,14 +253,14 @@ export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBooking
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Preferred Slot
+                    Demo Duration
                   </label>
                   <select
                     value={preferredTime}
                     onChange={(e) => setPreferredTime(e.target.value)}
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white"
                   >
-                    {TIME_SLOTS.map((t) => (
+                    {DEMO_WINDOWS.map((t) => (
                       <option key={t} value={t}>
                         {t}
                       </option>
@@ -301,7 +303,7 @@ export function DemoBookingModal({ isOpen, onClose, initialCourse }: DemoBooking
                   ) : (
                     <>
                       <CalendarCheck size={14} weight="bold" />
-                      <span>Confirm Free Demo</span>
+                      <span>Request Course Demo</span>
                     </>
                   )}
                 </button>

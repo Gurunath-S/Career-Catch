@@ -1045,7 +1045,7 @@ export default function CourseDetailClient({
                     onClick={() => setDemoModalOpen(true)}
                     className="w-full py-3 px-4 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
                   >
-                    Schedule Free 1-on-1 Academic Consultation
+                    Request Course Demo
                   </button>
                   <p className="text-[11px] text-center text-slate-500">
                     30-Day Money-Back Guarantee • Lifetime Access
@@ -1399,7 +1399,7 @@ export default function CourseDetailClient({
                         onClick={() => setDemoModalOpen(true)}
                         className="w-full py-2.5 px-4 rounded-lg border border-slate-900 hover:bg-slate-50 text-slate-900 font-bold text-xs transition-colors cursor-pointer text-center block"
                       >
-                        Schedule Free 1-on-1 Consultation
+                        Request Course Demo
                       </button>
                     </div>
 
