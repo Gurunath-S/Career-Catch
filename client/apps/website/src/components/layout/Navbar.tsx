@@ -17,6 +17,7 @@ import {
 } from '@phosphor-icons/react'
 import Logo from '../common/Logo'
 import { useStudentAuth } from '@/context/StudentAuthContext'
+import { resolveWebsiteAssetUrl } from '@/services/api'
 import { AuthModal } from '../modals/AuthModal'
 import NotificationBell from '@/components/layout/NotificationBell'
 import { DesktopExploreMegaMenu, MobileExploreSection } from './ExploreMegaMenu'
@@ -248,8 +249,9 @@ export default function Navbar({ className = '' }: NavbarProps) {
                   <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold shrink-0 overflow-hidden shadow-2xs">
                     {user.avatar ? (
                       <img
-                        src={user.avatar}
+                        src={resolveWebsiteAssetUrl(user.avatar)}
                         alt={user.name}
+                        referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -283,8 +285,9 @@ export default function Navbar({ className = '' }: NavbarProps) {
                         <div className="w-9 h-9 rounded-full bg-[#0056D2] text-white border border-slate-200 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden shadow-xs">
                           {user.avatar ? (
                             <img
-                              src={user.avatar}
+                              src={resolveWebsiteAssetUrl(user.avatar)}
                               alt={user.name}
+                              referrerPolicy="no-referrer"
                               className="w-full h-full object-cover"
                             />
                           ) : (
@@ -489,8 +492,9 @@ export default function Navbar({ className = '' }: NavbarProps) {
                     <div className="w-9 h-9 rounded-full bg-[#0056D2] text-white border border-slate-200 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden shadow-xs">
                       {user.avatar ? (
                         <img
-                          src={user.avatar}
+                          src={resolveWebsiteAssetUrl(user.avatar)}
                           alt={user.name}
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
                       ) : (

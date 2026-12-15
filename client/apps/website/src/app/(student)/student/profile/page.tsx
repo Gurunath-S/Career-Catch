@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, type FormEvent } from 'react'
 import Link from 'next/link'
 import Logo from '@/components/common/Logo'
-import { apiService } from '@/services/api'
+import { apiService, resolveWebsiteAssetUrl } from '@/services/api'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { useNotifications } from '@/context/NotificationContext'
 import { showToast } from '@/lib/toast'
@@ -329,8 +329,9 @@ export default function StudentProfilePage() {
                     <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 border-4 border-white shadow-md overflow-hidden flex items-center justify-center text-white font-extrabold text-3xl font-['Plus_Jakarta_Sans'] shrink-0">
                       {avatar ? (
                         <img
-                          src={avatar}
+                          src={resolveWebsiteAssetUrl(avatar)}
                           alt={name || user?.name || 'Profile'}
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
                       ) : (

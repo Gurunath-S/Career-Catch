@@ -11,6 +11,19 @@ import {
 import { COURSES, MENTORS, FAQS, TESTIMONIALS, PROJECTS } from '@/lib/constants'
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1'
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '')
+
+export function resolveWebsiteAssetUrl(url?: string | null): string | undefined {
+  if (!url) return undefined
+  const trimmed = url.trim()
+  if (!trimmed) return undefined
+  if (/^(https?:|data:|blob:)/i.test(trimmed)) return trimmed
+  if (trimmed.startsWith('/api/v1/')) return `${API_ORIGIN}${trimmed}`
+  if (trimmed.startsWith('/uploads/')) {
+    return `${API_BASE_URL}/uploads/file/${encodeURIComponent(trimmed.replace(/^\/uploads\//, ''))}`
+  }
+  return trimmed
+}
 
 const CLIENT_CACHE_TTL_MS = 60_000
 const PAGINATED_CACHE_TTL_MS = 30_000

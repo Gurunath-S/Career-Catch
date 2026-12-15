@@ -25,7 +25,7 @@ import {
 } from '@phosphor-icons/react'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { showToast } from '@/lib/toast'
-import { apiService } from '@/services/api'
+import { apiService, resolveWebsiteAssetUrl } from '@/services/api'
 import {
   getCourseProgressPercent,
   getCourseResumeState,
@@ -342,8 +342,9 @@ export function StudentDashboardView() {
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/10 border border-white/15 text-white font-extrabold text-xl sm:text-2xl flex items-center justify-center font-['Plus_Jakarta_Sans'] shadow-inner shrink-0 overflow-hidden">
                   {currentAvatar ? (
                     <img
-                      src={currentAvatar}
+                      src={resolveWebsiteAssetUrl(currentAvatar)}
                       alt={user?.name || 'Student Avatar'}
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -810,8 +811,9 @@ export function StudentDashboardView() {
                             {enrollment.course.thumbnail ? (
                               <div className="relative aspect-16/10 w-full overflow-hidden bg-slate-100">
                                 <img
-                                  src={enrollment.course.thumbnail}
+                                  src={resolveWebsiteAssetUrl(enrollment.course.thumbnail)}
                                   alt={enrollment.course.title}
+                                  referrerPolicy="no-referrer"
                                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                                   loading="lazy"
                                 />
