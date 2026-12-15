@@ -33,3 +33,12 @@ if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = config.databaseUrl
 }
 
+const DEV_LOCALHOST_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+
+export function isAllowedOrigin(origin: string): boolean {
+  if (config.corsOrigins.includes(origin)) {
+    return true
+  }
+  return config.nodeEnv === 'development' && DEV_LOCALHOST_ORIGIN_RE.test(origin)
+}
+

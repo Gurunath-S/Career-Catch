@@ -1,7 +1,7 @@
 import express, { Express } from 'express'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
-import { config } from './config/env'
+import { config, isAllowedOrigin } from './config/env'
 import { ApiError } from './utils/apiError'
 import { errorHandler } from './middlewares/error'
 import { authRouter } from './modules/auth/auth.routes'
@@ -24,7 +24,7 @@ export function createApp(): Express {
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || config.corsOrigins.includes(origin)) {
+        if (!origin || isAllowedOrigin(origin)) {
           return callback(null, true)
         }
         return callback(ApiError.forbidden(`Origin ${origin} is not allowed by CORS`))

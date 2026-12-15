@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
-import { config } from '../config/env'
+import { config, isAllowedOrigin } from '../config/env'
 import { ApiError } from '../utils/apiError'
 import { Role } from '@careercatch/shared-types'
 
@@ -123,7 +123,7 @@ export function requireAdminCsrf(req: Request, res: Response, next: NextFunction
     // 2. Validate Origin against configured CORS allowlist
     const origin = req.headers.origin || (req.headers.referer ? new URL(req.headers.referer).origin : undefined)
     if (origin) {
-      if (!config.corsOrigins.includes(origin)) {
+      if (!isAllowedOrigin(origin)) {
         return next(
           ApiError.forbidden(`CSRF Protection: Request origin '${origin}' is not in the approved CORS allowlist`)
         )
