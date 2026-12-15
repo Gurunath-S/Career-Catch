@@ -12,7 +12,7 @@ import {
   WarningCircle,
   CheckCircle,
 } from '@phosphor-icons/react'
-import { useStudentAuth, STUDENT_SESSION_ENABLED } from '@/context/StudentAuthContext'
+import { useStudentAuth } from '@/context/StudentAuthContext'
 
 function StudentLoginContent() {
   const router = useRouter()
@@ -50,166 +50,16 @@ function StudentLoginContent() {
     return () => clearInterval(timer)
   }, [resendTimer])
 
-  const handleEmailSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
-    setSuccessMsg('')
-    const cleanEmail = email.trim().toLowerCase()
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
-      setError('Please enter a valid email address (e.g. name@example.com)')
-      return
-    }
-
-    setEmailLoading(true)
-    try {
-      const result = await checkEmail(cleanEmail)
-      if (result.exists) {
-        // Returning student: send OTP code immediately
-        try {
-          const otpRes = await sendOtp(cleanEmail)
-          if (otpRes?.previewCode) setPreviewCode(otpRes.previewCode)
-          setSuccessMsg(`Welcome back! We sent a 6-digit login code to ${cleanEmail}`)
-          setStep('otp')
-          setResendTimer(30)
-        } catch (otpErr: unknown) {
-          setError(otpErr instanceof Error ? otpErr.message : 'Failed to send login code. Please try again.')
-        }
-      } else {
-        // First-time student
-        setStep('signup')
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not check email. Please check your connection and try again.')
-    } finally {
-      setEmailLoading(false)
-    }
+  // Demo mode: student login action buttons are non-interactive no-ops
+  const handleDemoNoOp = (e?: React.FormEvent) => {
+    e?.preventDefault()
   }
 
-  const handleSignupSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
-    if (!name.trim()) {
-      setError('Please enter your full name')
-      return
-    }
-
-    setOtpLoading(true)
-    try {
-      const otpRes = await sendOtp(email.trim().toLowerCase(), name.trim())
-      if (otpRes?.previewCode) setPreviewCode(otpRes.previewCode)
-      setSuccessMsg(`Verification code sent to ${email.trim()}`)
-      setStep('otp')
-      setResendTimer(30)
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to send code')
-    } finally {
-      setOtpLoading(false)
-    }
-  }
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
-    if (!otpCode || otpCode.trim().length < 6) {
-      setError('Please enter the 6-digit code')
-      return
-    }
-
-    setOtpLoading(true)
-    try {
-      await verifyOtp(email.trim().toLowerCase(), otpCode.trim(), name.trim())
-      setSuccessMsg('Logged in successfully!')
-      if (STUDENT_SESSION_ENABLED) {
-        router.push(redirectUrl)
-      } else {
-        setTimeout(() => router.push('/'), 1000)
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Invalid or expired code.')
-    } finally {
-      setOtpLoading(false)
-    }
-  }
-
-  const handleResend = async () => {
-    if (resendTimer > 0) return
-    setError('')
-    setOtpLoading(true)
-    try {
-      const otpRes = await sendOtp(email.trim().toLowerCase(), name.trim())
-      if (otpRes?.previewCode) setPreviewCode(otpRes.previewCode)
-      setSuccessMsg('A new verification code has been sent!')
-      setResendTimer(30)
-    } catch {
-      setError('Could not resend code.')
-    } finally {
-      setOtpLoading(false)
-    }
-  }
-
-  const handleGoogleLogin = () => {
-    setError('')
-    const rawClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
-    const googleClientId = rawClientId.trim()
-    if (!googleClientId || googleClientId.includes('your-google-client-id')) {
-      setError('Google Sign-In is not configured on this environment.')
-      return
-    }
-
-    if (typeof window === 'undefined' || !window.google?.accounts?.oauth2) {
-      setError('Google Sign-In is initializing. Please wait a moment and try again.')
-      return
-    }
-
-    try {
-      setGoogleLoading(true)
-
-      // Fallback timeout to unblock UI if popup is closed or blocked without event
-      const timer = setTimeout(() => {
-        setGoogleLoading(false)
-      }, 45000)
-
-      const tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: googleClientId,
-        scope: 'email profile openid',
-        error_callback: (err) => {
-          clearTimeout(timer)
-          setGoogleLoading(false)
-          if (err && err.type !== 'popup_closed') {
-            setError(`Google Sign-In cancelled or failed (${err.type || 'error'})`)
-          }
-        },
-        callback: async (response) => {
-          clearTimeout(timer)
-          if (response.error || !response.access_token) {
-            setGoogleLoading(false)
-            if (response.error !== 'popup_closed_by_user') {
-              setError(`Google Sign-In: ${response.error || 'Authentication cancelled'}`)
-            }
-            return
-          }
-          try {
-            await googleSso({ accessToken: response.access_token })
-            setSuccessMsg('Logged in successfully!')
-            if (STUDENT_SESSION_ENABLED) {
-              router.push(redirectUrl)
-            } else {
-              setTimeout(() => router.push('/'), 1000)
-            }
-          } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Google authentication failed.')
-          } finally {
-            setGoogleLoading(false)
-          }
-        },
-      })
-      tokenClient.requestAccessToken()
-    } catch (err: unknown) {
-      setGoogleLoading(false)
-      setError(err instanceof Error ? err.message : 'Failed to initiate Google sign-in.')
-    }
-  }
+  const handleEmailSubmit = handleDemoNoOp
+  const handleSignupSubmit = handleDemoNoOp
+  const handleVerifyOtp = handleDemoNoOp
+  const handleResend = handleDemoNoOp
+  const handleGoogleLogin = handleDemoNoOp
 
   return (
     <div className="min-h-screen bg-[#F0F6FF] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-inter">
@@ -242,7 +92,7 @@ function StudentLoginContent() {
           )}
 
           {step === 'email' && (
-            <form onSubmit={handleEmailSubmit} className="space-y-4">
+            <form onSubmit={handleEmailSubmit} noValidate className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-800 mb-1">
                   Email Address
@@ -314,7 +164,7 @@ function StudentLoginContent() {
           )}
 
           {step === 'otp' && (
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <form onSubmit={handleVerifyOtp} noValidate className="space-y-4">
               <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#EBF3FE] border border-blue-200">
                 <span className="text-xs font-semibold text-slate-800 truncate">{email}</span>
                 <button
@@ -378,7 +228,7 @@ function StudentLoginContent() {
           )}
 
           {step === 'signup' && (
-            <form onSubmit={handleSignupSubmit} className="space-y-4">
+            <form onSubmit={handleSignupSubmit} noValidate className="space-y-4">
               <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#EBF3FE] border border-blue-200">
                 <span className="text-xs font-semibold text-slate-800 truncate">{email}</span>
                 <button
