@@ -293,7 +293,7 @@ export const apiService = {
   async getStudentProfile(): Promise<StudentProfile & { user: { name: string; email: string; avatar?: string } }> {
     const res = await fetch(`${API_BASE_URL}/students/me`, {
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
     })
     const json = await res.json()
     if (!res.ok) {
@@ -306,7 +306,7 @@ export const apiService = {
     const res = await fetch(`${API_BASE_URL}/students/me/profile`, {
       method: 'PUT',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(data),
     })
     const json = await res.json()
