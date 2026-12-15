@@ -172,6 +172,7 @@ export async function studentLogin(req: Request, res: Response, next: NextFuncti
           name: user.name,
           email: user.email,
           role: user.role,
+          avatar: user.avatar,
           needsOnboarding: computeNeedsOnboarding(user.studentProfile),
         },
       },
