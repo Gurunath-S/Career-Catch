@@ -55,7 +55,7 @@ export async function adminLogin(req: Request, res: Response, next: NextFunction
       { expiresIn: '7d' }
     )
 
-    setAdminSessionCookie(res, token)
+    setAdminSessionCookie(req, res, token)
 
     logAuditEvent({
       action: 'ADMIN_LOGIN',
@@ -80,18 +80,28 @@ export async function adminLogin(req: Request, res: Response, next: NextFunction
   }
 }
 
-function setAdminSessionCookie(res: Response, token: string) {
-  res.cookie('careercatch_admin_session', token, {
+function getSessionCookieOptions(req: Request, maxAge?: number) {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https'
+  const isCrossSiteHttps = config.nodeEnv === 'production' || isHttps
+  return {
     httpOnly: true,
-    secure: config.nodeEnv === 'production',
-    sameSite: 'lax',
-    maxAge: 8 * 60 * 60 * 1000, // 8-hour shift window
+    secure: isCrossSiteHttps,
+    sameSite: (isCrossSiteHttps ? 'none' : 'lax') as 'none' | 'lax',
     path: '/',
-  })
+    ...(maxAge !== undefined ? { maxAge } : {}),
+  }
+}
+
+function setAdminSessionCookie(req: Request, res: Response, token: string) {
+  res.cookie(
+    'careercatch_admin_session',
+    token,
+    getSessionCookieOptions(req, 8 * 60 * 60 * 1000) // 8-hour shift window
+  )
 }
 
 export async function adminLogout(req: Request, res: Response) {
-  res.clearCookie('careercatch_admin_session', { path: '/' })
+  res.clearCookie('careercatch_admin_session', getSessionCookieOptions(req))
   return successResponse(res, null, 'Admin logged out successfully')
 }
 
@@ -99,14 +109,12 @@ export async function getAdminMe(req: AuthRequest, res: Response) {
   return successResponse(res, req.user)
 }
 
-function setStudentSessionCookie(res: Response, token: string) {
-  res.cookie('careercatch_student_session', token, {
-    httpOnly: true,
-    secure: config.nodeEnv === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    path: '/',
-  })
+function setStudentSessionCookie(req: Request, res: Response, token: string) {
+  res.cookie(
+    'careercatch_student_session',
+    token,
+    getSessionCookieOptions(req, 7 * 24 * 60 * 60 * 1000) // 7 days
+  )
 }
 
 function computeNeedsOnboarding(profile?: {
@@ -153,7 +161,7 @@ export async function studentLogin(req: Request, res: Response, next: NextFuncti
       { expiresIn: '7d' }
     )
 
-    setStudentSessionCookie(res, token)
+    setStudentSessionCookie(req, res, token)
 
     return successResponse(
       res,
@@ -208,7 +216,7 @@ export async function studentRegister(req: Request, res: Response, next: NextFun
       { expiresIn: '7d' }
     )
 
-    setStudentSessionCookie(res, token)
+    setStudentSessionCookie(req, res, token)
 
     return successResponse(
       res,
@@ -231,12 +239,7 @@ export async function studentRegister(req: Request, res: Response, next: NextFun
 }
 
 export async function studentLogout(req: Request, res: Response) {
-  res.clearCookie('careercatch_student_session', {
-    httpOnly: true,
-    secure: config.nodeEnv === 'production',
-    sameSite: 'lax',
-    path: '/',
-  })
+  res.clearCookie('careercatch_student_session', getSessionCookieOptions(req))
   return successResponse(res, null, 'Logged out successfully')
 }
 
@@ -391,7 +394,7 @@ export async function googleSso(req: Request, res: Response, next: NextFunction)
       { expiresIn: '7d' }
     )
 
-    setStudentSessionCookie(res, token)
+    setStudentSessionCookie(req, res, token)
 
     return successResponse(
       res,
@@ -541,7 +544,7 @@ export async function verifyStudentOtp(req: Request, res: Response, next: NextFu
       { expiresIn: '7d' }
     )
 
-    setStudentSessionCookie(res, token)
+    setStudentSessionCookie(req, res, token)
 
     return successResponse(
       res,
