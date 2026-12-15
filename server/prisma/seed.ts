@@ -526,34 +526,429 @@ async function main() {
   }
   console.log('✓ Testimonials seeded')
 
-  // 6. Seed Initial Enquiries
-  const countEnquiries = await prisma.enquiry.count()
-  if (countEnquiries === 0) {
-    await prisma.enquiry.createMany({
+  // 6. Seed Sample Enquiries & Leads (idempotent by email)
+  const sampleEnquiries = [
+    {
+      fullName: 'Rahul Varma',
+      email: 'rahul.varma@example.com',
+      phone: '9845123456',
+      college: 'RVCE Bengaluru',
+      currentYear: 'Final Year (B.Tech)',
+      course: 'Full Stack Web Development',
+      message: 'Interested in the upcoming weekend batch with placement guarantee.',
+      source: 'Website Hero Form',
+      status: 'NEW' as const,
+      notes: 'Called once, requested call back at 6pm.',
+      assignedTo: 'Meera Nair (Counselor)',
+    },
+    {
+      fullName: 'Ananya Sen',
+      email: 'ananya.sen@example.com',
+      phone: '9731298765',
+      college: 'VIT Vellore',
+      currentYear: '3rd Year (B.Tech)',
+      course: 'Data Science & Machine Learning',
+      message: 'Looking for syllabus details and upcoming batch schedule.',
+      source: 'Floating CTA',
+      status: 'CONTACTED' as const,
+      notes: 'Counselor demo scheduled for Friday.',
+      assignedTo: 'Arun Prakash',
+    },
+    {
+      fullName: 'Vikramaditya Joshi',
+      email: 'vikram.joshi@example.com',
+      phone: '9820451122',
+      college: 'NIT Surathkal',
+      currentYear: '2025 Graduate',
+      course: 'Cloud & DevOps Engineering',
+      message: 'Want to compare AWS vs Kubernetes track pricing and EMI options.',
+      source: 'Course Detail Page',
+      status: 'INTERESTED' as const,
+      notes: 'Shared scholarship discount voucher; high intent.',
+      assignedTo: 'Meera Nair (Counselor)',
+      followUpDate: new Date(Date.now() + 86400000 * 2),
+    },
+    {
+      fullName: 'Neha Kulkarni',
+      email: 'neha.kulkarni@example.com',
+      phone: '9911223344',
+      college: 'COEP Pune',
+      currentYear: 'Final Year (MCA)',
+      course: 'UI/UX Product Design',
+      message: 'Need portfolio review details and live Figma project list.',
+      source: 'Navbar Brochure Download',
+      status: 'FOLLOW_UP' as const,
+      notes: 'Follow up after semester exams next week.',
+      assignedTo: 'Arun Prakash',
+      followUpDate: new Date(Date.now() + 86400000 * 4),
+    },
+    {
+      fullName: 'Siddharth Menon',
+      email: 'siddharth.menon@example.com',
+      phone: '9840112233',
+      college: 'Anna University',
+      currentYear: 'Working Professional',
+      course: 'React & Node.js Advanced',
+      message: 'Looking to transition from QA to Full Stack Engineering.',
+      source: 'LinkedIn Campaign',
+      status: 'ENROLLED' as const,
+      notes: 'Converted to CONFIRMED enrollment.',
+      assignedTo: 'Meera Nair (Counselor)',
+    },
+    {
+      fullName: 'Pooja Deshmukh',
+      email: 'pooja.deshmukh@example.com',
+      phone: '9765432109',
+      college: 'MIT Manipal',
+      currentYear: '2nd Year (B.Tech)',
+      course: 'Python for Everybody',
+      message: 'Checking if weekend timings clash with college labs.',
+      source: 'Website Footer Form',
+      status: 'NOT_INTERESTED' as const,
+      notes: 'Decided to wait until summer break.',
+      assignedTo: 'Arun Prakash',
+    },
+  ]
+
+  for (const enq of sampleEnquiries) {
+    const exists = await prisma.enquiry.findFirst({ where: { email: enq.email } })
+    if (!exists) {
+      await prisma.enquiry.create({ data: enq })
+    }
+  }
+  console.log('✓ Sample enquiries seeded')
+
+  // 7. Seed Sample Students, Profiles, Enrollments & Event Registrations
+  const studentPasswordHash = await bcrypt.hash('Student@2026', 10)
+  const sampleStudents = [
+    {
+      name: 'Aarav Sharma',
+      email: 'aarav.sharma@careercatch.in',
+      avatar: '/images/avatars/boy.png',
+      phone: '+91 98450 11223',
+      college: 'RV College of Engineering',
+      education: "Bachelor's degree (e.g., BA, AB, BS)",
+      graduationYear: 2026,
+      currentRole: 'Full Stack Developer',
+      learningGoal: 'Land an SDE-1 role at a product startup',
+      desiredRoles: ['Full Stack Developer', 'Backend Developer'],
+      interestedCourse: 'Full Stack Web Development',
+      bio: 'Final-year CS undergrad building scalable React + Node.js web apps.',
+      skills: ['React & Next.js', 'Node.js & Express', 'TypeScript', 'SQL & PostgreSQL'],
+    },
+    {
+      name: 'Diya Nair',
+      email: 'diya.nair@careercatch.in',
+      avatar: '/images/avatars/girl.png',
+      phone: '+91 97401 44556',
+      college: 'NIT Surathkal',
+      education: "Master's degree (e.g., MA, MS, MEng, MEd, MSW, MBA)",
+      graduationYear: 2025,
+      currentRole: 'Data Scientist',
+      learningGoal: 'Transition into applied ML & LLM engineering',
+      desiredRoles: ['Data Scientist', 'Machine Learning Engineer'],
+      interestedCourse: 'Data Science & Machine Learning',
+      bio: 'Data analytics enthusiast focused on predictive modeling and NLP.',
+      skills: ['Python Programming', 'Machine Learning & AI', 'SQL & PostgreSQL', 'Data Analysis & Tableau'],
+    },
+    {
+      name: 'Rohan Kulkarni',
+      email: 'rohan.kulkarni@careercatch.in',
+      avatar: '/images/avatars/man.png',
+      phone: '+91 98203 77889',
+      college: 'VIT Vellore',
+      education: "Bachelor's degree (e.g., BA, AB, BS)",
+      graduationYear: 2024,
+      currentRole: 'DevOps Engineer',
+      learningGoal: 'Master Kubernetes and multi-region AWS architectures',
+      desiredRoles: ['Cloud Engineer', 'DevOps Engineer'],
+      interestedCourse: 'Cloud & DevOps Engineering',
+      bio: 'Platform engineer automating CI/CD pipelines and containerized workloads.',
+      skills: ['AWS Cloud (EC2, S3, Lambda)', 'Docker & Containers', 'Kubernetes & CI/CD', 'Git & Version Control'],
+    },
+    {
+      name: 'Sneha Reddy',
+      email: 'sneha.reddy@careercatch.in',
+      avatar: '/images/avatars/girl(1).png',
+      phone: '+91 99001 33445',
+      college: 'IIIT Hyderabad',
+      education: "Bachelor's degree (e.g., BA, AB, BS)",
+      graduationYear: 2026,
+      currentRole: 'UI/UX Designer',
+      learningGoal: 'Build a standout SaaS design systems portfolio',
+      desiredRoles: ['UI/UX Designer', 'Frontend Developer'],
+      interestedCourse: 'UI/UX Product Design',
+      bio: 'Product designer crafting accessible design systems and interactive prototypes.',
+      skills: ['Figma & UI/UX Design', 'React & Next.js', 'TypeScript'],
+    },
+    {
+      name: 'Kabir Verma',
+      email: 'kabir.verma@careercatch.in',
+      avatar: '/images/avatars/boy(1).png',
+      phone: '+91 98112 66778',
+      college: 'DTU Delhi',
+      education: "Bachelor's degree (e.g., BA, AB, BS)",
+      graduationYear: 2025,
+      currentRole: 'Fresher',
+      learningGoal: 'Crack full-stack product interviews',
+      desiredRoles: ['Full Stack Developer', 'Frontend Developer'],
+      interestedCourse: 'React & Node.js Advanced',
+      bio: 'Computer engineering graduate passionate about real-time web systems.',
+      skills: ['React & Next.js', 'Node.js & Express', 'System Design & Architecture'],
+    },
+    {
+      name: 'Meera Krishnan',
+      email: 'meera.krishnan@careercatch.in',
+      avatar: '/images/avatars/girl(2).png',
+      phone: '+91 98409 55443',
+      college: 'PSG College of Technology',
+      education: "Master's degree (e.g., MA, MS, MEng, MEd, MSW, MBA)",
+      graduationYear: 2025,
+      currentRole: 'Data Analyst',
+      learningGoal: 'Upskill into deep learning and computer vision',
+      desiredRoles: ['Data Analyst', 'Machine Learning Engineer'],
+      interestedCourse: 'Deep Learning Specialization',
+      bio: 'BI analyst automating reporting workflows with Python and SQL.',
+      skills: ['Python Programming', 'Data Analysis & Tableau', 'Deep Learning & Neural Networks'],
+    },
+  ]
+
+  const seededStudentProfiles: Array<{ id: string; email: string; name: string; phone: string }> = []
+
+  for (const s of sampleStudents) {
+    const user = await prisma.user.upsert({
+      where: { email: s.email },
+      update: {
+        name: s.name,
+        avatar: s.avatar,
+      },
+      create: {
+        name: s.name,
+        email: s.email,
+        passwordHash: studentPasswordHash,
+        role: Role.STUDENT,
+        avatar: s.avatar,
+      },
+    })
+
+    const profile = await prisma.studentProfile.upsert({
+      where: { userId: user.id },
+      update: {
+        phone: s.phone,
+        college: s.college,
+        education: s.education,
+        graduationYear: s.graduationYear,
+        currentRole: s.currentRole,
+        learningGoal: s.learningGoal,
+        desiredRoles: s.desiredRoles,
+        interestedCourse: s.interestedCourse,
+        bio: s.bio,
+        skills: s.skills,
+        onboardingCompleted: true,
+      },
+      create: {
+        userId: user.id,
+        phone: s.phone,
+        college: s.college,
+        education: s.education,
+        graduationYear: s.graduationYear,
+        currentRole: s.currentRole,
+        learningGoal: s.learningGoal,
+        desiredRoles: s.desiredRoles,
+        interestedCourse: s.interestedCourse,
+        bio: s.bio,
+        skills: s.skills,
+        onboardingCompleted: true,
+      },
+    })
+
+    seededStudentProfiles.push({ id: profile.id, email: s.email, name: s.name, phone: s.phone })
+  }
+  console.log('✓ Sample students & profiles seeded')
+
+  // 8. Seed Sample Enrollments
+  const sampleEnrollments = [
+    { email: 'aarav.sharma@careercatch.in', studentName: 'Aarav Sharma', phone: '+91 98450 11223', courseId: 1, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1001', amount: 4999 },
+    { email: 'aarav.sharma@careercatch.in', studentName: 'Aarav Sharma', phone: '+91 98450 11223', courseId: 5, status: 'PENDING' as const, paymentId: 'pay_CC2026_1002', amount: 6999 },
+    { email: 'diya.nair@careercatch.in', studentName: 'Diya Nair', phone: '+91 97401 44556', courseId: 2, status: 'COMPLETED' as const, paymentId: 'pay_CC2026_1003', amount: 5999 },
+    { email: 'diya.nair@careercatch.in', studentName: 'Diya Nair', phone: '+91 97401 44556', courseId: 10, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1004', amount: 5999 },
+    { email: 'rohan.kulkarni@careercatch.in', studentName: 'Rohan Kulkarni', phone: '+91 98203 77889', courseId: 4, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1005', amount: 5499 },
+    { email: 'rohan.kulkarni@careercatch.in', studentName: 'Rohan Kulkarni', phone: '+91 98203 77889', courseId: 6, status: 'COMPLETED' as const, paymentId: 'pay_CC2026_1006', amount: 4499 },
+    { email: 'sneha.reddy@careercatch.in', studentName: 'Sneha Reddy', phone: '+91 99001 33445', courseId: 3, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1007', amount: 3999 },
+    { email: 'kabir.verma@careercatch.in', studentName: 'Kabir Verma', phone: '+91 98112 66778', courseId: 5, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1008', amount: 6999 },
+    { email: 'meera.krishnan@careercatch.in', studentName: 'Meera Krishnan', phone: '+91 98409 55443', courseId: 12, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1009', amount: 6999 },
+  ]
+
+  for (const enr of sampleEnrollments) {
+    const exists = await prisma.enrollment.findFirst({
+      where: { email: enr.email, courseId: enr.courseId },
+    })
+    if (!exists) {
+      await prisma.enrollment.create({ data: enr })
+    }
+  }
+  console.log('✓ Sample enrollments seeded')
+
+  // 9. Seed Event Registrations
+  for (const sp of seededStudentProfiles.slice(0, 4)) {
+    await prisma.eventRegistration.upsert({
+      where: { eventId_studentId: { eventId: 'evt_1', studentId: sp.id } },
+      update: {},
+      create: { eventId: 'evt_1', studentId: sp.id, status: 'CONFIRMED' },
+    })
+  }
+  for (const sp of seededStudentProfiles.slice(2, 6)) {
+    await prisma.eventRegistration.upsert({
+      where: { eventId_studentId: { eventId: 'evt_2', studentId: sp.id } },
+      update: {},
+      create: { eventId: 'evt_2', studentId: sp.id, status: 'CONFIRMED' },
+    })
+  }
+  console.log('✓ Sample event registrations seeded')
+
+  // 10. Seed Sample Course Demo Requests
+  const sampleDemos = [
+    {
+      fullName: 'Ishaan Gupta',
+      email: 'ishaan.gupta@example.com',
+      phone: '+91 98765 10203',
+      college: 'SRM Institute of Science & Technology',
+      courseInterest: 'Full Stack Web Development',
+      preferredDate: new Date(Date.now() + 86400000 * 1),
+      preferredTime: '6:00 PM IST',
+      message: 'Would like to see a live project walkthrough before enrolling.',
+      status: 'PENDING' as const,
+      notes: 'Awaiting counselor confirmation.',
+      assignedTo: 'Meera Nair',
+    },
+    {
+      fullName: 'Tanvi Deshpande',
+      email: 'tanvi.deshpande@example.com',
+      phone: '+91 97641 88221',
+      college: 'Pune Institute of Computer Technology',
+      courseInterest: 'Data Science & Machine Learning',
+      preferredDate: new Date(Date.now() + 86400000 * 2),
+      preferredTime: '7:30 PM IST',
+      message: 'Interested in the capstone ML projects and mentor code reviews.',
+      status: 'SCHEDULED' as const,
+      notes: 'Zoom link sent to student email.',
+      assignedTo: 'Priya Sharma',
+    },
+    {
+      fullName: 'Arjun Malhotra',
+      email: 'arjun.malhotra@example.com',
+      phone: '+91 98109 33441',
+      college: 'Manipal University Jaipur',
+      courseInterest: 'Cloud & DevOps Engineering',
+      preferredDate: new Date(Date.now() - 86400000 * 2),
+      preferredTime: '5:00 PM IST',
+      message: 'Evaluating Kubernetes and AWS labs.',
+      status: 'COMPLETED' as const,
+      notes: 'Attended full demo; requested payment link for weekend cohort.',
+      assignedTo: 'Sneha Patel',
+    },
+    {
+      fullName: 'Kavya Subramanian',
+      email: 'kavya.subramanian@example.com',
+      phone: '+91 94440 77881',
+      college: 'SSN College of Engineering',
+      courseInterest: 'UI/UX Product Design',
+      preferredDate: new Date(Date.now() + 86400000 * 3),
+      preferredTime: '4:00 PM IST',
+      message: 'Want to review Figma curriculum and placement support.',
+      status: 'SCHEDULED' as const,
+      notes: 'Calendar invite accepted.',
+      assignedTo: 'Arjun Mehta',
+    },
+    {
+      fullName: 'Nikhil Bansal',
+      email: 'nikhil.bansal@example.com',
+      phone: '+91 99100 22994',
+      college: 'Thapar Institute',
+      courseInterest: 'React & Node.js Advanced',
+      preferredDate: new Date(Date.now() - 86400000 * 4),
+      preferredTime: '8:00 PM IST',
+      message: 'Interested in microservices architecture module.',
+      status: 'NO_SHOW' as const,
+      notes: 'Did not join Zoom call; sent reschedule message on WhatsApp.',
+      assignedTo: 'Meera Nair',
+    },
+    {
+      fullName: 'Riya Chatterjee',
+      email: 'riya.chatterjee@example.com',
+      phone: '+91 98301 55667',
+      college: 'Jadavpur University',
+      courseInterest: 'Deep Learning Specialization',
+      preferredDate: new Date(Date.now() - 86400000 * 1),
+      preferredTime: '6:30 PM IST',
+      message: 'Looking for PyTorch & Transformers hands-on coverage.',
+      status: 'CANCELLED' as const,
+      notes: 'Student asked to reschedule next month due to university exams.',
+      assignedTo: 'Priya Sharma',
+    },
+  ]
+
+  for (const demo of sampleDemos) {
+    const exists = await prisma.demoRequest.findFirst({ where: { email: demo.email } })
+    if (!exists) {
+      await prisma.demoRequest.create({ data: demo })
+    }
+  }
+  console.log('✓ Sample demo requests seeded')
+
+  // 11. Seed Sample Audit Logs (when audit ledger is sparse)
+  const auditCount = await prisma.auditLog.count()
+  if (auditCount < 5) {
+    await prisma.auditLog.createMany({
       data: [
         {
-          fullName: 'Rahul Varma',
-          email: 'rahul.varma@example.com',
-          phone: '9845123456',
-          course: 'Full Stack Web Development',
-          message: 'Interested in the upcoming weekend batch with placement guarantee.',
-          source: 'Website Hero Form',
-          status: 'NEW',
-          notes: 'Called once, requested call back at 6pm.',
+          action: 'PUBLISH_COURSE',
+          entity: 'Course',
+          entityId: '1',
+          actorId: 'admin_root_1',
+          actorEmail: 'admin@careercatch.in',
+          details: { title: 'Full Stack Web Development', isPublished: true },
+          ipAddress: '127.0.0.1',
         },
         {
-          fullName: 'Ananya Sen',
-          email: 'ananya.sen@example.com',
-          phone: '9731298765',
-          course: 'Data Science & Machine Learning',
-          message: 'Looking for syllabus details and upcoming batch schedule.',
-          source: 'Floating CTA',
-          status: 'CONTACTED',
-          notes: 'Counselor demo scheduled.',
+          action: 'ADMIN_ENROLL_STUDENT',
+          entity: 'Enrollment',
+          entityId: '1',
+          actorId: 'admin_root_1',
+          actorEmail: 'admin@careercatch.in',
+          details: { studentEmail: 'aarav.sharma@careercatch.in', courseId: 1, amount: 4999 },
+          ipAddress: '127.0.0.1',
+        },
+        {
+          action: 'UPDATE_DEMO_STATUS',
+          entity: 'DemoRequest',
+          entityId: '2',
+          actorId: 'admin_root_1',
+          actorEmail: 'admin@careercatch.in',
+          details: { status: 'SCHEDULED', assignedTo: 'Priya Sharma' },
+          ipAddress: '127.0.0.1',
+        },
+        {
+          action: 'UPDATE_ENQUIRY_STATUS',
+          entity: 'Enquiry',
+          entityId: '3',
+          actorId: 'admin_root_1',
+          actorEmail: 'admin@careercatch.in',
+          details: { status: 'INTERESTED', assignedTo: 'Meera Nair (Counselor)' },
+          ipAddress: '127.0.0.1',
+        },
+        {
+          action: 'UPDATE_ENROLLMENT_STATUS',
+          entity: 'Enrollment',
+          entityId: '3',
+          actorId: 'admin_root_1',
+          actorEmail: 'admin@careercatch.in',
+          details: { studentEmail: 'diya.nair@careercatch.in', status: 'COMPLETED' },
+          ipAddress: '127.0.0.1',
         },
       ],
     })
-    console.log('✓ Sample enquiries seeded')
+    console.log('✓ Sample audit logs seeded')
   }
 
   console.log('🎉 Seeding completed!')
