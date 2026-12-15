@@ -77,6 +77,7 @@ export async function updateStudentProfile(req: AuthRequest, res: Response, next
       skills,
       bio,
       resumeUrl,
+      onboardingCompleted,
     } = req.body
 
     // Update User name/avatar if provided
@@ -111,6 +112,7 @@ export async function updateStudentProfile(req: AuthRequest, res: Response, next
           : undefined,
         bio: toNullable(bio),
         resumeUrl: toNullable(resumeUrl),
+        onboardingCompleted: typeof onboardingCompleted === 'boolean' ? onboardingCompleted : undefined,
       },
       create: {
         userId: req.user.id,
@@ -129,6 +131,7 @@ export async function updateStudentProfile(req: AuthRequest, res: Response, next
           : [],
         bio: toNullable(bio) ?? null,
         resumeUrl: toNullable(resumeUrl) ?? null,
+        onboardingCompleted: typeof onboardingCompleted === 'boolean' ? onboardingCompleted : false,
       },
       include: {
         user: { select: { id: true, name: true, email: true, avatar: true } },

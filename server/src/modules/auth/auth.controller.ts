@@ -109,6 +109,26 @@ function setStudentSessionCookie(res: Response, token: string) {
   })
 }
 
+function computeNeedsOnboarding(profile?: {
+  onboardingCompleted?: boolean
+  currentRole?: string | null
+  education?: string | null
+  interestedCourse?: string | null
+  desiredRoles?: string[]
+  skills?: string[]
+} | null): boolean {
+  if (!profile) return true
+  if (profile.onboardingCompleted) return false
+  const hasAnsweredAny = Boolean(
+    profile.currentRole ||
+      profile.education ||
+      profile.interestedCourse ||
+      (profile.desiredRoles && profile.desiredRoles.length > 0) ||
+      (profile.skills && profile.skills.length > 0)
+  )
+  return !hasAnsweredAny
+}
+
 export async function studentLogin(req: Request, res: Response, next: NextFunction) {
   try {
     const { email, password } = req.body
@@ -139,7 +159,13 @@ export async function studentLogin(req: Request, res: Response, next: NextFuncti
       res,
       {
         token,
-        user: { id: user.id, name: user.name, email: user.email, role: user.role },
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          needsOnboarding: computeNeedsOnboarding(user.studentProfile),
+        },
       },
       'Student logged in successfully'
     )
@@ -188,7 +214,13 @@ export async function studentRegister(req: Request, res: Response, next: NextFun
       res,
       {
         token,
-        user: { id: createdUser.id, name: createdUser.name, email: createdUser.email, role: 'STUDENT' },
+        user: {
+          id: createdUser.id,
+          name: createdUser.name,
+          email: createdUser.email,
+          role: 'STUDENT',
+          needsOnboarding: true,
+        },
       },
       'Account created successfully',
       201
@@ -213,9 +245,35 @@ export async function getMe(req: AuthRequest, res: Response, next: NextFunction)
     if (!req.user) throw ApiError.unauthorized()
     const dbUser = await prisma.user.findUnique({
       where: { id: req.user.id },
-      select: { id: true, name: true, email: true, role: true, avatar: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        avatar: true,
+        studentProfile: {
+          select: {
+            onboardingCompleted: true,
+            currentRole: true,
+            education: true,
+            interestedCourse: true,
+            desiredRoles: true,
+            skills: true,
+          },
+        },
+      },
     })
-    return successResponse(res, dbUser || req.user, 'Current user profile')
+    const payload = dbUser
+      ? {
+          id: dbUser.id,
+          name: dbUser.name,
+          email: dbUser.email,
+          role: dbUser.role,
+          avatar: dbUser.avatar,
+          needsOnboarding: computeNeedsOnboarding(dbUser.studentProfile),
+        }
+      : req.user
+    return successResponse(res, payload, 'Current user profile')
   } catch (error) {
     next(error)
   }
@@ -339,7 +397,14 @@ export async function googleSso(req: Request, res: Response, next: NextFunction)
       res,
       {
         token,
-        user: { id: user.id, name: user.name, email: user.email, role: user.role, avatar: user.avatar },
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          avatar: user.avatar,
+          needsOnboarding: computeNeedsOnboarding(user.studentProfile),
+        },
       },
       'Logged in successfully via Google SSO'
     )
@@ -482,7 +547,14 @@ export async function verifyStudentOtp(req: Request, res: Response, next: NextFu
       res,
       {
         token,
-        user: { id: user.id, name: user.name, email: user.email, role: user.role, avatar: user.avatar },
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          avatar: user.avatar,
+          needsOnboarding: computeNeedsOnboarding('studentProfile' in user ? user.studentProfile : null),
+        },
       },
       'Logged in successfully'
     )
