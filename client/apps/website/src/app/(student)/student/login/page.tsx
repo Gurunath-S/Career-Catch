@@ -12,7 +12,7 @@ import {
   WarningCircle,
   CheckCircle,
 } from '@phosphor-icons/react'
-import { useStudentAuth } from '@/context/StudentAuthContext'
+import { useStudentAuth, STUDENT_SESSION_ENABLED } from '@/context/StudentAuthContext'
 
 function StudentLoginContent() {
   const router = useRouter()
@@ -120,7 +120,11 @@ function StudentLoginContent() {
     try {
       await verifyOtp(email.trim().toLowerCase(), otpCode.trim(), name.trim())
       setSuccessMsg('Logged in successfully!')
-      router.push(redirectUrl)
+      if (STUDENT_SESSION_ENABLED) {
+        router.push(redirectUrl)
+      } else {
+        setTimeout(() => router.push('/'), 1000)
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Invalid or expired code.')
     } finally {
@@ -187,8 +191,12 @@ function StudentLoginContent() {
           }
           try {
             await googleSso({ accessToken: response.access_token })
-            setSuccessMsg('Connected with Google!')
-            router.push(redirectUrl)
+            setSuccessMsg('Logged in successfully!')
+            if (STUDENT_SESSION_ENABLED) {
+              router.push(redirectUrl)
+            } else {
+              setTimeout(() => router.push('/'), 1000)
+            }
           } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Google authentication failed.')
           } finally {

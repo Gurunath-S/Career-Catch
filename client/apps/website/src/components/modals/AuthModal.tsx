@@ -13,7 +13,7 @@ import {
   EnvelopeSimple,
   ArrowClockwise,
 } from '@phosphor-icons/react'
-import { useStudentAuth } from '@/context/StudentAuthContext'
+import { useStudentAuth, STUDENT_SESSION_ENABLED } from '@/context/StudentAuthContext'
 import { useRouter } from 'next/navigation'
 
 declare global {
@@ -75,6 +75,14 @@ export function AuthModal({
   const [successMsg, setSuccessMsg] = useState('')
 
   const isBusy = emailLoading || googleLoading || otpLoading || passwordLoading
+
+  useEffect(() => {
+    if (!isOpen) return
+    setStep(initialMode)
+    setError('')
+    setSuccessMsg('')
+    setOtpCode('')
+  }, [isOpen, initialMode])
 
   useEffect(() => {
     if (resendTimer <= 0) return
@@ -155,6 +163,12 @@ export function AuthModal({
   }
 
   const finishAuth = (loggedInUser?: { id?: string; needsOnboarding?: boolean }) => {
+    if (!STUDENT_SESSION_ENABLED) {
+      setTimeout(() => {
+        onClose()
+      }, 1000)
+      return
+    }
     setTimeout(() => {
       onClose()
       if (onSuccess) {
@@ -184,7 +198,7 @@ export function AuthModal({
     setOtpLoading(true)
     try {
       const loggedInUser = await verifyOtp(email.trim().toLowerCase(), otpCode.trim(), name.trim())
-      setSuccessMsg('Signed in successfully!')
+      setSuccessMsg('Logged in successfully!')
       finishAuth(loggedInUser)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Invalid or expired code. Please try again.')
@@ -222,7 +236,7 @@ export function AuthModal({
     setPasswordLoading(true)
     try {
       const loggedInUser = await login(email.trim().toLowerCase(), password)
-      setSuccessMsg('Welcome back!')
+      setSuccessMsg('Logged in successfully!')
       finishAuth(loggedInUser)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Invalid email or password.')
@@ -279,7 +293,7 @@ export function AuthModal({
 
           try {
             const loggedInUser = await googleSso({ accessToken: response.access_token })
-            setSuccessMsg('Connected with Google!')
+            setSuccessMsg('Logged in successfully!')
             finishAuth(loggedInUser)
           } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Google authentication failed.')
