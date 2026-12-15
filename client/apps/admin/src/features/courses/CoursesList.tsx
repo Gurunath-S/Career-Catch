@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Course } from '@careercatch/shared-types'
-import { adminApi } from '../../services/adminApi'
+import { adminApi, resolveAdminAssetUrl } from '../../services/adminApi'
 import { CourseEditor } from './CourseEditor'
 import { showToast } from '../../lib/toast'
 import {
@@ -346,10 +346,15 @@ export function CoursesList({ onHeaderTitleChange }: CoursesListProps) {
                         <div className="flex items-center gap-3">
                           <img
                             src={
-                              c.thumbnail ||
+                              resolveAdminAssetUrl(c.thumbnail) ||
                               'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'
                             }
                             alt={c.title}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.src =
+                                'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'
+                            }}
                             className="w-12 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
                           />
                           <div>
@@ -370,10 +375,15 @@ export function CoursesList({ onHeaderTitleChange }: CoursesListProps) {
                         <div className="flex items-center gap-2">
                           <img
                             src={
-                              c.instructorAvatar ||
+                              resolveAdminAssetUrl(c.instructorAvatar) ||
                               'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=50'
                             }
                             alt={c.instructor}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.src =
+                                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=50'
+                            }}
                             className="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0"
                           />
                           <span className="text-xs text-slate-700 font-medium">{c.instructor}</span>

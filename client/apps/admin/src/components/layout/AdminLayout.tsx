@@ -17,7 +17,7 @@ import {
   Globe,
   Briefcase,
 } from '@phosphor-icons/react'
-import { adminApi, type AdminUser } from '../../services/adminApi'
+import { adminApi, resolveAdminAssetUrl, type AdminUser } from '../../services/adminApi'
 
 export type AdminTab =
   | 'overview'
@@ -514,7 +514,12 @@ export function AdminLayout({
               >
                 <div className="w-9 h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden ring-2 ring-slate-100">
                   {user?.avatar ? (
-                    <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+                    <img
+                      src={resolveAdminAssetUrl(user.avatar)}
+                      alt={user.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     user?.name?.charAt(0).toUpperCase() || 'A'
                   )}

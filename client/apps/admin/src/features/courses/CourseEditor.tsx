@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Course } from '@careercatch/shared-types'
-import { adminApi } from '../../services/adminApi'
+import { adminApi, resolveAdminAssetUrl } from '../../services/adminApi'
 import { showToast } from '../../lib/toast'
 import {
   AdminCard,
@@ -709,16 +709,17 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
                 <div className="flex items-center gap-2.5">
                   {instructorAvatar.trim() && (
                     <img
-                      src={instructorAvatar}
+                      src={resolveAdminAssetUrl(instructorAvatar)}
                       alt={instructor || 'Instructor avatar'}
+                      referrerPolicy="no-referrer"
                       className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100"
                     />
                   )}
                   <input
-                    type="url"
+                    type="text"
                     value={instructorAvatar}
                     onChange={(e) => setInstructorAvatar(e.target.value)}
-                    placeholder="https://images.unsplash.com/photo-..."
+                    placeholder="https://images.unsplash.com/photo-... or /images/faculty/..."
                     className={INPUT_CLASS}
                   />
                 </div>
@@ -727,17 +728,18 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700">Course Thumbnail URL</label>
                 <input
-                  type="url"
+                  type="text"
                   value={thumbnail}
                   onChange={(e) => setThumbnail(e.target.value)}
-                  placeholder="https://images.unsplash.com/photo-..."
+                  placeholder="https://images.unsplash.com/photo-... or /images/courses/..."
                   className={INPUT_CLASS}
                 />
                 {thumbnail.trim() && (
                   <div className="mt-2 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video">
                     <img
-                      src={thumbnail}
+                      src={resolveAdminAssetUrl(thumbnail)}
                       alt={title || 'Course thumbnail preview'}
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
                   </div>

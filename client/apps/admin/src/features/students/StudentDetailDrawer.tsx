@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { adminApi } from '../../services/adminApi'
+import { adminApi, resolveAdminAssetUrl } from '../../services/adminApi'
 import {
   X,
   GraduationCap,
@@ -48,7 +48,12 @@ export function StudentDetailDrawer({
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm border border-blue-200/60 overflow-hidden">
               {student?.avatar ? (
-                <img src={student.avatar} alt={student.name} className="w-full h-full object-cover" />
+                <img
+                  src={resolveAdminAssetUrl(student.avatar)}
+                  alt={student.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 student?.name?.charAt(0).toUpperCase() || 'S'
               )}
@@ -225,10 +230,15 @@ export function StudentDetailDrawer({
                         <div className="flex items-center gap-3">
                           <img
                             src={
-                              enr.course.thumbnail ||
+                              resolveAdminAssetUrl(enr.course.thumbnail) ||
                               'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'
                             }
                             alt={enr.course.title}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.src =
+                                'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'
+                            }}
                             className="w-10 h-8 rounded-lg object-cover border border-slate-200 shrink-0"
                           />
                           <div>

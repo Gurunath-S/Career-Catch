@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
-import { adminApi } from '../../services/adminApi'
+import { adminApi, resolveAdminAssetUrl } from '../../services/adminApi'
 import { StudentDetailView } from './StudentDetailView'
 import { AdminEnrollModal } from './AdminEnrollModal'
 import { showToast } from '../../lib/toast'
@@ -304,8 +304,9 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
                             <div className="w-9 h-9 rounded-full bg-blue-50 text-[#1677FF] flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                               {student.avatar ? (
                                 <img
-                                  src={student.avatar}
+                                  src={resolveAdminAssetUrl(student.avatar)}
                                   alt={student.name}
+                                  referrerPolicy="no-referrer"
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
@@ -440,10 +441,15 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
                         <div className="flex items-center gap-2.5">
                           <img
                             src={
-                              enr.course.thumbnail ||
+                              resolveAdminAssetUrl(enr.course.thumbnail) ||
                               'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'
                             }
                             alt={enr.course.title}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.src =
+                                'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100'
+                            }}
                             className="w-10 h-8 rounded-lg object-cover border border-slate-200 shrink-0"
                           />
                           <div>
