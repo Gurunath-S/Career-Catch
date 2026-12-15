@@ -154,13 +154,6 @@ export default function HeroBanner() {
                   <span>Explore Programs</span>
                   <ArrowRight size={16} weight="bold" />
                 </Link>
-
-                <Link
-                  href="/courses"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-sm sm:text-base transition-all shadow-2xs"
-                >
-                  <span>View Curriculum</span>
-                </Link>
               </div>
             </div>
 
