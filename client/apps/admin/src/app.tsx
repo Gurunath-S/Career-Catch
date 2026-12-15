@@ -8,7 +8,6 @@ import { EnquiriesList } from './features/enquiries/EnquiriesList'
 import { CoursesList } from './features/courses/CoursesList'
 import { StudentsDirectory } from './features/students/StudentsDirectory'
 import { DemosList } from './features/demos/DemosList'
-import { AuditLogsList } from './features/audit/AuditLogsList'
 import { PlatformSettings } from './features/settings/PlatformSettings'
 import { adminApi, AdminApiError, type AdminUser } from './services/adminApi'
 import { showToast } from './lib/toast'
@@ -156,9 +155,7 @@ export function App() {
         <DemosList onHeaderTitleChange={setHeaderTitleOverride} />
       )}
 
-      {currentTab === 'audit-logs' && <AuditLogsList />}
-
-      {currentTab === 'settings' && <PlatformSettings currentUser={user} />}
+      {currentTab === 'settings' && <PlatformSettings />}
     </AdminLayout>
     </>
   )

@@ -14,7 +14,6 @@ import {
   ArrowRight,
   WarningCircle,
   ArrowClockwise,
-  ClockCounterClockwise,
   Gear,
   Plus,
 } from '@phosphor-icons/react'
@@ -375,15 +374,15 @@ export function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
 
               <button
                 type="button"
-                onClick={() => onNavigateTab('audit-logs')}
+                onClick={() => onNavigateTab('demos')}
                 className="p-3.5 rounded-xl bg-slate-50/85 border border-slate-200/60 hover:border-blue-200 hover:bg-blue-50/40 text-left transition-all cursor-pointer group"
               >
-                <ClockCounterClockwise
+                <CalendarCheck
                   size={18}
                   className="text-slate-400 group-hover:text-[#1677FF] mb-1.5"
                 />
-                <div className="text-[13px] font-bold text-slate-900">Audit Logs</div>
-                <div className="text-[11px] text-slate-400">Security history</div>
+                <div className="text-[13px] font-bold text-slate-900">Demo Requests</div>
+                <div className="text-[11px] text-slate-400">Bookings &amp; schedule</div>
               </button>
 
               <button

@@ -6,7 +6,6 @@ import {
   Users,
   EnvelopeSimple,
   CalendarCheck,
-  ClockCounterClockwise,
   Gear,
   SignOut,
   List,
@@ -25,7 +24,6 @@ export type AdminTab =
   | 'students'
   | 'enquiries'
   | 'demos'
-  | 'audit-logs'
   | 'settings'
 
 interface AdminLayoutProps {
@@ -55,7 +53,6 @@ const ADMISSIONS_SUB_ITEMS: NavItem[] = [
 ]
 
 const OTHER_DIRECT_ITEMS: NavItem[] = [
-  { id: 'audit-logs', label: 'Audit Logs', icon: ClockCounterClockwise },
   { id: 'settings', label: 'Settings', icon: Gear },
 ]
 
@@ -65,7 +62,6 @@ const TAB_TITLES: Record<AdminTab, string> = {
   students: 'Students & Enrollments',
   enquiries: 'Inquiries & Leads',
   demos: 'Course Demo Requests',
-  'audit-logs': 'Audit Logs',
   settings: 'Platform Settings',
 }
 
