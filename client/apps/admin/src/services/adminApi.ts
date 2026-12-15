@@ -1,6 +1,26 @@
 import { Event, Enquiry, PresignedUploadResponse, Course, DemoRequest } from '@careercatch/shared-types'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'
+const API_ORIGIN = API_BASE.replace(/\/api\/v1\/?$/, '')
+const WEBSITE_ORIGIN = (
+  import.meta.env.VITE_WEBSITE_URL ||
+  (import.meta.env.DEV ? 'http://localhost:3000' : 'https://career-catch-main-1-self.vercel.app')
+).replace(/\/+$/, '')
+
+export function resolveAdminAssetUrl(url?: string | null): string | undefined {
+  if (!url) return undefined
+  const trimmed = url.trim()
+  if (!trimmed) return undefined
+  if (/^(https?:|data:|blob:)/i.test(trimmed)) return trimmed
+  if (trimmed.startsWith('/api/v1/')) return `${API_ORIGIN}${trimmed}`
+  if (trimmed.startsWith('/uploads/')) {
+    return `${API_BASE}/uploads/file/${encodeURIComponent(trimmed.replace(/^\/uploads\//, ''))}`
+  }
+  if (trimmed.startsWith('/images/admin-')) return trimmed
+  if (trimmed.startsWith('/')) return `${WEBSITE_ORIGIN}${trimmed}`
+  return trimmed
+}
+
 const ADMIN_TOKEN_KEY = 'careercatch_admin_token'
 
 function getStoredAdminToken(): string | null {
