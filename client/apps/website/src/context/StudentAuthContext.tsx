@@ -34,12 +34,32 @@ interface StudentAuthContextType {
 
 const StudentAuthContext = createContext<StudentAuthContextType | undefined>(undefined)
 
+// Temporarily keep student accounts saved in DB on login without activating a logged-in session.
+// Set to true to re-enable full student login sessions.
+export const STUDENT_SESSION_ENABLED = false
+
 export function StudentAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<StudentUser | null>(null)
   const [loading, setLoading] = useState(true)
 
+  const persistSessionIfEnabled = (json: { data?: { token?: string; user?: StudentUser } }) => {
+    if (!STUDENT_SESSION_ENABLED) return
+    if (json.data?.token && typeof window !== 'undefined') {
+      localStorage.setItem('careercatch_student_token', json.data.token)
+    }
+    if (json.data?.user) {
+      setUser(json.data.user)
+    }
+  }
+
   const refreshUser = useCallback(async () => {
     if (typeof window === 'undefined') return
+    if (!STUDENT_SESSION_ENABLED) {
+      localStorage.removeItem('careercatch_student_token')
+      setUser(null)
+      setLoading(false)
+      return
+    }
     const token = localStorage.getItem('careercatch_student_token')
     if (!token) {
       setUser(null)
@@ -84,10 +104,7 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
     if (!res.ok) {
       throw new Error(json.message || 'Login failed')
     }
-    if (json.data?.token && typeof window !== 'undefined') {
-      localStorage.setItem('careercatch_student_token', json.data.token)
-    }
-    setUser(json.data.user)
+    persistSessionIfEnabled(json)
     return json.data.user
   }
 
@@ -109,10 +126,7 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
     if (!res.ok) {
       throw new Error(json.message || 'Registration failed')
     }
-    if (json.data?.token && typeof window !== 'undefined') {
-      localStorage.setItem('careercatch_student_token', json.data.token)
-    }
-    setUser(json.data.user)
+    persistSessionIfEnabled(json)
     return json.data.user
   }
 
@@ -140,10 +154,7 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
     if (!res.ok) {
       throw new Error(json.message || 'Google SSO failed')
     }
-    if (json.data?.token && typeof window !== 'undefined') {
-      localStorage.setItem('careercatch_student_token', json.data.token)
-    }
-    setUser(json.data.user)
+    persistSessionIfEnabled(json)
     return json.data.user
   }
 
@@ -171,10 +182,7 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
     if (!res.ok) {
       throw new Error(json.message || 'Invalid verification code')
     }
-    if (json.data?.token && typeof window !== 'undefined') {
-      localStorage.setItem('careercatch_student_token', json.data.token)
-    }
-    setUser(json.data.user)
+    persistSessionIfEnabled(json)
     return json.data.user
   }
 
