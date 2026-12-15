@@ -137,7 +137,7 @@ const EDUCATION_OPTIONS = [
 
 export default function OnboardingScreen() {
   const router = useRouter()
-  const { user } = useStudentAuth()
+  const { user, refreshUser } = useStudentAuth()
 
   // 3-step flow (Step 1 removed as requested)
   const [step, setStep] = useState<1 | 2 | 3>(1)
@@ -188,8 +188,12 @@ export default function OnboardingScreen() {
     }
   }
 
-  const handleExit = () => {
+  const handleExit = async () => {
     markCompleted()
+    if (user) {
+      await apiService.updateStudentProfile({ onboardingCompleted: true }).catch(() => null)
+      await refreshUser().catch(() => null)
+    }
     router.push('/')
   }
 
@@ -234,9 +238,11 @@ export default function OnboardingScreen() {
         desiredRoles: roleVal ? [roleVal] : [],
         skills: cleanSkills,
         education: selectedEducation ? selectedEducation.trim() : null,
+        onboardingCompleted: true,
       }
 
       await apiService.updateStudentProfile(payload)
+      await refreshUser().catch(() => null)
       showToast.success('Learning preferences saved!')
       router.push('/')
       router.refresh()

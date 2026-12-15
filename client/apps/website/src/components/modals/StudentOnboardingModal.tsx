@@ -270,8 +270,11 @@ export function StudentOnboardingModal({
     }
   }
 
-  const handleSkipAll = () => {
+  const handleSkipAll = async () => {
     markCompleted()
+    if (userId) {
+      await apiService.updateStudentProfile({ onboardingCompleted: true }).catch(() => null)
+    }
     onClose()
   }
 
@@ -290,6 +293,7 @@ export function StudentOnboardingModal({
         skills: selectedSkills,
         currentRole: roleVal,
         education: selectedEducation ? selectedEducation.trim() : null,
+        onboardingCompleted: true,
       }
 
       if (!isSkippingCurrent) {
