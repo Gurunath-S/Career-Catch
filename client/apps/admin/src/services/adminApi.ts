@@ -1,9 +1,31 @@
 import { Event, Enquiry, PresignedUploadResponse, Course, DemoRequest } from '@careercatch/shared-types'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'
+const ADMIN_TOKEN_KEY = 'careercatch_admin_token'
+
+function getStoredAdminToken(): string | null {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem(ADMIN_TOKEN_KEY)
+}
+
+function setStoredAdminToken(token?: string | null) {
+  if (typeof window === 'undefined' || !token) return
+  localStorage.setItem(ADMIN_TOKEN_KEY, token)
+}
+
+function clearStoredAdminToken() {
+  if (typeof window === 'undefined') return
+  localStorage.removeItem(ADMIN_TOKEN_KEY)
+}
+
+function getAdminReadHeaders(): Record<string, string> {
+  const token = getStoredAdminToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 function getAdminMutationHeaders(): Record<string, string> {
   return {
+    ...getAdminReadHeaders(),
     'Content-Type': 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
   }
@@ -156,7 +178,11 @@ export const adminApi = {
   async getMe(): Promise<AdminUser> {
     const res = await fetch(`${API_BASE}/auth/admin/me`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
     })
+    if (res.status === 401) {
+      clearStoredAdminToken()
+    }
     const data = await parseAdminJson(res, 'Session verification failed')
     return data.data
   },
@@ -169,21 +195,27 @@ export const adminApi = {
       body: JSON.stringify({ email, password }),
     })
     const data = await parseAdminJson(res, 'Login failed')
+    setStoredAdminToken(data.data?.token)
     return data.data.user
   },
 
   async logout(): Promise<void> {
-    const res = await fetch(`${API_BASE}/auth/admin/logout`, {
-      method: 'POST',
-      headers: getAdminMutationHeaders(),
-      credentials: 'include',
-    })
-    await parseAdminJson(res, 'Logout failed')
+    try {
+      const res = await fetch(`${API_BASE}/auth/admin/logout`, {
+        method: 'POST',
+        headers: getAdminMutationHeaders(),
+        credentials: 'include',
+      })
+      await parseAdminJson(res, 'Logout failed')
+    } finally {
+      clearStoredAdminToken()
+    }
   },
 
   async listEvents(signal?: AbortSignal): Promise<Event[]> {
     const res = await fetch(`${API_BASE}/events?publishedOnly=false`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
       signal,
     })
     const data = await parseAdminJson(res, 'Failed to load events')
@@ -266,6 +298,7 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/enquiries?${params.toString()}`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
       signal,
     })
     const data = await parseAdminJson(res, 'Failed to load inquiries')
@@ -288,6 +321,7 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/audit-logs?${params.toString()}`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
       signal,
     })
     const data = await parseAdminJson(res, 'Failed to load audit logs')
@@ -310,6 +344,7 @@ export const adminApi = {
   async listCourses(signal?: AbortSignal): Promise<PaginatedResult<Course>> {
     const res = await fetch(`${API_BASE}/courses?publishedOnly=false&limit=100`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
       signal,
     })
     const data = await parseAdminJson(res, 'Failed to load courses')
@@ -322,6 +357,7 @@ export const adminApi = {
   async getCourse(idOrSlug: string | number, signal?: AbortSignal): Promise<Course> {
     const res = await fetch(`${API_BASE}/courses/${idOrSlug}`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
       signal,
     })
     const data = await parseAdminJson(res, 'Failed to fetch course')
@@ -392,6 +428,7 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/students?${params.toString()}`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
       signal,
     })
     const data = await parseAdminJson(res, 'Failed to load students')
@@ -404,6 +441,7 @@ export const adminApi = {
   async getStudentById(id: string, signal?: AbortSignal): Promise<StudentDetail> {
     const res = await fetch(`${API_BASE}/students/${id}`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
       signal,
     })
     const data = await parseAdminJson(res, 'Failed to fetch student details')
@@ -422,6 +460,7 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/students/admin/enrollments?${params.toString()}`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
       signal,
     })
     const data = await parseAdminJson(res, 'Failed to load enrollments')
@@ -454,6 +493,7 @@ export const adminApi = {
 
     const res = await fetch(`${API_BASE}/demos?${params.toString()}`, {
       credentials: 'include',
+      headers: getAdminReadHeaders(),
       signal,
     })
     const data = await parseAdminJson(res, 'Failed to load demo requests')
