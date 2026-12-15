@@ -26,6 +26,7 @@ export interface StudentProfile {
   bio?: string | null
   resumeUrl?: string | null
   skills: string[]
+  onboardingCompleted?: boolean
   registeredEvents?: string[]
 }
 
