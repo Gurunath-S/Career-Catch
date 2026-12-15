@@ -17,7 +17,11 @@ export const config = {
     'http://localhost:5173',
     'http://127.0.0.1:3000',
     'http://127.0.0.1:5173',
-    ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()) : []),
+    'https://career-catch-fsmd-one.vercel.app',
+    'https://career-catch-main-1-self.vercel.app',
+    ...(process.env.CORS_ORIGIN
+      ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim().replace(/\/+$/, ''))
+      : []),
   ].filter((o): o is string => Boolean(o) && o !== '*'),
   cookieSecret: process.env.COOKIE_SECRET || 'careercatch_cookie_secret_2026',
   aws: {

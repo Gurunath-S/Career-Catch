@@ -19,6 +19,7 @@ import { learningPathsRouter } from './modules/learning-paths/learningPaths.rout
 
 export function createApp(): Express {
   const app = express()
+  app.set('trust proxy', 1)
 
   // Middlewares
   app.use(
