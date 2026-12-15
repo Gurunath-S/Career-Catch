@@ -154,6 +154,24 @@ export function AuthModal({
     }
   }
 
+  const finishAuth = (loggedInUser?: { id?: string; needsOnboarding?: boolean }) => {
+    setTimeout(() => {
+      onClose()
+      if (onSuccess) {
+        onSuccess()
+        return
+      }
+      const completedLocally =
+        typeof window !== 'undefined' &&
+        loggedInUser?.id &&
+        localStorage.getItem(`careercatch_onboarding_completed_${loggedInUser.id}`) === 'true'
+
+      if (loggedInUser?.needsOnboarding && !completedLocally) {
+        router.push('/onboarding')
+      }
+    }, 300)
+  }
+
   // Verify OTP Code
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -165,16 +183,9 @@ export function AuthModal({
 
     setOtpLoading(true)
     try {
-      await verifyOtp(email.trim().toLowerCase(), otpCode.trim(), name.trim())
+      const loggedInUser = await verifyOtp(email.trim().toLowerCase(), otpCode.trim(), name.trim())
       setSuccessMsg('Signed in successfully!')
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('careercatch_show_onboarding', 'true')
-      }
-      setTimeout(() => {
-        onSuccess?.()
-        onClose()
-        router.push('/onboarding')
-      }, 300)
+      finishAuth(loggedInUser)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Invalid or expired code. Please try again.')
     } finally {
@@ -210,16 +221,9 @@ export function AuthModal({
 
     setPasswordLoading(true)
     try {
-      await login(email.trim().toLowerCase(), password)
+      const loggedInUser = await login(email.trim().toLowerCase(), password)
       setSuccessMsg('Welcome back!')
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('careercatch_show_onboarding', 'true')
-      }
-      setTimeout(() => {
-        onSuccess?.()
-        onClose()
-        router.push('/onboarding')
-      }, 300)
+      finishAuth(loggedInUser)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Invalid email or password.')
     } finally {
@@ -274,16 +278,9 @@ export function AuthModal({
           }
 
           try {
-            await googleSso({ accessToken: response.access_token })
+            const loggedInUser = await googleSso({ accessToken: response.access_token })
             setSuccessMsg('Connected with Google!')
-            if (typeof window !== 'undefined') {
-              sessionStorage.setItem('careercatch_show_onboarding', 'true')
-            }
-            setTimeout(() => {
-              onSuccess?.()
-              onClose()
-              router.push('/onboarding')
-            }, 300)
+            finishAuth(loggedInUser)
           } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Google authentication failed.')
           } finally {

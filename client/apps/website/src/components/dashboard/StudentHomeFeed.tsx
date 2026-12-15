@@ -1188,15 +1188,6 @@ export function StudentHomeFeed() {
           if (cData && cData.length > 0) setCourses(cData)
           if (pData) setProfile(pData)
           if (enrolledData?.ongoing) setEnrolledOngoing(enrolledData.ongoing as unknown as EnrolledCourseItem[])
-
-          // Redirect to onboarding page if user just logged in
-          if (typeof window !== 'undefined' && user?.id) {
-            const justLoggedIn = sessionStorage.getItem('careercatch_show_onboarding') === 'true'
-            if (justLoggedIn) {
-              sessionStorage.removeItem('careercatch_show_onboarding')
-              router.push('/onboarding')
-            }
-          }
         }
       } catch (err) {
         console.error('Failed to load student home feed data:', err)
