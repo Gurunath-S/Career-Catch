@@ -11,12 +11,9 @@ import TechnologiesMarquee from '@/components/sections/TechnologiesMarquee'
 import WhyLearnWithUs from '@/components/sections/WhyLearnWithUs'
 import LearningMethodology from '@/components/sections/LearningMethodology'
 import CourseHighlights from '@/components/sections/CourseHighlights'
-import HandsOnProjects from '@/components/sections/HandsOnProjects'
-import IndustrySkills from '@/components/sections/IndustrySkills'
 import StudentAchievements from '@/components/sections/StudentAchievements'
 import TrainersMentors from '@/components/sections/TrainersMentors'
 import Testimonials from '@/components/sections/Testimonials'
-import CareerOpportunities from '@/components/sections/CareerOpportunities'
 import FAQ from '@/components/sections/FAQ'
 import EnquiryCTA from '@/components/sections/EnquiryCTA'
 import { useStudentAuth } from '@/context/StudentAuthContext'
@@ -57,12 +54,6 @@ export default function HomePage() {
             {/* S10: Course Highlights */}
             <CourseHighlights />
 
-            {/* S11: Hands-on Projects */}
-            <HandsOnProjects />
-
-            {/* S12: Industry-Relevant Skills */}
-            <IndustrySkills />
-
             {/* S13: Student Achievements */}
             <StudentAchievements />
 
@@ -71,9 +62,6 @@ export default function HomePage() {
 
             {/* S15: Student Testimonials */}
             <Testimonials />
-
-            {/* S16: Career Opportunities */}
-            <CareerOpportunities />
 
             {/* S17: Frequently Asked Questions */}
             <FAQ />
