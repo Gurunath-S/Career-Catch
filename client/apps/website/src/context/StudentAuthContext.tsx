@@ -9,12 +9,13 @@ interface StudentUser {
   email: string
   role: string
   avatar?: string | null
+  needsOnboarding?: boolean
 }
 
 interface StudentAuthContextType {
   user: StudentUser | null
   loading: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<StudentUser>
   register: (data: {
     name: string
     email: string
@@ -22,11 +23,11 @@ interface StudentAuthContextType {
     phone?: string
     college?: string
     education?: string
-  }) => Promise<void>
+  }) => Promise<StudentUser>
   checkEmail: (email: string) => Promise<{ exists: boolean; name?: string | null }>
   sendOtp: (email: string, name?: string) => Promise<{ isExistingUser: boolean; previewCode?: string }>
-  verifyOtp: (email: string, code: string, name?: string) => Promise<void>
-  googleSso: (params: { credential?: string; accessToken?: string }) => Promise<void>
+  verifyOtp: (email: string, code: string, name?: string) => Promise<StudentUser>
+  googleSso: (params: { credential?: string; accessToken?: string }) => Promise<StudentUser>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
 }
@@ -87,6 +88,7 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('careercatch_student_token', json.data.token)
     }
     setUser(json.data.user)
+    return json.data.user
   }
 
   const register = async (formData: {
@@ -111,6 +113,7 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('careercatch_student_token', json.data.token)
     }
     setUser(json.data.user)
+    return json.data.user
   }
 
   const checkEmail = async (email: string) => {
@@ -141,6 +144,7 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('careercatch_student_token', json.data.token)
     }
     setUser(json.data.user)
+    return json.data.user
   }
 
   const sendOtp = async (email: string, name?: string) => {
@@ -171,6 +175,7 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('careercatch_student_token', json.data.token)
     }
     setUser(json.data.user)
+    return json.data.user
   }
 
   const logout = async () => {
