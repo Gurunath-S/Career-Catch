@@ -30,6 +30,47 @@ export interface StudentProfile {
   registeredEvents?: string[]
 }
 
+export type CourseDeliveryMode = 'LIVE' | 'RECORDED'
+
+export type BatchStatus = 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'CANCELLED'
+
+export type ClassSessionStatus = 'UPCOMING' | 'LIVE_NOW' | 'RECORDED' | 'CANCELLED'
+
+export interface CourseBatch {
+  id: number
+  courseId: number
+  name: string
+  startDate: string | Date
+  endDate: string | Date
+  scheduleSummary: string
+  capacity?: number | null
+  enrolledCount?: number
+  status: BatchStatus
+  isEnrollmentOpen: boolean
+  createdAt?: string | Date
+  updatedAt?: string | Date
+}
+
+export interface ClassSession {
+  id: number
+  courseId: number
+  batchId?: number | null
+  sessionNumber: number
+  moduleTitle: string
+  title: string
+  description?: string | null
+  scheduledAt?: string | Date | null
+  durationMinutes: number
+  status: ClassSessionStatus
+  isFreePreview: boolean
+  recordingUrl?: string | null
+  recordedAt?: string | Date | null
+  streamRoomRef?: string | null
+  notesUrl?: string | null
+  createdAt?: string | Date
+  updatedAt?: string | Date
+}
+
 export interface Course {
   id: number
   title: string
@@ -40,6 +81,9 @@ export interface Course {
   rating: number
   reviews: number
   duration: string
+  durationMonths?: number | null
+  deliveryMode?: CourseDeliveryMode
+  scheduleSummary?: string | null
   level: 'Beginner' | 'Intermediate' | 'Advanced' | 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
   price: number
   originalPrice: number
@@ -52,6 +96,10 @@ export interface Course {
   partnerLogo?: string | null
   certificateType?: string | null
   skills?: string[]
+  batches?: CourseBatch[]
+  sessions?: ClassSession[]
+  recordedCount?: number
+  upcomingCount?: number
   createdAt?: string | Date
   updatedAt?: string | Date
 }

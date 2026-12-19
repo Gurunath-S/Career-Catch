@@ -54,6 +54,9 @@ export const courseSchema = z.object({
   rating: z.number().min(0).max(5).default(0),
   reviews: z.number().int().min(0).default(0),
   duration: z.string().min(1),
+  durationMonths: z.number().int().min(1).max(36).optional().nullable(),
+  deliveryMode: z.enum(['LIVE', 'RECORDED']).optional().default('LIVE'),
+  scheduleSummary: z.string().optional().nullable(),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'Beginner', 'Intermediate', 'Advanced']),
   price: z.number().nonnegative('Price must be non-negative'),
   originalPrice: z.number().nonnegative('Original price must be non-negative'),
@@ -63,6 +66,37 @@ export const courseSchema = z.object({
   certificateType: z.string().optional().nullable(),
   skills: z.array(z.string()).optional().default([]),
   syllabus: z.any().optional(),
+})
+
+export const courseBatchSchema = z.object({
+  name: z.string().min(2, 'Batch name is required'),
+  startDate: z.string().min(1, 'Start date is required'),
+  endDate: z.string().min(1, 'End date is required'),
+  scheduleSummary: z.string().min(2, 'Schedule summary is required'),
+  capacity: z.number().int().positive().optional().nullable(),
+  status: z.enum(['UPCOMING', 'ONGOING', 'COMPLETED', 'CANCELLED']).default('UPCOMING'),
+  isEnrollmentOpen: z.boolean().default(true),
+})
+
+export const classSessionSchema = z.object({
+  batchId: z.number().int().positive().optional().nullable(),
+  sessionNumber: z.number().int().min(1).default(1),
+  moduleTitle: z.string().min(1, 'Module title is required'),
+  title: z.string().min(2, 'Session title is required'),
+  description: z.string().optional().nullable(),
+  scheduledAt: z.string().optional().nullable(),
+  durationMinutes: z.number().int().min(5).max(600).default(90),
+  status: z.enum(['UPCOMING', 'LIVE_NOW', 'RECORDED', 'CANCELLED']).default('UPCOMING'),
+  isFreePreview: z.boolean().default(false),
+  recordingUrl: z.string().optional().nullable(),
+  recordedAt: z.string().optional().nullable(),
+  streamRoomRef: z.string().optional().nullable(),
+  notesUrl: z.string().optional().nullable(),
+})
+
+export const markSessionRecordedSchema = z.object({
+  recordingUrl: z.string().optional().nullable(),
+  notesUrl: z.string().optional().nullable(),
 })
 
 // ─── Mentor Schema ───────────────────────────────────────────────────
