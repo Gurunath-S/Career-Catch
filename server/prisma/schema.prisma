@@ -102,32 +102,101 @@ model EventRegistration {
 }
 
 // ─── COURSES ──────────────────────────────────────
+enum CourseDeliveryMode {
+  LIVE
+  RECORDED
+}
+
+enum BatchStatus {
+  UPCOMING
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum ClassSessionStatus {
+  UPCOMING
+  LIVE_NOW
+  RECORDED
+  CANCELLED
+}
+
 model Course {
-  id               Int          @id @default(autoincrement())
+  id               Int                @id @default(autoincrement())
   title            String
-  slug             String       @unique
-  description      String?      @db.Text
+  slug             String             @unique
+  description      String?            @db.Text
   category         String
   instructor       String
   instructorAvatar String?
   thumbnail        String?
   partner          String?
   certificateType  String?
-  skills           String[]     @default([])
-  rating           Float        @default(0)
-  reviews          Int          @default(0)
+  skills           String[]           @default([])
+  rating           Float              @default(0)
+  reviews          Int                @default(0)
   duration         String
-  level            Level        @default(BEGINNER)
+  durationMonths   Int?
+  deliveryMode     CourseDeliveryMode @default(LIVE)
+  scheduleSummary  String?
+  level            Level              @default(BEGINNER)
   price            Float
   originalPrice    Float
-  isPublished      Boolean      @default(false)
-  isArchived       Boolean      @default(false)
+  isPublished      Boolean            @default(false)
+  isArchived       Boolean            @default(false)
   syllabus         Json?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
   enrollments   Enrollment[]
+  batches       CourseBatch[]
+  sessions      ClassSession[]
   learningPaths LearningPathCourse[]
+}
+
+model CourseBatch {
+  id               Int         @id @default(autoincrement())
+  courseId         Int
+  course           Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name             String
+  startDate        DateTime
+  endDate          DateTime
+  scheduleSummary  String
+  capacity         Int?
+  status           BatchStatus @default(UPCOMING)
+  isEnrollmentOpen Boolean     @default(true)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  sessions    ClassSession[]
+  enrollments Enrollment[]
+
+  @@index([courseId, status])
+}
+
+model ClassSession {
+  id              Int                @id @default(autoincrement())
+  courseId        Int
+  course          Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batchId         Int?
+  batch           CourseBatch?       @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  sessionNumber   Int                @default(1)
+  moduleTitle     String
+  title           String
+  description     String?            @db.Text
+  scheduledAt     DateTime?
+  durationMinutes Int                @default(90)
+  status          ClassSessionStatus @default(UPCOMING)
+  isFreePreview   Boolean            @default(false)
+  recordingUrl    String?
+  recordedAt      DateTime?
+  streamRoomRef   String?
+  notesUrl        String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([courseId, batchId, sessionNumber])
+  @@index([scheduledAt])
 }
 
 enum Level {
@@ -269,13 +338,18 @@ model Enrollment {
   studentName String
   email       String
   phone       String
-  courseId     Int
+  courseId    Int
   course      Course           @relation(fields: [courseId], references: [id])
+  batchId     Int?
+  batch       CourseBatch?     @relation(fields: [batchId], references: [id], onDelete: SetNull)
   status      EnrollmentStatus @default(PENDING)
   paymentId   String?
   amount      Float?
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
+
+  @@index([email, courseId])
+  @@index([batchId, status])
 }
 
 enum EnrollmentStatus {
