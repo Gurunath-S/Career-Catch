@@ -93,22 +93,26 @@ async function main() {
   }
   console.log('✓ Initial events seeded')
 
-  // 4. Seed Courses
+  // 4. Seed Courses (Long-duration Live Cohorts + Auto-Recorded Archives & Self-Paced Recorded Courses)
   const courses = [
     {
       id: 1,
       title: 'Full Stack Web Development',
       slug: 'full-stack-web-development',
+      description: 'A 12-month live engineering cohort covering React, Next.js, Node.js, PostgreSQL, system design, and production deployments. Every live class is automatically recorded for anytime revision.',
       category: 'Full Stack',
       instructor: 'Ravi Kumar',
       instructorAvatar: '/images/faculty/ravi-kumar.jpg',
       thumbnail: '/images/courses/fullstack-web.jpg',
       rating: 4.8,
       reviews: 312,
-      duration: '48 Hours',
+      duration: '12 Months • Live Cohort',
+      durationMonths: 12,
+      deliveryMode: 'LIVE' as const,
+      scheduleSummary: 'Mon, Wed, Fri · 7:30 PM – 9:30 PM IST',
       level: 'BEGINNER' as const,
-      price: 4999,
-      originalPrice: 9999,
+      price: 24999,
+      originalPrice: 44999,
       partner: 'CareerCatch',
       certificateType: 'Professional Certificate',
       skills: ['React', 'Node.js', 'PostgreSQL', 'Next.js', 'REST APIs'],
@@ -118,16 +122,20 @@ async function main() {
       id: 2,
       title: 'Data Science & Machine Learning',
       slug: 'data-science-machine-learning',
+      description: 'A 9-month live mentor-led program covering Python, SQL, statistical modeling, machine learning, and generative AI with automatic recordings of every live session.',
       category: 'Data Science',
       instructor: 'Priya Sharma',
       instructorAvatar: '/images/faculty/priya-sharma.jpg',
       thumbnail: '/images/courses/datascience-ai.jpg',
       rating: 4.9,
       reviews: 278,
-      duration: '52 Hours',
+      duration: '9 Months • Live Cohort',
+      durationMonths: 9,
+      deliveryMode: 'LIVE' as const,
+      scheduleSummary: 'Tue, Thu, Sat · 8:00 PM – 10:00 PM IST',
       level: 'INTERMEDIATE' as const,
-      price: 5999,
-      originalPrice: 11999,
+      price: 29999,
+      originalPrice: 49999,
       partner: 'CareerCatch',
       certificateType: 'Professional Certificate',
       skills: ['Python', 'Machine Learning', 'Pandas', 'Scikit-Learn', 'Deep Learning'],
@@ -137,16 +145,20 @@ async function main() {
       id: 3,
       title: 'UI/UX Design Masterclass',
       slug: 'uiux-design-masterclass',
+      description: 'A 6-month live studio cohort on user research, Figma design systems, prototyping, and portfolio critiques with recorded replays after every session.',
       category: 'UI/UX Design',
       instructor: 'Arjun Mehta',
       instructorAvatar: '/images/faculty/arjun-mehta.jpg',
       thumbnail: '/images/courses/uiux-design.jpg',
       rating: 4.7,
       reviews: 196,
-      duration: '36 Hours',
+      duration: '6 Months • Live Cohort',
+      durationMonths: 6,
+      deliveryMode: 'LIVE' as const,
+      scheduleSummary: 'Sat, Sun · 11:00 AM – 1:30 PM IST',
       level: 'BEGINNER' as const,
-      price: 3999,
-      originalPrice: 7999,
+      price: 16999,
+      originalPrice: 29999,
       partner: 'CareerCatch',
       certificateType: 'Professional Certificate',
       skills: ['Figma', 'Design Systems', 'Wireframing', 'User Research', 'Prototyping'],
@@ -156,16 +168,20 @@ async function main() {
       id: 4,
       title: 'Cloud Computing with AWS',
       slug: 'cloud-computing-aws',
+      description: 'An 8-month live cloud architecture cohort covering AWS core services, ECS containers, serverless Lambda, Terraform, and production high-availability labs.',
       category: 'Cloud Computing',
       instructor: 'Sneha Patel',
       instructorAvatar: '/images/faculty/sneha-patel.jpg',
       thumbnail: '/images/courses/cloud-aws.jpg',
       rating: 4.8,
       reviews: 241,
-      duration: '44 Hours',
+      duration: '8 Months • Live Cohort',
+      durationMonths: 8,
+      deliveryMode: 'LIVE' as const,
+      scheduleSummary: 'Tue, Thu · 7:30 PM – 9:30 PM IST',
       level: 'INTERMEDIATE' as const,
-      price: 5499,
-      originalPrice: 10999,
+      price: 22999,
+      originalPrice: 39999,
       partner: 'CareerCatch',
       certificateType: 'Professional Certificate',
       skills: ['AWS EC2', 'S3', 'IAM', 'Lambda', 'VPC & CloudWatch'],
@@ -321,16 +337,20 @@ async function main() {
       id: 5,
       title: 'React & Node.js Advanced',
       slug: 'react-node-advanced',
+      description: 'A 10-month live senior engineering cohort focused on distributed backends, Redis caching, microservices, WebSockets, and high-scale React performance.',
       category: 'Full Stack',
       instructor: 'Kiran Rao',
       instructorAvatar: '/images/faculty/kiran-rao.jpg',
       thumbnail: '/images/courses/react-node.jpg',
       rating: 4.9,
       reviews: 389,
-      duration: '60 Hours',
+      duration: '10 Months • Live Cohort',
+      durationMonths: 10,
+      deliveryMode: 'LIVE' as const,
+      scheduleSummary: 'Mon, Wed, Fri · 8:30 PM – 10:00 PM IST',
       level: 'ADVANCED' as const,
-      price: 6999,
-      originalPrice: 13999,
+      price: 27999,
+      originalPrice: 49999,
       partner: 'CareerCatch',
       certificateType: 'Professional Certificate',
       skills: ['Advanced React Patterns', 'Microservices', 'Docker', 'Redis', 'WebSockets'],
@@ -340,16 +360,20 @@ async function main() {
       id: 6,
       title: 'DevOps & CI/CD Pipeline',
       slug: 'devops-cicd-pipeline',
+      description: 'A 6-month live DevOps & SRE cohort covering Docker, Kubernetes clusters, GitHub Actions, Terraform IaC, and observability.',
       category: 'DevOps',
       instructor: 'Amit Singh',
       instructorAvatar: '/images/faculty/amit-singh.jpg',
       thumbnail: '/images/courses/devops-cicd.jpg',
       rating: 4.7,
       reviews: 167,
-      duration: '40 Hours',
+      duration: '6 Months • Live Cohort',
+      durationMonths: 6,
+      deliveryMode: 'LIVE' as const,
+      scheduleSummary: 'Sat, Sun · 6:00 PM – 8:30 PM IST',
       level: 'INTERMEDIATE' as const,
-      price: 4499,
-      originalPrice: 8999,
+      price: 19999,
+      originalPrice: 34999,
       partner: 'CareerCatch',
       certificateType: 'Professional Certificate',
       skills: ['Docker', 'Kubernetes', 'GitHub Actions', 'Terraform', 'Monitoring'],
@@ -359,13 +383,17 @@ async function main() {
       id: 7,
       title: 'Programming for Everybody (Getting Started with Python)',
       slug: 'programming-for-everybody-python',
+      description: 'A self-paced recorded foundation track teaching Python fundamentals, data structures, and automation scripts.',
       category: 'Data Science',
       instructor: 'Charles Severance',
       instructorAvatar: '/images/faculty/ravi-kumar.jpg',
       thumbnail: '/images/courses/datascience-ai.jpg',
       rating: 4.8,
       reviews: 43280,
-      duration: '19 Hours',
+      duration: '3 Months • Recorded',
+      durationMonths: 3,
+      deliveryMode: 'RECORDED' as const,
+      scheduleSummary: 'Self-Paced Recorded Classes',
       level: 'BEGINNER' as const,
       price: 3499,
       originalPrice: 6999,
@@ -378,16 +406,20 @@ async function main() {
       id: 8,
       title: 'Google Data Analytics Professional Certificate',
       slug: 'google-data-analytics',
+      description: 'A 6-month live cohort & lab program covering SQL, spreadsheets, Tableau dashboards, and R programming with auto-recorded class archives.',
       category: 'Data Science',
       instructor: 'Google Career Certificates Staff',
       instructorAvatar: '/images/faculty/priya-sharma.jpg',
       thumbnail: '/images/courses/datascience-ai.jpg',
       rating: 4.8,
       reviews: 142500,
-      duration: '6 Months • 10 hrs/week',
+      duration: '6 Months • Live Cohort',
+      durationMonths: 6,
+      deliveryMode: 'LIVE' as const,
+      scheduleSummary: 'Tue, Thu · 7:00 PM – 9:00 PM IST',
       level: 'BEGINNER' as const,
-      price: 4999,
-      originalPrice: 9999,
+      price: 14999,
+      originalPrice: 24999,
       partner: 'Google',
       certificateType: 'Professional Certificate',
       skills: ['Data Analysis', 'Spreadsheets', 'SQL', 'Tableau', 'R Programming'],
@@ -397,16 +429,20 @@ async function main() {
       id: 9,
       title: 'IBM Data Science Professional Certificate',
       slug: 'ibm-data-science',
+      description: 'An 8-month live mentor-guided track in Python, SQL, exploratory data analysis, and applied machine learning.',
       category: 'Data Science',
       instructor: 'Alex Aklson & IBM Team',
       instructorAvatar: '/images/faculty/ravi-kumar.jpg',
       thumbnail: '/images/courses/datascience-ai.jpg',
       rating: 4.7,
       reviews: 69400,
-      duration: '5 Months • 8 hrs/week',
+      duration: '8 Months • Live Cohort',
+      durationMonths: 8,
+      deliveryMode: 'LIVE' as const,
+      scheduleSummary: 'Sat, Sun · 4:00 PM – 6:30 PM IST',
       level: 'BEGINNER' as const,
-      price: 5499,
-      originalPrice: 10999,
+      price: 18999,
+      originalPrice: 32999,
       partner: 'IBM',
       certificateType: 'Professional Certificate',
       skills: ['Python', 'SQL', 'Data Science Methodology', 'Machine Learning', 'GitHub'],
@@ -416,13 +452,17 @@ async function main() {
       id: 10,
       title: 'Machine Learning Specialization',
       slug: 'machine-learning-specialization',
+      description: 'A 4-month self-paced recorded specialization covering supervised learning, neural networks, and recommender systems.',
       category: 'Data Science',
       instructor: 'Andrew Ng',
       instructorAvatar: '/images/faculty/priya-sharma.jpg',
       thumbnail: '/images/courses/datascience-ai.jpg',
       rating: 4.9,
       reviews: 19800,
-      duration: '3 Months • 9 hrs/week',
+      duration: '4 Months • Recorded',
+      durationMonths: 4,
+      deliveryMode: 'RECORDED' as const,
+      scheduleSummary: 'Self-Paced Recorded Classes',
       level: 'INTERMEDIATE' as const,
       price: 5999,
       originalPrice: 11999,
@@ -435,13 +475,17 @@ async function main() {
       id: 11,
       title: 'Applied Data Science with Python Specialization',
       slug: 'applied-data-science-python',
+      description: 'A 4-month self-paced recorded course on pandas, matplotlib, NLP text mining, and information visualization.',
       category: 'Data Science',
       instructor: 'Christopher Brooks',
       instructorAvatar: '/images/faculty/ravi-kumar.jpg',
       thumbnail: '/images/courses/datascience-ai.jpg',
       rating: 4.7,
       reviews: 31200,
-      duration: '4 Months • 10 hrs/week',
+      duration: '4 Months • Recorded',
+      durationMonths: 4,
+      deliveryMode: 'RECORDED' as const,
+      scheduleSummary: 'Self-Paced Recorded Classes',
       level: 'INTERMEDIATE' as const,
       price: 5999,
       originalPrice: 11999,
@@ -454,16 +498,20 @@ async function main() {
       id: 12,
       title: 'Deep Learning Specialization',
       slug: 'deep-learning-specialization',
+      description: 'A 12-month live research & engineering cohort covering deep neural nets, CNNs, sequence models, and Transformers with full auto-recorded sessions.',
       category: 'Data Science',
       instructor: 'Andrew Ng & Younes Bensouda Mourri',
       instructorAvatar: '/images/faculty/priya-sharma.jpg',
       thumbnail: '/images/courses/datascience-ai.jpg',
       rating: 4.9,
       reviews: 14200,
-      duration: '3 Months • 8 hrs/week',
+      duration: '12 Months • Live Cohort',
+      durationMonths: 12,
+      deliveryMode: 'LIVE' as const,
+      scheduleSummary: 'Wed, Sat · 7:30 PM – 9:30 PM IST',
       level: 'ADVANCED' as const,
-      price: 6999,
-      originalPrice: 13999,
+      price: 34999,
+      originalPrice: 59999,
       partner: 'DeepLearning.AI',
       certificateType: 'Specialization',
       skills: ['Deep Learning', 'TensorFlow', 'CNNs', 'RNNs & LSTMs', 'Transformers'],
@@ -479,6 +527,269 @@ async function main() {
     })
   }
   console.log('✓ Courses seeded')
+
+  // 4b. Seed Course Batches & Class Sessions (Live Cohort + Auto-Recorded Replays & Recorded Courses)
+  const dayMs = 86_400_000
+  const now = Date.now()
+  const seededBatchesByCourse = new Map<number, { ongoingBatchId?: number; upcomingBatchId?: number }>()
+
+  for (const c of courses) {
+    if (c.deliveryMode === 'LIVE') {
+      const ongoingName = `${c.title.split(' ')[0]} Cohort A (Ongoing)`
+      const upcomingName = `${c.title.split(' ')[0]} Cohort B (Upcoming)`
+
+      let ongoingBatch = await prisma.courseBatch.findFirst({
+        where: { courseId: c.id, name: ongoingName },
+      })
+      if (!ongoingBatch) {
+        ongoingBatch = await prisma.courseBatch.create({
+          data: {
+            courseId: c.id,
+            name: ongoingName,
+            startDate: new Date(now - 35 * dayMs),
+            endDate: new Date(now + (c.durationMonths * 30 - 35) * dayMs),
+            scheduleSummary: c.scheduleSummary,
+            capacity: 80,
+            status: 'ONGOING',
+            isEnrollmentOpen: true,
+          },
+        })
+      }
+
+      let upcomingBatch = await prisma.courseBatch.findFirst({
+        where: { courseId: c.id, name: upcomingName },
+      })
+      if (!upcomingBatch) {
+        upcomingBatch = await prisma.courseBatch.create({
+          data: {
+            courseId: c.id,
+            name: upcomingName,
+            startDate: new Date(now + 21 * dayMs),
+            endDate: new Date(now + (c.durationMonths * 30 + 21) * dayMs),
+            scheduleSummary: c.scheduleSummary,
+            capacity: 100,
+            status: 'UPCOMING',
+            isEnrollmentOpen: true,
+          },
+        })
+      }
+
+      seededBatchesByCourse.set(c.id, {
+        ongoingBatchId: ongoingBatch.id,
+        upcomingBatchId: upcomingBatch.id,
+      })
+
+      const existingOngoingSessions = await prisma.classSession.count({
+        where: { courseId: c.id, batchId: ongoingBatch.id },
+      })
+      if (existingOngoingSessions === 0) {
+        const videoPool =
+          c.id === 4
+            ? [
+                '/api/v1/uploads/stream/SpiderMan-01.mp4',
+                '/api/v1/uploads/stream/SpiderMan-02.mp4',
+                '/api/v1/uploads/stream/SpiderMan-03.mp4',
+              ]
+            : ['/videos/lecture-1.mp4', '/videos/lecture-2.mp4', '/videos/lecture-3.mp4']
+
+        const ongoingSessions = [
+          {
+            courseId: c.id,
+            batchId: ongoingBatch.id,
+            sessionNumber: 1,
+            moduleTitle: 'Month 1: Foundations & Core Architecture',
+            title: `Live Class 01: Orientation, Roadmap & Core ${c.skills[0] || c.category}`,
+            description: 'Recorded automatically from the opening live cohort session. Covers environment setup, year-long roadmap, and foundational architecture.',
+            scheduledAt: new Date(now - 34 * dayMs),
+            durationMinutes: 95,
+            status: 'RECORDED' as const,
+            isFreePreview: true,
+            recordingUrl: videoPool[0],
+            recordedAt: new Date(now - 34 * dayMs + 5_700_000),
+            streamRoomRef: `live-room-${c.slug}-b${ongoingBatch.id}-s1`,
+          },
+          {
+            courseId: c.id,
+            batchId: ongoingBatch.id,
+            sessionNumber: 2,
+            moduleTitle: 'Month 1: Foundations & Core Architecture',
+            title: `Live Class 02: Deep Dive into ${c.skills[1] || 'Core Workflows'}`,
+            description: 'Live interactive walkthrough with Q&A, automatically recorded and archived for enrolled cohort learners.',
+            scheduledAt: new Date(now - 27 * dayMs),
+            durationMinutes: 105,
+            status: 'RECORDED' as const,
+            isFreePreview: true,
+            recordingUrl: videoPool[1],
+            recordedAt: new Date(now - 27 * dayMs + 6_300_000),
+            streamRoomRef: `live-room-${c.slug}-b${ongoingBatch.id}-s2`,
+          },
+          {
+            courseId: c.id,
+            batchId: ongoingBatch.id,
+            sessionNumber: 3,
+            moduleTitle: 'Month 1: Foundations & Core Architecture',
+            title: `Live Class 03: Practical Lab & ${c.skills[2] || 'Design Patterns'}`,
+            description: 'Hands-on live coding lab building a production module together, including mentor debugging.',
+            scheduledAt: new Date(now - 18 * dayMs),
+            durationMinutes: 110,
+            status: 'RECORDED' as const,
+            isFreePreview: false,
+            recordingUrl: videoPool[2],
+            recordedAt: new Date(now - 18 * dayMs + 6_600_000),
+            streamRoomRef: `live-room-${c.slug}-b${ongoingBatch.id}-s3`,
+          },
+          {
+            courseId: c.id,
+            batchId: ongoingBatch.id,
+            sessionNumber: 4,
+            moduleTitle: 'Month 2: Production Systems & Scaling',
+            title: `Live Class 04: ${c.skills[3] || 'System Design'} & Real-World Patterns`,
+            description: 'Auto-recorded live class covering scaling bottlenecks, testing strategies, and deployment pipelines.',
+            scheduledAt: new Date(now - 7 * dayMs),
+            durationMinutes: 100,
+            status: 'RECORDED' as const,
+            isFreePreview: false,
+            recordingUrl: videoPool[0],
+            recordedAt: new Date(now - 7 * dayMs + 6_000_000),
+            streamRoomRef: `live-room-${c.slug}-b${ongoingBatch.id}-s4`,
+          },
+          {
+            courseId: c.id,
+            batchId: ongoingBatch.id,
+            sessionNumber: 5,
+            moduleTitle: 'Month 2: Production Systems & Scaling',
+            title: `Live Class 05: Live Workshop — ${c.skills[4] || 'Capstone Architecture'}`,
+            description: 'Upcoming interactive live session. Recording will be published automatically here after the class ends.',
+            scheduledAt: new Date(now + 2 * dayMs),
+            durationMinutes: 120,
+            status: 'UPCOMING' as const,
+            isFreePreview: false,
+            recordingUrl: null,
+            recordedAt: null,
+            streamRoomRef: `live-room-${c.slug}-b${ongoingBatch.id}-s5`,
+          },
+          {
+            courseId: c.id,
+            batchId: ongoingBatch.id,
+            sessionNumber: 6,
+            moduleTitle: 'Month 3: Advanced Engineering & Reviews',
+            title: 'Live Class 06: Live Code Review & Architecture Clinic',
+            description: 'Scheduled live review session with senior mentors. Auto-recorded for cohort members.',
+            scheduledAt: new Date(now + 5 * dayMs),
+            durationMinutes: 90,
+            status: 'UPCOMING' as const,
+            isFreePreview: false,
+            recordingUrl: null,
+            recordedAt: null,
+            streamRoomRef: `live-room-${c.slug}-b${ongoingBatch.id}-s6`,
+          },
+          {
+            courseId: c.id,
+            batchId: ongoingBatch.id,
+            sessionNumber: 7,
+            moduleTitle: 'Month 3: Advanced Engineering & Reviews',
+            title: 'Live Class 07: Production Deployment & Capstone Kickoff',
+            description: 'Scheduled live milestone session launching the multi-month capstone build.',
+            scheduledAt: new Date(now + 9 * dayMs),
+            durationMinutes: 120,
+            status: 'UPCOMING' as const,
+            isFreePreview: false,
+            recordingUrl: null,
+            recordedAt: null,
+            streamRoomRef: `live-room-${c.slug}-b${ongoingBatch.id}-s7`,
+          },
+        ]
+
+        await prisma.classSession.createMany({ data: ongoingSessions })
+      }
+
+      const existingUpcomingSessions = await prisma.classSession.count({
+        where: { courseId: c.id, batchId: upcomingBatch.id },
+      })
+      if (existingUpcomingSessions === 0) {
+        await prisma.classSession.createMany({
+          data: [
+            {
+              courseId: c.id,
+              batchId: upcomingBatch.id,
+              sessionNumber: 1,
+              moduleTitle: 'Month 1: Foundations & Core Architecture',
+              title: `Live Class 01: Cohort Kickoff & ${c.skills[0] || c.category}`,
+              description: 'Opening live session for Cohort B. Recording becomes available automatically right after class.',
+              scheduledAt: new Date(now + 21 * dayMs),
+              durationMinutes: 90,
+              status: 'UPCOMING',
+              isFreePreview: false,
+              streamRoomRef: `live-room-${c.slug}-b${upcomingBatch.id}-s1`,
+            },
+            {
+              courseId: c.id,
+              batchId: upcomingBatch.id,
+              sessionNumber: 2,
+              moduleTitle: 'Month 1: Foundations & Core Architecture',
+              title: `Live Class 02: Core ${c.skills[1] || 'Engineering'} Fundamentals`,
+              description: 'Second live class of Cohort B.',
+              scheduledAt: new Date(now + 24 * dayMs),
+              durationMinutes: 90,
+              status: 'UPCOMING',
+              isFreePreview: false,
+              streamRoomRef: `live-room-${c.slug}-b${upcomingBatch.id}-s2`,
+            },
+          ],
+        })
+      }
+    } else {
+      const existingRecorded = await prisma.classSession.count({
+        where: { courseId: c.id, batchId: null },
+      })
+      if (existingRecorded === 0) {
+        await prisma.classSession.createMany({
+          data: [
+            {
+              courseId: c.id,
+              batchId: null,
+              sessionNumber: 1,
+              moduleTitle: 'Module 1: Core Concepts',
+              title: `1. Introduction & ${c.skills[0] || 'Foundations'}`,
+              description: 'Recorded lecture introducing core concepts and environment setup.',
+              durationMinutes: 45,
+              status: 'RECORDED',
+              isFreePreview: true,
+              recordingUrl: '/videos/lecture-1.mp4',
+              recordedAt: new Date(now - 60 * dayMs),
+            },
+            {
+              courseId: c.id,
+              batchId: null,
+              sessionNumber: 2,
+              moduleTitle: 'Module 1: Core Concepts',
+              title: `2. Applied ${c.skills[1] || 'Workflows'} & Exercises`,
+              description: 'Recorded hands-on demonstration with guided coding exercises.',
+              durationMinutes: 55,
+              status: 'RECORDED',
+              isFreePreview: false,
+              recordingUrl: '/videos/lecture-2.mp4',
+              recordedAt: new Date(now - 55 * dayMs),
+            },
+            {
+              courseId: c.id,
+              batchId: null,
+              sessionNumber: 3,
+              moduleTitle: 'Module 2: Capstone Project',
+              title: `3. End-to-End ${c.skills[2] || 'Project'} Walkthrough`,
+              description: 'Full recorded project walkthrough and assessment prep.',
+              durationMinutes: 65,
+              status: 'RECORDED',
+              isFreePreview: false,
+              recordingUrl: '/videos/lecture-3.mp4',
+              recordedAt: new Date(now - 50 * dayMs),
+            },
+          ],
+        })
+      }
+    }
+  }
+  console.log('✓ Course batches & class sessions seeded')
 
   // 5. Seed Testimonials
   const testimonials = [
@@ -621,6 +932,21 @@ async function main() {
   // 7. Seed Sample Students, Profiles, Enrollments & Event Registrations
   const studentPasswordHash = await bcrypt.hash('Student@2026', 10)
   const sampleStudents = [
+    {
+      name: 'Demo Student',
+      email: 'student@careercatch.in',
+      avatar: '/images/avatars/boy.png',
+      phone: '+91 98000 00001',
+      college: 'IIT Madras',
+      education: "Bachelor's degree (e.g., BA, AB, BS)",
+      graduationYear: 2026,
+      currentRole: 'Full Stack Developer',
+      learningGoal: 'Complete the 12-month live full stack cohort and ship production systems',
+      desiredRoles: ['Full Stack Developer', 'Backend Developer'],
+      interestedCourse: 'Full Stack Web Development',
+      bio: 'Enrolled learner attending live classes and reviewing auto-recorded sessions.',
+      skills: ['React & Next.js', 'Node.js & Express', 'TypeScript', 'PostgreSQL'],
+    },
     {
       name: 'Aarav Sharma',
       email: 'aarav.sharma@careercatch.in',
@@ -766,17 +1092,19 @@ async function main() {
   }
   console.log('✓ Sample students & profiles seeded')
 
-  // 8. Seed Sample Enrollments
+  // 8. Seed Sample Enrollments (linked to Cohort Batches for LIVE courses)
   const sampleEnrollments = [
-    { email: 'aarav.sharma@careercatch.in', studentName: 'Aarav Sharma', phone: '+91 98450 11223', courseId: 1, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1001', amount: 4999 },
-    { email: 'aarav.sharma@careercatch.in', studentName: 'Aarav Sharma', phone: '+91 98450 11223', courseId: 5, status: 'PENDING' as const, paymentId: 'pay_CC2026_1002', amount: 6999 },
-    { email: 'diya.nair@careercatch.in', studentName: 'Diya Nair', phone: '+91 97401 44556', courseId: 2, status: 'COMPLETED' as const, paymentId: 'pay_CC2026_1003', amount: 5999 },
-    { email: 'diya.nair@careercatch.in', studentName: 'Diya Nair', phone: '+91 97401 44556', courseId: 10, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1004', amount: 5999 },
-    { email: 'rohan.kulkarni@careercatch.in', studentName: 'Rohan Kulkarni', phone: '+91 98203 77889', courseId: 4, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1005', amount: 5499 },
-    { email: 'rohan.kulkarni@careercatch.in', studentName: 'Rohan Kulkarni', phone: '+91 98203 77889', courseId: 6, status: 'COMPLETED' as const, paymentId: 'pay_CC2026_1006', amount: 4499 },
-    { email: 'sneha.reddy@careercatch.in', studentName: 'Sneha Reddy', phone: '+91 99001 33445', courseId: 3, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1007', amount: 3999 },
-    { email: 'kabir.verma@careercatch.in', studentName: 'Kabir Verma', phone: '+91 98112 66778', courseId: 5, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1008', amount: 6999 },
-    { email: 'meera.krishnan@careercatch.in', studentName: 'Meera Krishnan', phone: '+91 98409 55443', courseId: 12, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1009', amount: 6999 },
+    { email: 'student@careercatch.in', studentName: 'Demo Student', phone: '+91 98000 00001', courseId: 1, batchId: seededBatchesByCourse.get(1)?.ongoingBatchId ?? null, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_DEMO1', amount: 24999 },
+    { email: 'student@careercatch.in', studentName: 'Demo Student', phone: '+91 98000 00001', courseId: 7, batchId: null, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_DEMO2', amount: 3499 },
+    { email: 'aarav.sharma@careercatch.in', studentName: 'Aarav Sharma', phone: '+91 98450 11223', courseId: 1, batchId: seededBatchesByCourse.get(1)?.ongoingBatchId ?? null, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1001', amount: 24999 },
+    { email: 'aarav.sharma@careercatch.in', studentName: 'Aarav Sharma', phone: '+91 98450 11223', courseId: 5, batchId: seededBatchesByCourse.get(5)?.upcomingBatchId ?? null, status: 'PENDING' as const, paymentId: 'pay_CC2026_1002', amount: 27999 },
+    { email: 'diya.nair@careercatch.in', studentName: 'Diya Nair', phone: '+91 97401 44556', courseId: 2, batchId: seededBatchesByCourse.get(2)?.ongoingBatchId ?? null, status: 'COMPLETED' as const, paymentId: 'pay_CC2026_1003', amount: 29999 },
+    { email: 'diya.nair@careercatch.in', studentName: 'Diya Nair', phone: '+91 97401 44556', courseId: 10, batchId: null, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1004', amount: 5999 },
+    { email: 'rohan.kulkarni@careercatch.in', studentName: 'Rohan Kulkarni', phone: '+91 98203 77889', courseId: 4, batchId: seededBatchesByCourse.get(4)?.ongoingBatchId ?? null, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1005', amount: 22999 },
+    { email: 'rohan.kulkarni@careercatch.in', studentName: 'Rohan Kulkarni', phone: '+91 98203 77889', courseId: 6, batchId: seededBatchesByCourse.get(6)?.ongoingBatchId ?? null, status: 'COMPLETED' as const, paymentId: 'pay_CC2026_1006', amount: 19999 },
+    { email: 'sneha.reddy@careercatch.in', studentName: 'Sneha Reddy', phone: '+91 99001 33445', courseId: 3, batchId: seededBatchesByCourse.get(3)?.ongoingBatchId ?? null, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1007', amount: 16999 },
+    { email: 'kabir.verma@careercatch.in', studentName: 'Kabir Verma', phone: '+91 98112 66778', courseId: 5, batchId: seededBatchesByCourse.get(5)?.ongoingBatchId ?? null, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1008', amount: 27999 },
+    { email: 'meera.krishnan@careercatch.in', studentName: 'Meera Krishnan', phone: '+91 98409 55443', courseId: 12, batchId: seededBatchesByCourse.get(12)?.ongoingBatchId ?? null, status: 'CONFIRMED' as const, paymentId: 'pay_CC2026_1009', amount: 34999 },
   ]
 
   for (const enr of sampleEnrollments) {
@@ -785,6 +1113,11 @@ async function main() {
     })
     if (!exists) {
       await prisma.enrollment.create({ data: enr })
+    } else if (!exists.batchId && enr.batchId) {
+      await prisma.enrollment.update({
+        where: { id: exists.id },
+        data: { batchId: enr.batchId },
+      })
     }
   }
   console.log('✓ Sample enrollments seeded')
