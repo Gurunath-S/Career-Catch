@@ -5,6 +5,8 @@ import {
   getRegisteredEvents,
   registerForEvent,
   getStudentCourses,
+  getStudentCourseWorkspace,
+  getStudentUpcomingClasses,
   enrollInCourse,
   completeCourse,
   listStudents,
@@ -26,6 +28,8 @@ studentsRouter.get('/me/events', authenticate('student'), getRegisteredEvents)
 studentsRouter.post('/events/:eventId/register', authenticate('student'), registerForEvent)
 studentsRouter.get('/me/courses', authenticate('student'), getStudentCourses)
 studentsRouter.get('/courses', authenticate('student'), getStudentCourses)
+studentsRouter.get('/courses/:idOrSlug/workspace', authenticate('student'), getStudentCourseWorkspace)
+studentsRouter.get('/upcoming-classes', authenticate('student'), getStudentUpcomingClasses)
 studentsRouter.post('/me/enroll/:courseId', authenticate('student'), enrollInCourse)
 studentsRouter.post('/me/enroll', authenticate('student'), enrollInCourse)
 studentsRouter.post('/enroll', authenticate('student'), enrollInCourse)

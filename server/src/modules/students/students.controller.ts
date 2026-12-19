@@ -7,6 +7,108 @@ import { AuthRequest } from '../../middlewares/auth'
 import { logAuditEvent } from '../audit/audit.service'
 import { registerForEvent as canonicalRegisterForEvent } from '../events/events.controller'
 
+const ACTIVE_ENROLLMENT_STATUSES = ['PENDING', 'CONFIRMED', 'COMPLETED'] as const
+
+async function resolveBatchForEnrollment(
+  tx: Prisma.TransactionClient,
+  course: { id: number; deliveryMode: string },
+  requestedBatchId?: number | null,
+  options: { requireOpenBatchForLive?: boolean } = {}
+): Promise<number | null> {
+  if (requestedBatchId !== undefined && requestedBatchId !== null) {
+    const batch = await tx.courseBatch.findFirst({
+      where: { id: requestedBatchId, courseId: course.id },
+      include: {
+        enrollments: {
+          where: { status: { in: [...ACTIVE_ENROLLMENT_STATUSES] } },
+          select: { id: true },
+        },
+      },
+    })
+    if (!batch) {
+      throw ApiError.badRequest('Selected batch does not belong to this course')
+    }
+    if (!batch.isEnrollmentOpen || !['UPCOMING', 'ONGOING'].includes(batch.status)) {
+      throw ApiError.badRequest('Enrollment is closed for the selected batch')
+    }
+    if (batch.capacity !== null && batch.capacity !== undefined && batch.enrollments.length >= batch.capacity) {
+      throw ApiError.badRequest('Selected batch is already full')
+    }
+    return batch.id
+  }
+
+  if (course.deliveryMode !== 'LIVE') {
+    return null
+  }
+
+  const openBatches = await tx.courseBatch.findMany({
+    where: {
+      courseId: course.id,
+      isEnrollmentOpen: true,
+      status: { in: ['ONGOING', 'UPCOMING'] },
+    },
+    orderBy: [{ startDate: 'asc' }],
+    include: {
+      enrollments: {
+        where: { status: { in: [...ACTIVE_ENROLLMENT_STATUSES] } },
+        select: { id: true },
+      },
+    },
+  })
+
+  const availableBatch = openBatches.find(
+    (b) => b.capacity === null || b.capacity === undefined || b.enrollments.length < b.capacity
+  )
+
+  if (!availableBatch) {
+    if (options.requireOpenBatchForLive) {
+      throw ApiError.badRequest('No open batch is currently available for enrollment in this live course')
+    }
+    return null
+  }
+
+  return availableBatch.id
+}
+
+async function resolveSessionsForEnrollment(
+  courseId: number,
+  deliveryMode: string,
+  batchId?: number | null
+) {
+  if (batchId) {
+    return prisma.classSession.findMany({
+      where: {
+        courseId,
+        status: { not: 'CANCELLED' },
+        OR: [{ batchId }, { batchId: null }],
+      },
+      orderBy: [{ sessionNumber: 'asc' }, { scheduledAt: 'asc' }],
+    })
+  }
+
+  if (deliveryMode === 'LIVE') {
+    const fallbackBatch = await prisma.courseBatch.findFirst({
+      where: { courseId, status: { in: ['ONGOING', 'UPCOMING'] } },
+      orderBy: { startDate: 'asc' },
+    })
+    if (fallbackBatch) {
+      return prisma.classSession.findMany({
+        where: {
+          courseId,
+          status: { not: 'CANCELLED' },
+          OR: [{ batchId: fallbackBatch.id }, { batchId: null }],
+        },
+        orderBy: [{ sessionNumber: 'asc' }, { scheduledAt: 'asc' }],
+      })
+    }
+  }
+
+  return prisma.classSession.findMany({
+    where: { courseId, status: { not: 'CANCELLED' } },
+    orderBy: [{ sessionNumber: 'asc' }, { scheduledAt: 'asc' }],
+  })
+}
+
 // ─── STUDENT SELF-SERVICE ─────────────────────────────────────────────
 
 export async function getStudentProfile(req: AuthRequest, res: Response, next: NextFunction) {
@@ -169,11 +271,38 @@ export async function getStudentCourses(req: AuthRequest, res: Response, next: N
   try {
     if (!req.user) throw ApiError.unauthorized('Authentication required')
 
-    const enrollments = await prisma.enrollment.findMany({
-      where: { email: req.user.email },
-      include: { course: true },
+    const rawEnrollments = await prisma.enrollment.findMany({
+      where: {
+        email: req.user.email,
+        status: { in: [...ACTIVE_ENROLLMENT_STATUSES] },
+      },
+      include: {
+        course: true,
+        batch: true,
+      },
       orderBy: { createdAt: 'desc' },
     })
+
+    const enrollments = await Promise.all(
+      rawEnrollments.map(async (e) => {
+        const sessions = await resolveSessionsForEnrollment(
+          e.courseId,
+          e.course.deliveryMode,
+          e.batchId
+        )
+        const recordedCount = sessions.filter((s) => s.status === 'RECORDED').length
+        const upcomingSessions = sessions.filter(
+          (s) => s.status === 'UPCOMING' || s.status === 'LIVE_NOW'
+        )
+        const nextSession = upcomingSessions[0] || null
+        return {
+          ...e,
+          recordedCount,
+          upcomingCount: upcomingSessions.length,
+          nextSession,
+        }
+      })
+    )
 
     const demoBookings = await prisma.demoRequest.findMany({
       where: { email: req.user.email },
@@ -190,7 +319,9 @@ export async function getStudentCourses(req: AuthRequest, res: Response, next: N
       completedDate: e.updatedAt,
       grade: 'A+ Distinguished',
       duration: e.course.duration,
-      skills: ['Production Architecture', 'State Management', 'Full Stack Deployment'],
+      skills: e.course.skills?.length
+        ? e.course.skills.slice(0, 4)
+        : ['Production Architecture', 'State Management', 'Full Stack Deployment'],
     }))
 
     return successResponse(res, {
@@ -205,71 +336,225 @@ export async function getStudentCourses(req: AuthRequest, res: Response, next: N
   }
 }
 
+export async function getStudentCourseWorkspace(req: AuthRequest, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw ApiError.unauthorized('Authentication required')
+
+    const idOrSlug = String(req.params.idOrSlug)
+    const isNumeric = /^\d+$/.test(idOrSlug)
+
+    const course = await prisma.course.findFirst({
+      where: isNumeric ? { id: parseInt(idOrSlug, 10) } : { slug: idOrSlug },
+      include: {
+        batches: {
+          where: { status: { not: 'CANCELLED' } },
+          orderBy: { startDate: 'asc' },
+        },
+      },
+    })
+
+    if (!course) {
+      throw ApiError.notFound('Course not found')
+    }
+
+    const enrollment = await prisma.enrollment.findFirst({
+      where: {
+        email: req.user.email,
+        courseId: course.id,
+        status: { in: ['CONFIRMED', 'COMPLETED'] },
+      },
+      include: { batch: true },
+      orderBy: { createdAt: 'desc' },
+    })
+
+    if (!enrollment) {
+      throw ApiError.forbidden(
+        'Active paid enrollment is required to access recorded replays and live class schedules.'
+      )
+    }
+
+    const sessions = await resolveSessionsForEnrollment(
+      course.id,
+      course.deliveryMode,
+      enrollment.batchId
+    )
+
+    return successResponse(res, {
+      course,
+      enrollment,
+      batch: enrollment.batch || null,
+      sessions,
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export async function getStudentUpcomingClasses(req: AuthRequest, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw ApiError.unauthorized('Authentication required')
+
+    const activeEnrollments = await prisma.enrollment.findMany({
+      where: {
+        email: req.user.email,
+        status: 'CONFIRMED',
+      },
+      include: {
+        course: {
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            category: true,
+            instructor: true,
+            deliveryMode: true,
+            thumbnail: true,
+          },
+        },
+        batch: {
+          select: {
+            id: true,
+            name: true,
+            scheduleSummary: true,
+          },
+        },
+      },
+    })
+
+    const upcomingItems: Array<Record<string, unknown>> = []
+
+    for (const enr of activeEnrollments) {
+      const sessions = await resolveSessionsForEnrollment(
+        enr.courseId,
+        enr.course.deliveryMode,
+        enr.batchId
+      )
+      for (const s of sessions) {
+        if (s.status === 'UPCOMING' || s.status === 'LIVE_NOW') {
+          upcomingItems.push({
+            ...s,
+            course: enr.course,
+            batch: enr.batch || null,
+          })
+        }
+      }
+    }
+
+    upcomingItems.sort((a, b) => {
+      const ta = a.scheduledAt ? new Date(a.scheduledAt as string).getTime() : Number.MAX_SAFE_INTEGER
+      const tb = b.scheduledAt ? new Date(b.scheduledAt as string).getTime() : Number.MAX_SAFE_INTEGER
+      return ta - tb
+    })
+
+    return successResponse(res, upcomingItems.slice(0, 20))
+  } catch (error) {
+    next(error)
+  }
+}
+
 export async function enrollInCourse(req: AuthRequest, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw ApiError.unauthorized('Authentication required')
     const courseIdParam = req.params.courseId || req.body.courseId
     const courseId = parseInt(String(courseIdParam), 10)
+    const rawBatchId = req.body?.batchId
+    const requestedBatchId =
+      rawBatchId !== undefined && rawBatchId !== null && rawBatchId !== ''
+        ? parseInt(String(rawBatchId), 10)
+        : undefined
 
     if (isNaN(courseId)) {
       throw ApiError.badRequest('Valid course ID is required')
     }
-
-    const course = await prisma.course.findUnique({ where: { id: courseId } })
-    if (!course) {
-      throw ApiError.notFound('Course not found')
-    }
-    if (course.isArchived) {
-      throw ApiError.badRequest('Cannot enroll in an archived course')
-    }
-
-    const existing = await prisma.enrollment.findFirst({
-      where: {
-        email: req.user.email,
-        courseId,
-      },
-      include: { course: true },
-    })
-
-    if (existing) {
-      if (req.body?.paymentId && existing.paymentId === 'HOLD_PAYMENT_PENDING') {
-        const updated = await prisma.enrollment.update({
-          where: { id: existing.id },
-          data: {
-            paymentId: req.body.paymentId,
-            amount: req.body?.amount !== undefined ? parseFloat(String(req.body.amount)) : existing.amount,
-            status: 'CONFIRMED',
-          },
-          include: { course: true },
-        })
-        return successResponse(res, updated, 'Payment recorded and enrollment confirmed')
-      }
-      return successResponse(res, existing, 'Already enrolled in this course')
+    if (requestedBatchId !== undefined && isNaN(requestedBatchId)) {
+      throw ApiError.badRequest('Valid batch ID is required')
     }
 
     const studentProfile = await prisma.studentProfile.findUnique({
       where: { userId: req.user.id },
     })
 
-    const studentName = req.body?.studentName || req.user.name
-    const phone = req.body?.phone || studentProfile?.phone || '9876543210'
-    const amount = req.body?.amount !== undefined ? parseFloat(String(req.body.amount)) : course.price
-    const paymentId = req.body?.paymentId || `pay_rzp_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`
+    const { enrollment, alreadyEnrolled, message } = await prisma.$transaction(async (tx) => {
+      const course = await tx.course.findUnique({ where: { id: courseId } })
+      if (!course) {
+        throw ApiError.notFound('Course not found')
+      }
+      if (course.isArchived) {
+        throw ApiError.badRequest('Cannot enroll in an archived course')
+      }
 
-    const enrollment = await prisma.enrollment.create({
-      data: {
-        studentName,
-        email: req.user.email,
-        phone,
-        courseId,
-        status: 'CONFIRMED',
-        amount,
-        paymentId,
-      },
-      include: { course: true },
+      const existing = await tx.enrollment.findFirst({
+        where: {
+          email: req.user!.email,
+          courseId,
+          status: { in: [...ACTIVE_ENROLLMENT_STATUSES] },
+        },
+        include: { course: true, batch: true },
+      })
+
+      if (existing) {
+        if (req.body?.paymentId && existing.paymentId === 'HOLD_PAYMENT_PENDING') {
+          const batchId =
+            existing.batchId ||
+            (await resolveBatchForEnrollment(tx, course, requestedBatchId, {
+              requireOpenBatchForLive: true,
+            }))
+          const updated = await tx.enrollment.update({
+            where: { id: existing.id },
+            data: {
+              paymentId: req.body.paymentId,
+              amount: req.body?.amount !== undefined ? parseFloat(String(req.body.amount)) : existing.amount,
+              batchId,
+              status: 'CONFIRMED',
+            },
+            include: { course: true, batch: true },
+          })
+          return {
+            enrollment: updated,
+            alreadyEnrolled: true,
+            message: 'Payment recorded and enrollment confirmed',
+          }
+        }
+        return {
+          enrollment: existing,
+          alreadyEnrolled: true,
+          message: 'Already enrolled in this course',
+        }
+      }
+
+      const resolvedBatchId = await resolveBatchForEnrollment(tx, course, requestedBatchId, {
+        requireOpenBatchForLive: true,
+      })
+
+      const studentName = req.body?.studentName || req.user!.name
+      const phone = req.body?.phone || studentProfile?.phone || '9876543210'
+      const amount = req.body?.amount !== undefined ? parseFloat(String(req.body.amount)) : course.price
+      const paymentId =
+        req.body?.paymentId ||
+        `pay_rzp_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`
+
+      const created = await tx.enrollment.create({
+        data: {
+          studentName,
+          email: req.user!.email,
+          phone,
+          courseId,
+          batchId: resolvedBatchId,
+          status: 'CONFIRMED',
+          amount,
+          paymentId,
+        },
+        include: { course: true, batch: true },
+      })
+
+      return {
+        enrollment: created,
+        alreadyEnrolled: false,
+        message: 'Successfully enrolled in course',
+      }
     })
 
-    return successResponse(res, enrollment, 'Successfully enrolled in course', 201)
+    return successResponse(res, enrollment, message, alreadyEnrolled ? 200 : 201)
   } catch (error) {
     next(error)
   }
@@ -467,6 +752,16 @@ export async function listEnrollments(req: Request, res: Response, next: NextFun
               category: true,
               thumbnail: true,
               isArchived: true,
+              deliveryMode: true,
+            },
+          },
+          batch: {
+            select: {
+              id: true,
+              name: true,
+              startDate: true,
+              endDate: true,
+              status: true,
             },
           },
         },
@@ -487,15 +782,36 @@ export async function updateEnrollmentStatus(req: AuthRequest, res: Response, ne
     const id = parseInt(req.params.id, 10)
     if (isNaN(id)) throw ApiError.badRequest('Invalid enrollment ID')
 
-    const { status } = req.body
+    const { status, batchId } = req.body
     const validStatuses = ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'REFUNDED']
-    if (!status || !validStatuses.includes(String(status).toUpperCase())) {
+    if (status !== undefined && !validStatuses.includes(String(status).toUpperCase())) {
       throw ApiError.badRequest(`Status must be one of: ${validStatuses.join(', ')}`)
+    }
+
+    const existing = await prisma.enrollment.findUnique({ where: { id } })
+    if (!existing) throw ApiError.notFound('Enrollment not found')
+
+    let nextBatchId: number | null | undefined = undefined
+    if (batchId !== undefined) {
+      if (batchId === null || batchId === '') {
+        nextBatchId = null
+      } else {
+        const parsedBatchId = parseInt(String(batchId), 10)
+        if (isNaN(parsedBatchId)) throw ApiError.badRequest('Invalid batch ID')
+        const batch = await prisma.courseBatch.findFirst({
+          where: { id: parsedBatchId, courseId: existing.courseId },
+        })
+        if (!batch) throw ApiError.badRequest('Selected batch does not belong to this course')
+        nextBatchId = parsedBatchId
+      }
     }
 
     const updated = await prisma.enrollment.update({
       where: { id },
-      data: { status: String(status).toUpperCase() as any },
+      data: {
+        status: status !== undefined ? (String(status).toUpperCase() as any) : undefined,
+        batchId: nextBatchId,
+      },
       include: {
         course: {
           select: {
@@ -505,6 +821,16 @@ export async function updateEnrollmentStatus(req: AuthRequest, res: Response, ne
             category: true,
             thumbnail: true,
             isArchived: true,
+            deliveryMode: true,
+          },
+        },
+        batch: {
+          select: {
+            id: true,
+            name: true,
+            startDate: true,
+            endDate: true,
+            status: true,
           },
         },
       },
@@ -533,7 +859,7 @@ export async function updateEnrollmentStatus(req: AuthRequest, res: Response, ne
  */
 export async function adminEnrollStudent(req: AuthRequest, res: Response, next: NextFunction) {
   try {
-    const { email, courseId, studentName, phone, enquiryId } = req.body
+    const { email, courseId, batchId, studentName, phone, enquiryId } = req.body
 
     if (!email || !courseId) {
       throw ApiError.badRequest('Student email and course ID are required')
@@ -542,6 +868,13 @@ export async function adminEnrollStudent(req: AuthRequest, res: Response, next: 
     const targetCourseId = parseInt(String(courseId), 10)
     if (isNaN(targetCourseId)) {
       throw ApiError.badRequest('Invalid course ID')
+    }
+    const requestedBatchId =
+      batchId !== undefined && batchId !== null && batchId !== ''
+        ? parseInt(String(batchId), 10)
+        : undefined
+    if (requestedBatchId !== undefined && isNaN(requestedBatchId)) {
+      throw ApiError.badRequest('Invalid batch ID')
     }
 
     const normalizedEmail = String(email).trim().toLowerCase()
@@ -577,7 +910,7 @@ export async function adminEnrollStudent(req: AuthRequest, res: Response, next: 
                 courseId: targetCourseId,
                 status: { in: ['CONFIRMED', 'COMPLETED', 'PENDING'] },
               },
-              include: { course: true },
+              include: { course: true, batch: true },
             })
 
             if (activeEnrollment) {
@@ -589,6 +922,13 @@ export async function adminEnrollStudent(req: AuthRequest, res: Response, next: 
               }
             }
 
+            const resolvedBatchId = await resolveBatchForEnrollment(
+              tx,
+              course,
+              requestedBatchId,
+              { requireOpenBatchForLive: false }
+            )
+
             // 3. Create fresh confirmed enrollment with zero balance and null paymentId
             const enrollment = await tx.enrollment.create({
               data: {
@@ -596,11 +936,12 @@ export async function adminEnrollStudent(req: AuthRequest, res: Response, next: 
                 email: normalizedEmail,
                 phone: targetPhone,
                 courseId: targetCourseId,
+                batchId: resolvedBatchId,
                 status: 'CONFIRMED',
                 amount: 0,
                 paymentId: null, // Strictly null: preserves financial truth for manual grants
               },
-              include: { course: true },
+              include: { course: true, batch: true },
             })
 
             // 4. If enquiryId is provided, update Enquiry within the SAME atomic transaction
