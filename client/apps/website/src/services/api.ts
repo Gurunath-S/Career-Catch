@@ -1,5 +1,7 @@
 import {
   Course,
+  CourseBatch,
+  ClassSession,
   Mentor,
   FAQItem,
   Testimonial,
@@ -78,8 +80,42 @@ export interface CoursesQueryParams {
   search?: string
   topic?: string
   level?: string
+  deliveryMode?: 'LIVE' | 'RECORDED' | 'All'
   certificateType?: string
   sortBy?: 'popular' | 'rating' | 'newest'
+}
+
+export interface CourseWorkspaceData {
+  course: Course
+  enrollment: {
+    id: number
+    courseId: number
+    batchId?: number | null
+    status: string
+    studentName: string
+    email: string
+    createdAt: string
+    updatedAt: string
+  }
+  batch: CourseBatch | null
+  sessions: ClassSession[]
+}
+
+export interface UpcomingClassItem extends ClassSession {
+  course: {
+    id: number
+    title: string
+    slug: string
+    category: string
+    instructor: string
+    deliveryMode?: 'LIVE' | 'RECORDED'
+    thumbnail?: string | null
+  }
+  batch: {
+    id: number
+    name: string
+    scheduleSummary: string
+  } | null
 }
 
 async function fetchWithFallback<T>(endpoint: string, fallbackData: T): Promise<T> {
@@ -127,6 +163,9 @@ export const apiService = {
     if (params.search?.trim()) qs.set('search', params.search.trim())
     if (params.topic?.trim()) qs.set('topic', params.topic.trim())
     if (params.level && params.level !== 'All') qs.set('level', params.level)
+    if (params.deliveryMode && params.deliveryMode !== 'All') {
+      qs.set('deliveryMode', params.deliveryMode)
+    }
     if (params.certificateType && params.certificateType !== 'All') {
       qs.set('certificateType', params.certificateType)
     }
@@ -145,11 +184,12 @@ export const apiService = {
             if (json.data.length > 0) {
               return { data: json.data as Course[], meta: json.meta as PaginationMeta }
             }
-            const hasFilters = Boolean(
+              const hasFilters = Boolean(
               (params.category && params.category !== 'All') ||
                 params.search?.trim() ||
                 params.topic?.trim() ||
                 (params.level && params.level !== 'All') ||
+                (params.deliveryMode && params.deliveryMode !== 'All') ||
                 (params.certificateType && params.certificateType !== 'All')
             )
             if (hasFilters) {
@@ -197,6 +237,10 @@ export const apiService = {
         }
         if (params.level && params.level !== 'All') {
           if (c.level?.toLowerCase() !== params.level.toLowerCase()) return false
+        }
+        if (params.deliveryMode && params.deliveryMode !== 'All') {
+          const mode = c.deliveryMode || 'LIVE'
+          if (mode !== params.deliveryMode) return false
         }
         if (params.certificateType && params.certificateType !== 'All') {
           if (c.certificateType !== params.certificateType) return false
@@ -356,6 +400,7 @@ export const apiService = {
       phone?: string
       studentName?: string
       paymentMethod?: string
+      batchId?: number
     }
   ): Promise<unknown> {
     const res = await fetch(`${API_BASE_URL}/students/me/enroll/${courseId}`, {
@@ -372,6 +417,34 @@ export const apiService = {
       throw new Error(json.message || 'Failed to enroll in course')
     }
     return json.data
+  },
+
+  async getCourseWorkspace(idOrSlug: string): Promise<CourseWorkspaceData> {
+    const res = await fetch(`${API_BASE_URL}/students/courses/${encodeURIComponent(idOrSlug)}/workspace`, {
+      cache: 'no-store',
+      credentials: 'include',
+      headers: getAuthHeaders(),
+    })
+    const json = await res.json().catch(() => null)
+    if (!res.ok) {
+      const err = new Error(json?.message || 'Enrollment required to access this course workspace') as Error & {
+        status?: number
+      }
+      err.status = res.status
+      throw err
+    }
+    return json.data as CourseWorkspaceData
+  },
+
+  async getUpcomingClasses(): Promise<UpcomingClassItem[]> {
+    const res = await fetch(`${API_BASE_URL}/students/upcoming-classes`, {
+      cache: 'no-store',
+      credentials: 'include',
+      headers: getAuthHeaders(),
+    })
+    if (!res.ok) return []
+    const json = await res.json().catch(() => null)
+    return Array.isArray(json?.data) ? (json.data as UpcomingClassItem[]) : []
   },
 
   async completeCourse(enrollmentId: number): Promise<unknown> {

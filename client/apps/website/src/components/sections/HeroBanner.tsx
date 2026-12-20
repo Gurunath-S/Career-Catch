@@ -94,22 +94,22 @@ export default function HeroBanner() {
 
               {/* Sub-headline */}
               <p className="font-['Inter'] text-slate-600 text-sm sm:text-base lg:text-lg max-w-xl mb-8 leading-relaxed">
-                Industry-led tech programs with hands-on projects, real-world case studies, and mentorship from top engineers.
+                Multi-month and year-long live cohort programs led by senior engineers—with every live class automatically recorded and archived in your workspace, plus self-paced recorded tracks.
               </p>
 
               {/* Three Value-Proposition Bullets */}
               <div className="space-y-4 mb-8 w-full max-w-lg">
-                {/* Item 1: Practical Hands-On Learning */}
+                {/* Item 1: Live Classes + Auto-Recorded Replays */}
                 <div className="flex items-start gap-3.5">
                   <div className="w-10 h-10 rounded-full bg-blue-100/80 text-[#155EEF] flex items-center justify-center shrink-0">
                     <Laptop size={20} weight="fill" />
                   </div>
                   <div>
                     <h2 className="font-['Plus_Jakarta_Sans'] font-bold text-sm sm:text-base text-[#101B3C] leading-snug">
-                      Practical Hands-On Learning
+                      Live Mentor Classes &amp; Automatic Recordings
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                      Learn by doing with real-world projects
+                      Join live cohorts or revise past sessions anytime—even if you enroll mid-batch
                     </p>
                   </div>
                 </div>

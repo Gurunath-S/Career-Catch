@@ -51,7 +51,7 @@ const STEP_THEMES = [
 ]
 
 const STEP_FOCUS_TAGS: [string, string][] = [
-  ['Industry Curriculum', 'Self-Paced HD Modules'],
+  ['Scheduled Live Cohorts', 'Auto-Recorded Replays'],
   ['Production Git Repositories', 'System Design Architecture'],
   ['Senior Engineer Rubrics', 'Architecture Best Practices'],
   ['Direct Hiring Pipeline', 'Offer Negotiation'],

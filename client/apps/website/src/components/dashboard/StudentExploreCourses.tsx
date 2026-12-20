@@ -267,6 +267,15 @@ function HorizontalCoursesRow({
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                   loading="lazy"
                 />
+                <span
+                  className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                    (course.deliveryMode || 'LIVE') === 'LIVE'
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-slate-900/90 text-white'
+                  }`}
+                >
+                  {(course.deliveryMode || 'LIVE') === 'LIVE' ? 'Live + Recorded' : 'Recorded'}
+                </span>
               </div>
 
               {/* Card Body */}

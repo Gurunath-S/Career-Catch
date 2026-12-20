@@ -209,6 +209,22 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300"
                   loading="lazy"
                 />
+                <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider shadow-xs backdrop-blur-md ${
+                      (course.deliveryMode || 'LIVE') === 'LIVE'
+                        ? 'bg-rose-600/95 text-white'
+                        : 'bg-slate-900/90 text-white'
+                    }`}
+                  >
+                    {(course.deliveryMode || 'LIVE') === 'LIVE' && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    )}
+                    {(course.deliveryMode || 'LIVE') === 'LIVE'
+                      ? 'Live + Auto-Recorded'
+                      : 'Recorded Course'}
+                  </span>
+                </div>
               </div>
 
               {/* Card Content: Pure CSS Grid Rows */}
@@ -272,9 +288,13 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                 {/* Curriculum Bullet Points */}
                 <div className="grid gap-1.5 py-1">
                   {[
-                    'Practical project-based curriculum',
-                    'Production capstone code portfolio',
-                    'Direct hiring partner referrals',
+                    (course.deliveryMode || 'LIVE') === 'LIVE'
+                      ? course.scheduleSummary || 'Scheduled live mentor classes'
+                      : 'Self-paced HD recorded modules',
+                    (course.deliveryMode || 'LIVE') === 'LIVE'
+                      ? 'Past live classes auto-recorded for replay'
+                      : 'Full curriculum unlocked immediately',
+                    'Production capstone & placement support',
                   ].map((feat, i) => (
                     <div
                       key={i}
@@ -366,8 +386,8 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                 <Sparkle size={18} weight="fill" />
               </div>
               <div className="grid">
-                <strong className="text-xs font-bold text-slate-900 leading-tight">Self-Paced HD Classes</strong>
-                <span className="text-[11px] text-slate-500">Learn anytime on your schedule</span>
+                <strong className="text-xs font-bold text-slate-900 leading-tight">Live + Auto-Recorded</strong>
+                <span className="text-[11px] text-slate-500">Replay past classes anytime</span>
               </div>
             </div>
 

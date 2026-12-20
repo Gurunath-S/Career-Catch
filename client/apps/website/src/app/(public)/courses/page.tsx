@@ -119,6 +119,7 @@ function CoursesPageContent() {
   const [searchQuery, setSearchQuery] = useState<string>(rawSearchParam)
   const [selectedTopic, setSelectedTopic] = useState<string>(rawTopicParam)
   const [selectedLevel, setSelectedLevel] = useState<string>('All')
+  const [selectedDeliveryMode, setSelectedDeliveryMode] = useState<'All' | 'LIVE' | 'RECORDED'>('All')
   const [selectedType, setSelectedType] = useState<string>('All')
   const [selectedDuration, setSelectedDuration] = useState<string>('All')
   const [sortBy, setSortBy] = useState<'popular' | 'rating' | 'newest'>('popular')
@@ -220,7 +221,7 @@ function CoursesPageContent() {
   // Reset to page 1 when filters or sorting change
   React.useEffect(() => {
     setCurrentPage(1)
-  }, [viewMode, selectedRole, selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedType, selectedDuration, sortBy])
+  }, [viewMode, selectedRole, selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedDeliveryMode, selectedType, selectedDuration, sortBy])
 
   const useClientCatalogFiltering = Boolean(selectedRole || (viewMode === 'skills' && selectedTopic))
 
@@ -247,6 +248,9 @@ function CoursesPageContent() {
             if (!hay.includes(q)) return false
           }
           if (selectedLevel !== 'All' && c.level?.toLowerCase() !== selectedLevel.toLowerCase()) {
+            return false
+          }
+          if (selectedDeliveryMode !== 'All' && (c.deliveryMode || 'LIVE') !== selectedDeliveryMode) {
             return false
           }
           if (selectedType !== 'All' && c.certificateType !== selectedType) {
@@ -282,6 +286,7 @@ function CoursesPageContent() {
           search: searchQuery,
           topic: selectedTopic,
           level: selectedLevel,
+          deliveryMode: selectedDeliveryMode,
           certificateType: selectedType,
           sortBy,
         })
@@ -317,6 +322,7 @@ function CoursesPageContent() {
     searchQuery,
     selectedTopic,
     selectedLevel,
+    selectedDeliveryMode,
     selectedType,
     sortBy,
   ])
@@ -336,8 +342,9 @@ function CoursesPageContent() {
   const filteredCourses = useMemo(() => {
     if (selectedDuration === 'All') return courses
     return courses.filter((c) => {
-      if (selectedDuration === '1-3 Months' && !c.duration.includes('3 Months') && !c.duration.includes('Hours')) return false
-      if (selectedDuration === '3-6 Months' && !c.duration.includes('4 Months') && !c.duration.includes('5 Months') && !c.duration.includes('6 Months')) return false
+      const months = c.durationMonths ?? (parseInt(c.duration, 10) || 0)
+      if (selectedDuration === '3-6 Months') return months >= 3 && months <= 6
+      if (selectedDuration === '6-12 Months') return months >= 6 && months <= 12
       return true
     })
   }, [courses, selectedDuration])
@@ -356,6 +363,7 @@ function CoursesPageContent() {
     setSearchQuery('')
     setSelectedTopic('')
     setSelectedLevel('All')
+    setSelectedDeliveryMode('All')
     setSelectedType('All')
     setSelectedDuration('All')
     updateUrlParams({
@@ -650,7 +658,7 @@ function CoursesPageContent() {
                 <>Showing 0 programs</>
               )}
             </span>
-            {(selectedRole || selectedCategory || selectedTopic || selectedLevel !== 'All' || selectedType !== 'All' || selectedDuration !== 'All' || searchQuery) && (
+            {(selectedRole || selectedCategory || selectedTopic || selectedLevel !== 'All' || selectedDeliveryMode !== 'All' || selectedType !== 'All' || selectedDuration !== 'All' || searchQuery) && (
               <button
                 type="button"
                 onClick={clearAllFilters}
@@ -827,13 +835,46 @@ function CoursesPageContent() {
               </div>
             </div>
 
+            {/* Class Format */}
+            <div className="pt-4 border-t border-slate-100">
+              <label className="block text-xs font-bold text-slate-700 mb-2.5 uppercase tracking-wider">
+                Class Format
+              </label>
+              <div className="space-y-1.5 text-xs">
+                {[
+                  { key: 'All', label: 'All Formats' },
+                  { key: 'LIVE', label: 'Live + Auto-Recorded' },
+                  { key: 'RECORDED', label: 'Recorded Self-Paced' },
+                ].map((fmt) => {
+                  const isChecked = selectedDeliveryMode === fmt.key
+                  return (
+                    <label
+                      key={fmt.key}
+                      className="flex items-center gap-2 py-1 px-1 rounded-md hover:bg-slate-50 cursor-pointer"
+                    >
+                      <input
+                        type="radio"
+                        name="deliveryModeFilter"
+                        checked={isChecked}
+                        onChange={() => setSelectedDeliveryMode(fmt.key as 'All' | 'LIVE' | 'RECORDED')}
+                        className="text-[#0056D2] focus:ring-[#0056D2]"
+                      />
+                      <span className={`text-slate-700 ${isChecked ? 'font-bold text-[#0056D2]' : ''}`}>
+                        {fmt.label}
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+
             {/* Duration */}
             <div className="pt-4 border-t border-slate-100">
               <label className="block text-xs font-bold text-slate-700 mb-2.5 uppercase tracking-wider">
                 Duration
               </label>
               <div className="space-y-1.5 text-xs">
-                {['All', '1-3 Months', '3-6 Months'].map((dur) => {
+                {['All', '3-6 Months', '6-12 Months'].map((dur) => {
                   const isChecked = selectedDuration === dur
                   return (
                     <label
@@ -906,6 +947,15 @@ function CoursesPageContent() {
                             {c.category}
                           </div>
                         )}
+                        <span
+                          className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider shadow-xs ${
+                            (c.deliveryMode || 'LIVE') === 'LIVE'
+                              ? 'bg-rose-600 text-white'
+                              : 'bg-slate-900/90 text-white'
+                          }`}
+                        >
+                          {(c.deliveryMode || 'LIVE') === 'LIVE' ? 'Live + Recorded' : 'Recorded'}
+                        </span>
                       </div>
 
                       {/* Card Body */}

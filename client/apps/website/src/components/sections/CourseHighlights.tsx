@@ -13,18 +13,18 @@ import {
 } from '@phosphor-icons/react'
 
 const STATS = [
-  { value: '40+', label: 'Structured Modules' },
-  { value: '120+', label: 'Coding Exercises' },
+  { value: '6–12 Mo', label: 'Cohort Durations' },
+  { value: 'Live + VOD', label: 'Auto-Recorded Classes' },
   { value: '6+', label: 'Live Deployments' },
-  { value: '100%', label: 'Self-Paced Access' },
+  { value: '100%', label: 'Replay Archive Access' },
 ]
 
 const FEATURES = [
   {
     icon: PlayCircle,
-    title: 'HD Recorded Lectures',
+    title: 'Live Classes + Auto Recordings',
     description:
-      'Learn on your schedule with structured, practitioner-led video lessons, speed controls, and lifetime access.',
+      'Attend scheduled interactive live sessions—and revisit every past class automatically saved as an HD recording.',
   },
   {
     icon: FileCode,
@@ -86,7 +86,7 @@ export default function CourseHighlights() {
             What&apos;s Inside Every Course
           </h2>
           <p className="font-['Inter'] text-base md:text-lg text-slate-600 leading-relaxed">
-            Everything you need to go from fundamentals to industry-ready engineering—structured for focused, self-paced progress.
+            Everything you need to go from fundamentals to industry-ready engineering—across multi-month live cohorts and recorded archives.
           </p>
         </motion.div>
 

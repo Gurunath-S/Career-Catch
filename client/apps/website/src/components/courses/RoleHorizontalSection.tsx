@@ -265,6 +265,15 @@ export function RoleHorizontalSection({
                         {c.category}
                       </div>
                     )}
+                    <span
+                      className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${
+                        (c.deliveryMode || 'LIVE') === 'LIVE'
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-slate-900/90 text-white'
+                      }`}
+                    >
+                      {(c.deliveryMode || 'LIVE') === 'LIVE' ? 'Live + Recorded' : 'Recorded'}
+                    </span>
                   </div>
 
                   {/* Partner / Category */}
