@@ -25,7 +25,7 @@ import {
 } from '@phosphor-icons/react'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { showToast } from '@/lib/toast'
-import { apiService, resolveWebsiteAssetUrl } from '@/services/api'
+import { apiService, resolveWebsiteAssetUrl, UpcomingClassItem } from '@/services/api'
 import {
   getCourseProgressPercent,
   getCourseResumeState,
@@ -35,6 +35,7 @@ import {
 interface CourseEnrollment {
   id: number
   courseId: number
+  batchId?: number | null
   studentName: string
   email: string
   phone: string
@@ -43,12 +44,28 @@ interface CourseEnrollment {
   paymentId?: string
   createdAt: string
   updatedAt: string
+  recordedCount?: number
+  upcomingCount?: number
+  nextSession?: {
+    id: number
+    title: string
+    scheduledAt?: string | null
+  } | null
+  batch?: {
+    id: number
+    name: string
+    startDate: string
+    endDate: string
+    scheduleSummary: string
+    status: string
+  } | null
   course: {
     id: number
     title: string
     slug: string
     category: string
     duration: string
+    deliveryMode?: 'LIVE' | 'RECORDED'
     level: string
     instructor: string
     thumbnail?: string
@@ -101,6 +118,7 @@ export function StudentDashboardView() {
     demoBookings: [],
   })
   const [loadingData, setLoadingData] = useState(true)
+  const [upcomingClasses, setUpcomingClasses] = useState<UpcomingClassItem[]>([])
   const [selectedCertificate, setSelectedCertificate] = useState<StudentCertificate | null>(null)
   const [hydrated, setHydrated] = useState(false)
 
@@ -123,7 +141,7 @@ export function StudentDashboardView() {
     let isMounted = true
     async function loadData() {
       try {
-        const [cData, pData] = await Promise.all([
+        const [cData, pData, uClasses] = await Promise.all([
           apiService.getStudentCourses().catch(() => ({
             all: [],
             ongoing: [],
@@ -132,10 +150,12 @@ export function StudentDashboardView() {
             demoBookings: [],
           })),
           apiService.getStudentProfile().catch(() => null),
+          apiService.getUpcomingClasses().catch(() => []),
         ])
 
         if (isMounted) {
           setCoursesData(cData as unknown as typeof coursesData)
+          setUpcomingClasses(uClasses)
           if (pData?.user?.avatar) {
             setProfileAvatar(pData.user.avatar)
           }
@@ -723,6 +743,61 @@ export function StudentDashboardView() {
               </div>
             </div>
 
+            {/* ─── UPCOMING LIVE CLASSES STRIP ───────────────────────────────────────── */}
+            {upcomingClasses.length > 0 && activeTab !== 'certificates' && activeTab !== 'demos' && (
+              <div className="mb-6 p-5 rounded-2xl bg-gradient-to-r from-blue-50 via-white to-indigo-50/60 border border-blue-200/80 shadow-2xs space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-900 font-['Plus_Jakarta_Sans']">
+                        Upcoming Live Classes
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Live streaming room integration is pending — past live sessions appear automatically as Recorded Replays inside each course.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {upcomingClasses.slice(0, 3).map((cls) => (
+                    <Link
+                      key={cls.id}
+                      href={`/courses/${cls.course.slug}/learn?session=${cls.id}`}
+                      className="p-3.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all flex flex-col justify-between gap-2"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
+                          <span className="text-[#0056D2] truncate">{cls.course.title}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+                            {cls.status === 'LIVE_NOW' ? 'Live Slot' : 'Scheduled'}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-slate-900 mt-1 line-clamp-2">{cls.title}</p>
+                        {cls.batch?.name && (
+                          <p className="text-[11px] text-slate-500 mt-0.5 truncate">{cls.batch.name}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+                        <span className="flex items-center gap-1 font-medium">
+                          <CalendarBlank size={13} className="text-blue-600" />
+                          {cls.scheduledAt
+                            ? new Date(cls.scheduledAt).toLocaleString('en-IN', {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: 'numeric',
+                                minute: '2-digit',
+                              })
+                            : 'Schedule TBA'}
+                        </span>
+                        <span className="font-bold text-[#0056D2]">Open Room →</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* ─── TAB 1 & 2 & ALL: COURSES CONTENT ─────────────────────────────────── */}
             {(activeTab === 'all' || activeTab === 'ongoing' || activeTab === 'completed') && (
               <div className="w-full flex-1 flex flex-col justify-start">
@@ -854,17 +929,43 @@ export function StudentDashboardView() {
                                 <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
                                   {enrollment.course.category}
                                 </span>
-                                <span>•</span>
+                                <span
+                                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                    (enrollment.course.deliveryMode || 'LIVE') === 'LIVE'
+                                      ? 'bg-rose-50 text-rose-700'
+                                      : 'bg-slate-100 text-slate-700'
+                                  }`}
+                                >
+                                  {(enrollment.course.deliveryMode || 'LIVE') === 'LIVE'
+                                    ? 'Live + Recorded'
+                                    : 'Recorded'}
+                                </span>
                                 <span className="truncate max-w-[140px]">
                                   Mentor: {enrollment.course.instructor || 'Senior Architect'}
                                 </span>
-                                {enrollment.course.level && (
-                                  <>
-                                    <span>•</span>
-                                    <span className="capitalize">{enrollment.course.level}</span>
-                                  </>
-                                )}
                               </div>
+
+                              {(enrollment.batch?.name ||
+                                (enrollment.recordedCount ?? 0) > 0 ||
+                                (enrollment.upcomingCount ?? 0) > 0) && (
+                                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-[11px] text-slate-600 space-y-1">
+                                  {enrollment.batch?.name && (
+                                    <p className="font-semibold text-slate-800 truncate">
+                                      Cohort: {enrollment.batch.name}
+                                    </p>
+                                  )}
+                                  <div className="flex items-center gap-3 text-[11px]">
+                                    <span className="font-semibold text-emerald-700">
+                                      {enrollment.recordedCount ?? 0} Recorded Replays
+                                    </span>
+                                    {(enrollment.course.deliveryMode || 'LIVE') === 'LIVE' && (
+                                      <span className="font-semibold text-blue-700">
+                                        {enrollment.upcomingCount ?? 0} Upcoming Live
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
 
                               {/* Progress Indicator */}
                               <div className="pt-2 border-t border-slate-100 space-y-1.5">

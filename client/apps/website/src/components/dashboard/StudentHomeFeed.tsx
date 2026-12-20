@@ -26,7 +26,7 @@ import {
   type Icon,
 } from '@phosphor-icons/react'
 import { COURSES } from '@/lib/constants'
-import { apiService } from '@/services/api'
+import { apiService, UpcomingClassItem } from '@/services/api'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import type { Course, StudentProfile } from '@careercatch/shared-types'
 
@@ -34,12 +34,19 @@ interface EnrolledCourseItem {
   id: number
   courseId: number
   status: string
+  recordedCount?: number
+  upcomingCount?: number
+  batch?: {
+    id: number
+    name: string
+  } | null
   course: {
     id: number
     title: string
     slug: string
     category: string
     duration: string
+    deliveryMode?: 'LIVE' | 'RECORDED'
     instructor: string
     thumbnail?: string
     price: number
@@ -1173,21 +1180,24 @@ export function StudentHomeFeed() {
   const [courses, setCourses] = useState<Course[]>(COURSES)
   const [profile, setProfile] = useState<StudentProfile | null>(null)
   const [enrolledOngoing, setEnrolledOngoing] = useState<EnrolledCourseItem[]>([])
+  const [upcomingClasses, setUpcomingClasses] = useState<UpcomingClassItem[]>([])
   const [activeSkillTag, setActiveSkillTag] = useState<string>('All Skills')
 
   useEffect(() => {
     let active = true
     async function loadData() {
       try {
-        const [cData, pData, enrolledData] = await Promise.all([
+        const [cData, pData, enrolledData, uClasses] = await Promise.all([
           apiService.getCourses().catch(() => COURSES),
           apiService.getStudentProfile().catch(() => null),
           apiService.getStudentCourses().catch(() => ({ ongoing: [] })),
+          apiService.getUpcomingClasses().catch(() => []),
         ])
         if (active) {
           if (cData && cData.length > 0) setCourses(cData)
           if (pData) setProfile(pData)
           if (enrolledData?.ongoing) setEnrolledOngoing(enrolledData.ongoing as unknown as EnrolledCourseItem[])
+          setUpcomingClasses(uClasses)
         }
       } catch (err) {
         console.error('Failed to load student home feed data:', err)
@@ -1386,15 +1396,52 @@ export function StudentHomeFeed() {
                       </div>
 
                       <div className="text-[11px] sm:text-xs font-medium text-slate-500 flex items-center gap-1.5 truncate">
-                        <span>{item.course.instructor}</span>
+                        <span>{item.batch?.name || item.course.instructor}</span>
                         <span>•</span>
-                        <span>{item.course.duration}</span>
+                        <span>
+                          {item.recordedCount !== undefined
+                            ? `${item.recordedCount} Recorded · ${item.upcomingCount ?? 0} Live`
+                            : item.course.duration}
+                        </span>
                       </div>
                     </div>
                   </Link>
                 )
               })}
             </div>
+
+            {upcomingClasses.length > 0 && (
+              <div className="pt-3 border-t border-slate-100">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  Next Scheduled Live Sessions
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {upcomingClasses.slice(0, 2).map((cls) => (
+                    <Link
+                      key={cls.id}
+                      href={`/courses/${cls.course.slug}/learn?session=${cls.id}`}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-blue-50/60 border border-blue-100 hover:border-blue-300 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900 truncate">{cls.title}</p>
+                        <p className="text-[11px] text-slate-600 truncate">
+                          {cls.course.title}
+                          {cls.scheduledAt
+                            ? ` · ${new Date(cls.scheduledAt).toLocaleString('en-IN', {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: 'numeric',
+                                minute: '2-digit',
+                              })}`
+                            : ''}
+                        </p>
+                      </div>
+                      <span className="text-[11px] font-bold text-[#0056D2] shrink-0">Live Room →</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

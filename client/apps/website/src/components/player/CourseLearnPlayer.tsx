@@ -23,8 +23,10 @@ import {
   CalendarBlank,
   ThumbsUp,
   GraduationCap,
+  Broadcast,
+  VideoCamera,
 } from '@phosphor-icons/react'
-import { Course } from '@careercatch/shared-types'
+import { Course, CourseBatch, ClassSession, ClassSessionStatus } from '@careercatch/shared-types'
 import { showToast } from '@/lib/toast'
 import {
   getCourseResumeState,
@@ -40,11 +42,16 @@ import {
 
 interface LectureItem {
   id: string
+  sessionId?: number
   title: string
   duration: string
   preview?: boolean
   description?: string
   videoUrl?: string
+  sessionStatus?: ClassSessionStatus
+  scheduledAt?: string | Date | null
+  streamRoomRef?: string | null
+  notesUrl?: string | null
 }
 
 function SkipSecondsIcon({
@@ -225,11 +232,57 @@ const DEFAULT_SYLLABUS: SyllabusSection[] = [
 
 interface CourseLearnPlayerProps {
   course: Course
+  sessions?: ClassSession[]
+  batch?: CourseBatch | null
+  initialSessionId?: number | null
 }
 
-export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
-  // Normalize syllabus
+export default function CourseLearnPlayer({
+  course,
+  sessions = [],
+  batch = null,
+  initialSessionId = null,
+}: CourseLearnPlayerProps) {
+  const [sidebarFilter, setSidebarFilter] = useState<'all' | 'recorded' | 'upcoming'>('all')
+
+  // Normalize curriculum: prefer relational ClassSession records when present, fallback to syllabus JSON
   const sections: SyllabusSection[] = useMemo(() => {
+    const activeSessions = sessions.length > 0 ? sessions : course.sessions || []
+    if (activeSessions.length > 0) {
+      const grouped = new Map<string, ClassSession[]>()
+      for (const s of activeSessions) {
+        const mod = s.moduleTitle || 'Module 1: Core Curriculum'
+        const list = grouped.get(mod) || []
+        list.push(s)
+        grouped.set(mod, list)
+      }
+      return Array.from(grouped.entries()).map(([moduleName, items]) => {
+        const totalMins = items.reduce((sum, item) => sum + (item.durationMinutes || 90), 0)
+        const hrs = Math.floor(totalMins / 60)
+        const mins = totalMins % 60
+        return {
+          module: moduleName,
+          duration: hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`,
+          lectures: items.map((s) => ({
+            id: `session-${s.id}`,
+            sessionId: s.id,
+            title: s.title,
+            duration: `${s.durationMinutes || 90}m`,
+            description:
+              s.description ||
+              (s.status === 'RECORDED'
+                ? 'Automatically recorded replay from the live cohort session.'
+                : 'Upcoming scheduled live class. Recording will appear automatically once finished.'),
+            videoUrl: s.recordingUrl || undefined,
+            sessionStatus: s.status,
+            scheduledAt: s.scheduledAt,
+            streamRoomRef: s.streamRoomRef,
+            notesUrl: s.notesUrl,
+          })),
+        }
+      })
+    }
+
     const isAws = isAwsS3Course(course)
     if (course.syllabus && Array.isArray(course.syllabus) && course.syllabus.length > 0) {
       return (course.syllabus as unknown as Array<{
@@ -263,15 +316,29 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
       })
     }
     return isAws ? AWS_COURSE_SYLLABUS : DEFAULT_SYLLABUS
-  }, [course])
+  }, [course, sessions])
 
   // Flatten all lectures
   const allLectures = useMemo(() => {
     return sections.flatMap((sec) => sec.lectures || [])
   }, [sections])
 
+  const recordedCount = useMemo(
+    () => allLectures.filter((l) => !l.sessionStatus || l.sessionStatus === 'RECORDED').length,
+    [allLectures]
+  )
+  const upcomingCount = useMemo(
+    () =>
+      allLectures.filter((l) => l.sessionStatus === 'UPCOMING' || l.sessionStatus === 'LIVE_NOW').length,
+    [allLectures]
+  )
+
   // Active Lecture State
   const [currentLecture, setCurrentLecture] = useState<LectureItem>(() => {
+    if (initialSessionId) {
+      const requested = allLectures.find((l) => l.sessionId === initialSessionId)
+      if (requested) return requested
+    }
     return allLectures[0] || (isAwsS3Course(course) ? AWS_COURSE_SYLLABUS[0].lectures![0] : DEFAULT_SYLLABUS[0].lectures![0])
   })
   const [videoSrc, setVideoSrc] = useState<string>(() => {
@@ -325,10 +392,24 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
     }
   }, [storageKey])
 
-  // Restore last watched lecture & timestamp from localStorage
+  // Restore last watched lecture & timestamp from localStorage (skip if initialSessionId was requested)
   useEffect(() => {
     if (hasRestoredResumeRef.current || allLectures.length === 0) return
     hasRestoredResumeRef.current = true
+
+    if (initialSessionId) {
+      const requested = allLectures.find((l) => l.sessionId === initialSessionId)
+      if (requested) {
+        const targetSectionIdx = sections.findIndex((sec) =>
+          (sec.lectures || []).some((l) => l.id === requested.id)
+        )
+        if (targetSectionIdx >= 0) {
+          setOpenSections((prev) => new Set(prev).add(targetSectionIdx))
+        }
+        setCurrentLecture(requested)
+        return
+      }
+    }
 
     const saved = getCourseResumeState(course.id)
     if (!saved) return
@@ -705,9 +786,16 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
 
           <span className="text-slate-600 text-lg hidden sm:inline">|</span>
 
-          <h1 className="text-xs sm:text-sm font-semibold text-slate-200 truncate max-w-[280px] sm:max-w-md lg:max-w-xl">
-            {course.title}
-          </h1>
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="text-xs sm:text-sm font-semibold text-slate-200 truncate max-w-[240px] sm:max-w-md lg:max-w-lg">
+              {course.title}
+            </h1>
+            {batch?.name && (
+              <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-blue-200 border border-white/15 shrink-0">
+                {batch.name}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Right: Progress Dropdown, Share, & Sidebar Toggle */}
@@ -791,7 +879,57 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
       <div className="flex-1 flex flex-col lg:flex-row w-full max-w-[1920px] mx-auto min-h-0">
         {/* ─── LEFT COLUMN: VIDEO PLAYER + TABS WORKSPACE ──────────────────── */}
         <div className="flex-1 min-w-0 flex flex-col bg-[#F8FAFC]">
-          {/* VIDEO PLAYER SCREEN */}
+          {/* VIDEO PLAYER OR LIVE CLASSROOM PLACEHOLDER */}
+          {currentLecture.sessionStatus === 'UPCOMING' || currentLecture.sessionStatus === 'LIVE_NOW' ? (
+            <div className="relative w-full bg-gradient-to-br from-[#0F172A] via-[#101B3C] to-[#1E293B] aspect-video max-h-[72vh] flex items-center justify-center p-6 sm:p-10 text-white">
+              <div className="max-w-xl w-full rounded-2xl border border-white/15 bg-white/5 backdrop-blur-md p-6 sm:p-8 text-center space-y-4 shadow-2xl">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold uppercase tracking-wider">
+                  <Broadcast size={15} weight="bold" />
+                  <span>
+                    {currentLecture.sessionStatus === 'LIVE_NOW'
+                      ? 'Live Class Slot Active'
+                      : 'Scheduled Live Class'}
+                  </span>
+                </div>
+
+                <h2 className="font-['Plus_Jakarta_Sans'] text-xl sm:text-2xl font-extrabold text-white leading-snug">
+                  {currentLecture.title}
+                </h2>
+
+                <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-300">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarBlank size={14} className="text-blue-300" />
+                    {currentLecture.scheduledAt
+                      ? new Date(currentLecture.scheduledAt).toLocaleString('en-IN', {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })
+                      : 'Schedule TBA'}
+                  </span>
+                  <span>•</span>
+                  <span>Mentor: {course.instructor}</span>
+                  {batch?.name && (
+                    <>
+                      <span>•</span>
+                      <span>{batch.name}</span>
+                    </>
+                  )}
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-950/60 border border-white/10 text-xs text-slate-300 leading-relaxed space-y-1.5">
+                  <p className="font-bold text-white">Live Streaming Room Placeholder</p>
+                  <p>
+                    The interactive live-streaming classroom is not connected yet. Once this live session concludes, its recording will be automatically published under <strong className="text-emerald-300">Recorded Classes</strong>.
+                  </p>
+                  {currentLecture.streamRoomRef && (
+                    <p className="text-[11px] font-mono text-blue-300 pt-1">
+                      Room Hook: {currentLecture.streamRoomRef}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
           <div
             ref={playerContainerRef}
             className="relative w-full bg-slate-950 aspect-video max-h-[72vh] flex items-center justify-center overflow-hidden group select-none"
@@ -1017,6 +1155,7 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
               </div>
             </div>
           </div>
+          )}
 
           {/* ════════════════════════════════════════════════════════════════════
               3. UDEMY-STYLE NAV TABS BAR (Overview, Q&A, Notes, Announcements...)
@@ -1449,26 +1588,57 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
         {sidebarOpen && (
           <aside className="w-full lg:w-[380px] xl:w-[420px] bg-white border-l border-slate-200 flex flex-col shrink-0 select-none">
             {/* Header */}
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
-              <span className="font-['Plus_Jakarta_Sans'] font-bold text-slate-900 text-sm">
-                Course content
-              </span>
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(false)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
-                title="Close sidebar"
-              >
-                <X size={16} weight="bold" />
-              </button>
+            <div className="p-4 border-b border-slate-200 space-y-3 bg-slate-50/70">
+              <div className="flex items-center justify-between">
+                <span className="font-['Plus_Jakarta_Sans'] font-bold text-slate-900 text-sm">
+                  Course content
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+                  title="Close sidebar"
+                >
+                  <X size={16} weight="bold" />
+                </button>
+              </div>
+              {upcomingCount > 0 && (
+                <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                  {[
+                    { key: 'all', label: `All (${allLectures.length})` },
+                    { key: 'recorded', label: `Recorded (${recordedCount})` },
+                    { key: 'upcoming', label: `Live (${upcomingCount})` },
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setSidebarFilter(tab.key as typeof sidebarFilter)}
+                      className={`px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+                        sidebarFilter === tab.key
+                          ? 'bg-[#0056D2] text-white border-[#0056D2]'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Accordions List */}
             <div className="flex-1 overflow-y-auto divide-y divide-slate-200 max-h-[calc(100vh-64px)]">
               {sections.map((section, sidx) => {
                 const isOpen = openSections.has(sidx)
-                const lectures = section.lectures || []
-                const completedInSection = lectures.filter((l) => completedLectures.has(l.id)).length
+                const rawLectures = section.lectures || []
+                const lectures = rawLectures.filter((l) => {
+                  if (sidebarFilter === 'recorded') return !l.sessionStatus || l.sessionStatus === 'RECORDED'
+                  if (sidebarFilter === 'upcoming')
+                    return l.sessionStatus === 'UPCOMING' || l.sessionStatus === 'LIVE_NOW'
+                  return true
+                })
+                if (lectures.length === 0) return null
+                const completedInSection = rawLectures.filter((l) => completedLectures.has(l.id)).length
 
                 return (
                   <div key={sidx} className="bg-white">
@@ -1537,8 +1707,25 @@ export default function CourseLearnPlayer({ course }: CourseLearnPlayerProps) {
                                   {lecture.title}
                                 </h5>
 
-                                <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-1">
-                                  <Play size={10} weight="fill" />
+                                <div className="flex items-center flex-wrap gap-1.5 text-[10px] text-slate-400 mt-1">
+                                  {lecture.sessionStatus === 'UPCOMING' || lecture.sessionStatus === 'LIVE_NOW' ? (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">
+                                      <Broadcast size={10} weight="bold" />
+                                      <span>
+                                        {lecture.scheduledAt
+                                          ? new Date(lecture.scheduledAt).toLocaleDateString('en-IN', {
+                                              month: 'short',
+                                              day: 'numeric',
+                                            })
+                                          : 'Live'}
+                                      </span>
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                                      <VideoCamera size={10} weight="fill" />
+                                      <span>Recorded</span>
+                                    </span>
+                                  )}
                                   <span>{lecture.duration}</span>
                                 </div>
                               </div>
