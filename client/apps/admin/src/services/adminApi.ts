@@ -1,4 +1,12 @@
-import { Event, Enquiry, PresignedUploadResponse, Course, DemoRequest } from '@careercatch/shared-types'
+import {
+  Event,
+  Enquiry,
+  PresignedUploadResponse,
+  Course,
+  CourseBatch,
+  ClassSession,
+  DemoRequest,
+} from '@careercatch/shared-types'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'
 const API_ORIGIN = API_BASE.replace(/\/api\/v1\/?$/, '')
@@ -158,10 +166,16 @@ export interface EnrollmentItem {
   email: string
   phone: string
   courseId: number
+  batchId?: number | null
   status: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED'
   paymentId?: string | null
   amount?: number | null
   createdAt: string
+  batch?: {
+    id: number
+    name: string
+    status: string
+  } | null
   course: {
     id: number
     title: string
@@ -169,6 +183,7 @@ export interface EnrollmentItem {
     category: string
     thumbnail?: string | null
     isArchived?: boolean
+    deliveryMode?: 'LIVE' | 'RECORDED'
   }
 }
 
@@ -384,6 +399,123 @@ export const adminApi = {
     return data.data
   },
 
+  async getCourseAdmin(id: number, signal?: AbortSignal): Promise<Course> {
+    const res = await fetch(`${API_BASE}/courses/${id}/admin`, {
+      credentials: 'include',
+      headers: getAdminReadHeaders(),
+      signal,
+    })
+    const data = await parseAdminJson(res, 'Failed to fetch admin course details')
+    return data.data
+  },
+
+  async createBatch(
+    courseId: number,
+    payload: {
+      name: string
+      startDate: string
+      endDate: string
+      scheduleSummary: string
+      capacity?: number | null
+      status?: string
+      isEnrollmentOpen?: boolean
+    }
+  ): Promise<CourseBatch> {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/batches`, {
+      method: 'POST',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await parseAdminJson(res, 'Failed to create batch')
+    return data.data
+  },
+
+  async updateBatch(
+    courseId: number,
+    batchId: number,
+    payload: Partial<{
+      name: string
+      startDate: string
+      endDate: string
+      scheduleSummary: string
+      capacity: number | null
+      status: string
+      isEnrollmentOpen: boolean
+    }>
+  ): Promise<CourseBatch> {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/batches/${batchId}`, {
+      method: 'PUT',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await parseAdminJson(res, 'Failed to update batch')
+    return data.data
+  },
+
+  async deleteBatch(courseId: number, batchId: number): Promise<void> {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/batches/${batchId}`, {
+      method: 'DELETE',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+    })
+    await parseAdminJson(res, 'Failed to delete batch')
+  },
+
+  async createSession(
+    courseId: number,
+    payload: Partial<ClassSession> & { moduleTitle: string; title: string }
+  ): Promise<ClassSession> {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/sessions`, {
+      method: 'POST',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await parseAdminJson(res, 'Failed to create class session')
+    return data.data
+  },
+
+  async updateSession(
+    courseId: number,
+    sessionId: number,
+    payload: Partial<ClassSession>
+  ): Promise<ClassSession> {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/sessions/${sessionId}`, {
+      method: 'PUT',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await parseAdminJson(res, 'Failed to update class session')
+    return data.data
+  },
+
+  async deleteSession(courseId: number, sessionId: number): Promise<void> {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/sessions/${sessionId}`, {
+      method: 'DELETE',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+    })
+    await parseAdminJson(res, 'Failed to delete class session')
+  },
+
+  async markSessionRecorded(
+    courseId: number,
+    sessionId: number,
+    payload?: { recordingUrl?: string | null; notesUrl?: string | null }
+  ): Promise<ClassSession> {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/sessions/${sessionId}/mark-recorded`, {
+      method: 'PATCH',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload || {}),
+    })
+    const data = await parseAdminJson(res, 'Failed to mark session as recorded')
+    return data.data
+  },
+
   async createCourse(courseData: Partial<Course>): Promise<Course> {
     const res = await fetch(`${API_BASE}/courses`, {
       method: 'POST',
@@ -534,7 +666,14 @@ export const adminApi = {
     return data.data
   },
 
-  async enrollStudent(payload: { email: string; courseId: number; studentName?: string; phone?: string; enquiryId?: number }) {
+  async enrollStudent(payload: {
+    email: string
+    courseId: number
+    batchId?: number
+    studentName?: string
+    phone?: string
+    enquiryId?: number
+  }) {
     const res = await fetch(`${API_BASE}/students/admin/enroll`, {
       method: 'POST',
       headers: getAdminMutationHeaders(),

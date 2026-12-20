@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react'
-import { Course } from '@careercatch/shared-types'
+import React, { useState, useEffect, useCallback } from 'react'
+import { Course, CourseBatch, ClassSession, CourseDeliveryMode } from '@careercatch/shared-types'
 import { adminApi, resolveAdminAssetUrl } from '../../services/adminApi'
 import { showToast } from '../../lib/toast'
+import { CourseCohortsManager } from './CourseCohortsManager'
 import {
   AdminCard,
   DetailActionBar,
@@ -72,7 +73,12 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
   const [slug, setSlug] = useState('')
   const [category, setCategory] = useState(CATEGORIES[0])
   const [level, setLevel] = useState('BEGINNER')
-  const [duration, setDuration] = useState('8 Weeks')
+  const [deliveryMode, setDeliveryMode] = useState<CourseDeliveryMode>('LIVE')
+  const [duration, setDuration] = useState('12 Months • Live Cohort')
+  const [durationMonths, setDurationMonths] = useState('12')
+  const [scheduleSummary, setScheduleSummary] = useState('Mon, Wed, Fri · 7:30 PM – 9:30 PM IST')
+  const [batches, setBatches] = useState<CourseBatch[]>([])
+  const [sessions, setSessions] = useState<ClassSession[]>([])
   const [price, setPrice] = useState('4999')
   const [originalPrice, setOriginalPrice] = useState('9999')
   const [instructor, setInstructor] = useState('')
@@ -89,13 +95,30 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
 
   const [submitting, setSubmitting] = useState(false)
 
+  const loadAdminCourseDetails = useCallback(async () => {
+    if (!course?.id) return
+    try {
+      const full = await adminApi.getCourseAdmin(course.id)
+      setBatches(full.batches || [])
+      setSessions(full.sessions || [])
+    } catch {
+      // ignore if endpoint unavailable
+    }
+  }, [course?.id])
+
   useEffect(() => {
     if (course) {
       setTitle(course.title || '')
       setSlug(course.slug || '')
       setCategory(course.category || CATEGORIES[0])
       setLevel(course.level ? String(course.level).toUpperCase() : 'BEGINNER')
-      setDuration(course.duration || '8 Weeks')
+      setDeliveryMode(course.deliveryMode || 'LIVE')
+      setDuration(course.duration || '12 Months • Live Cohort')
+      setDurationMonths(course.durationMonths ? String(course.durationMonths) : '')
+      setScheduleSummary(course.scheduleSummary || '')
+      setBatches(course.batches || [])
+      setSessions(course.sessions || [])
+      void loadAdminCourseDetails()
       setPrice(String(course.price ?? 4999))
       setOriginalPrice(String(course.originalPrice ?? 9999))
       setInstructor(course.instructor || '')
@@ -126,7 +149,12 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
       setSlug('')
       setCategory(CATEGORIES[0])
       setLevel('BEGINNER')
-      setDuration('8 Weeks')
+      setDeliveryMode('LIVE')
+      setDuration('12 Months • Live Cohort')
+      setDurationMonths('12')
+      setScheduleSummary('Mon, Wed, Fri · 7:30 PM – 9:30 PM IST')
+      setBatches([])
+      setSessions([])
       setPrice('4999')
       setOriginalPrice('9999')
       setInstructor('')
@@ -140,7 +168,7 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
       setIsArchived(false)
       setModules(DEFAULT_MODULES)
     }
-  }, [course])
+  }, [course, loadAdminCourseDetails])
 
   const generateSlug = (val: string) => {
     return val
@@ -273,7 +301,10 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
         slug: resolvedSlug,
         category,
         level: level as Course['level'],
+        deliveryMode,
         duration: duration.trim(),
+        durationMonths: durationMonths ? parseInt(durationMonths, 10) : null,
+        scheduleSummary: scheduleSummary.trim() || null,
         price: parsedPrice,
         originalPrice: parsedOriginal,
         instructor: instructor.trim(),
@@ -416,13 +447,49 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Paced Duration *</label>
+                <label className="text-xs font-semibold text-slate-700">Display Duration *</label>
                 <input
                   type="text"
                   required
                   value={duration}
                   onChange={(e) => setDuration(e.target.value)}
-                  placeholder="e.g. 8 Weeks (40 Hours)"
+                  placeholder="e.g. 12 Months • Live Cohort"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Delivery Format *</label>
+                <select
+                  value={deliveryMode}
+                  onChange={(e) => setDeliveryMode(e.target.value as CourseDeliveryMode)}
+                  className={`${INPUT_CLASS} cursor-pointer`}
+                >
+                  <option value="LIVE">LIVE (Live Cohort + Auto-Recorded)</option>
+                  <option value="RECORDED">RECORDED (Self-Paced Recorded)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Duration (Months)</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="36"
+                  value={durationMonths}
+                  onChange={(e) => setDurationMonths(e.target.value)}
+                  placeholder="e.g. 12"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Default Class Schedule</label>
+                <input
+                  type="text"
+                  value={scheduleSummary}
+                  onChange={(e) => setScheduleSummary(e.target.value)}
+                  placeholder="Mon, Wed, Fri · 7:30 PM IST"
                   className={INPUT_CLASS}
                 />
               </div>
@@ -603,6 +670,17 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
               ))}
             </div>
           </AdminCard>
+
+          {isEditing && course?.id && (
+            <CourseCohortsManager
+              courseId={course.id}
+              deliveryMode={deliveryMode}
+              defaultSchedule={scheduleSummary}
+              batches={batches}
+              sessions={sessions}
+              onRefresh={loadAdminCourseDetails}
+            />
+          )}
         </div>
 
         {/* Right Side Column: Pricing, Faculty/Media, Lifecycle */}
@@ -798,6 +876,17 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
               </label>
             </div>
           </AdminCard>
+
+          {isEditing && course?.id && (
+            <CourseCohortsManager
+              courseId={course.id}
+              deliveryMode={deliveryMode}
+              defaultSchedule={scheduleSummary}
+              batches={batches}
+              sessions={sessions}
+              onRefresh={loadAdminCourseDetails}
+            />
+          )}
         </div>
       </div>
 

@@ -361,11 +361,24 @@ export function CoursesList({ onHeaderTitleChange }: CoursesListProps) {
                             <span className="font-bold text-slate-900 block line-clamp-1">
                               {c.title}
                             </span>
-                            <div className="flex items-center gap-2 mt-0.5">
+                            <div className="flex items-center flex-wrap gap-1.5 mt-0.5">
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                                  (c.deliveryMode || 'LIVE') === 'LIVE'
+                                    ? 'bg-rose-50 text-rose-700'
+                                    : 'bg-slate-100 text-slate-700'
+                                }`}
+                              >
+                                {(c.deliveryMode || 'LIVE') === 'LIVE' ? 'Live Cohort' : 'Recorded'}
+                              </span>
                               <span className="text-[10px] font-semibold text-[#1677FF] bg-blue-50 px-1.5 py-0.5 rounded">
                                 {c.category}
                               </span>
-                              <span className="text-[10px] text-slate-400">/{c.slug}</span>
+                              {(c.batches?.length || 0) > 0 && (
+                                <span className="text-[10px] text-slate-500">
+                                  {c.batches?.length} batch{c.batches?.length === 1 ? '' : 'es'}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>

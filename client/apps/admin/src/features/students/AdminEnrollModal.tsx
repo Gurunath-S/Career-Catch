@@ -33,6 +33,7 @@ export function AdminEnrollModal({
   const [studentName, setStudentName] = useState('')
   const [phone, setPhone] = useState('')
   const [courseId, setCourseId] = useState<number | ''>('')
+  const [batchId, setBatchId] = useState<number | ''>('')
   const [enquiryId, setEnquiryId] = useState('')
 
   const coursesQuery = useQuery({
@@ -64,6 +65,7 @@ export function AdminEnrollModal({
     mutationFn: (payload: {
       email: string
       courseId: number
+      batchId?: number
       studentName?: string
       phone?: string
       enquiryId?: number
@@ -111,6 +113,7 @@ export function AdminEnrollModal({
     enrollMutation.mutate({
       email: email.trim().toLowerCase(),
       courseId: Number(courseId),
+      batchId: batchId ? Number(batchId) : undefined,
       studentName: studentName.trim() || undefined,
       phone: phone.trim() || undefined,
       enquiryId: enquiryId.trim() ? parseInt(enquiryId.trim(), 10) : undefined,
@@ -200,7 +203,10 @@ export function AdminEnrollModal({
               <select
                 required
                 value={courseId}
-                onChange={(e) => setCourseId(Number(e.target.value))}
+                onChange={(e) => {
+                  setCourseId(Number(e.target.value))
+                  setBatchId('')
+                }}
                 className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
               >
                 {courses.map((c) => (
@@ -211,6 +217,25 @@ export function AdminEnrollModal({
               </select>
             )}
           </div>
+
+          {selectedCourse && (selectedCourse.deliveryMode || 'LIVE') === 'LIVE' && (selectedCourse.batches?.length || 0) > 0 && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700">Cohort Batch</label>
+              <select
+                value={batchId}
+                onChange={(e) => setBatchId(e.target.value ? Number(e.target.value) : '')}
+                className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              >
+                <option value="">Auto-assign earliest open batch</option>
+                {(selectedCourse.batches || []).map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} ({b.status} · {b.enrolledCount ?? 0}
+                    {b.capacity ? `/${b.capacity}` : ''} seats)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {selectedCourse && (
             <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between text-xs">
