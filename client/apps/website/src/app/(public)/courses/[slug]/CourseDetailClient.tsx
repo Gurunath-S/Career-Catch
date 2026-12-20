@@ -51,6 +51,8 @@ interface LectureItem {
   preview: boolean
   description: string
   videoUrl?: string
+  sessionStatus?: 'UPCOMING' | 'LIVE_NOW' | 'RECORDED' | 'CANCELLED'
+  scheduledAt?: string | Date | null
 }
 
 interface SyllabusSection {
@@ -382,7 +384,39 @@ export default function CourseDetailClient({
   const [previewVideoUrl, setPreviewVideoUrl] = useState('')
   const [enrolling] = useState(false)
   const [isEnrolled, setIsEnrolled] = useState(false)
+  const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null)
   const [wishlist, setWishlist] = useState<Record<number, boolean>>({})
+
+  const isLiveCourse = (course?.deliveryMode || 'LIVE') === 'LIVE'
+  const courseBatches = useMemo(() => course?.batches || [], [course?.batches])
+
+  const isBatchEnrollable = (b: {
+    status: string
+    isEnrollmentOpen: boolean
+    capacity?: number | null
+    enrolledCount?: number
+  }) => {
+    const full = b.capacity !== null && b.capacity !== undefined && (b.enrolledCount ?? 0) >= b.capacity
+    return b.isEnrollmentOpen && (b.status === 'ONGOING' || b.status === 'UPCOMING') && !full
+  }
+
+  useEffect(() => {
+    if (!isLiveCourse || courseBatches.length === 0) {
+      setSelectedBatchId(null)
+      return
+    }
+    setSelectedBatchId((prev) => {
+      if (prev && courseBatches.some((b) => b.id === prev)) return prev
+      const openBatch = courseBatches.find(isBatchEnrollable) || courseBatches[0]
+      return openBatch?.id ?? null
+    })
+  }, [isLiveCourse, courseBatches])
+
+  const selectedBatch = useMemo(
+    () => courseBatches.find((b) => b.id === selectedBatchId) || null,
+    [courseBatches, selectedBatchId]
+  )
+  const hasOpenBatches = !isLiveCourse || courseBatches.length === 0 || courseBatches.some(isBatchEnrollable)
 
   // Check if currently enrolled
   useEffect(() => {
@@ -506,17 +540,24 @@ export default function CourseDetailClient({
   const handleEnrollClick = async () => {
     if (!course) return
 
+    if (!hasOpenBatches) {
+      setDemoModalOpen(true)
+      return
+    }
+
     if (!user) {
       setAuthModalOpen(true)
       return
     }
 
-    router.push(`/courses/${course.slug}/checkout`)
+    const qs = selectedBatchId ? `?batchId=${selectedBatchId}` : ''
+    router.push(`/courses/${course.slug}/checkout${qs}`)
   }
 
   const handleAuthSuccess = async () => {
     if (!course) return
-    router.push(`/courses/${course.slug}/checkout`)
+    const qs = selectedBatchId ? `?batchId=${selectedBatchId}` : ''
+    router.push(`/courses/${course.slug}/checkout${qs}`)
   }
 
   // Toggle single section
@@ -635,8 +676,51 @@ export default function CourseDetailClient({
     }
   }
 
-  // Normalized syllabus with fallback
+  // Normalized curriculum: prioritize relational ClassSession records when present, fallback to syllabus JSON
   const syllabus: SyllabusSection[] = useMemo(() => {
+    const rawSessions = course?.sessions || []
+    if (rawSessions.length > 0) {
+      const relevantSessions =
+        isLiveCourse && selectedBatchId
+          ? rawSessions.filter((s) => s.batchId === selectedBatchId || s.batchId === null)
+          : rawSessions
+
+      const grouped = new Map<string, typeof relevantSessions>()
+      for (const s of relevantSessions) {
+        const mod = s.moduleTitle || 'Module 1: Core Curriculum'
+        const list = grouped.get(mod) || []
+        list.push(s)
+        grouped.set(mod, list)
+      }
+
+      if (grouped.size > 0) {
+        return Array.from(grouped.entries()).map(([moduleName, items]) => {
+          const totalMins = items.reduce((sum, item) => sum + (item.durationMinutes || 90), 0)
+          const hrs = Math.floor(totalMins / 60)
+          const mins = totalMins % 60
+          return {
+            module: moduleName,
+            duration: hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`,
+            lecturesCount: items.length,
+            lectures: items.map((s) => ({
+              id: `session-${s.id}`,
+              title: s.title,
+              duration: `${s.durationMinutes || 90}m`,
+              preview: Boolean(s.isFreePreview && s.recordingUrl),
+              description:
+                s.description ||
+                (s.status === 'RECORDED'
+                  ? 'Auto-recorded replay from the live cohort session.'
+                  : 'Scheduled interactive live class. Recording will appear automatically once finished.'),
+              videoUrl: s.recordingUrl || undefined,
+              sessionStatus: s.status,
+              scheduledAt: s.scheduledAt,
+            })),
+          }
+        })
+      }
+    }
+
     const isAws = isAwsS3Course(course)
     if (course?.syllabus && Array.isArray(course.syllabus) && course.syllabus.length > 0) {
       return (course.syllabus as unknown as Array<{
@@ -695,7 +779,7 @@ export default function CourseDetailClient({
       })
     }
     return isAws ? (AWS_COURSE_SYLLABUS as SyllabusSection[]) : DEFAULT_SYLLABUS
-  }, [course])
+  }, [course, isLiveCourse, selectedBatchId])
 
   // Total lecture count & total course duration
   const totalLectures = useMemo(() => {
@@ -886,9 +970,17 @@ export default function CourseDetailClient({
 
                 {/* Ratings, Students & Badges Line */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:text-sm">
-                  {/* Bestseller Badge */}
+                  <span
+                    className={`px-2.5 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wide border ${
+                      isLiveCourse
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-slate-100 text-slate-800 border-slate-200'
+                    }`}
+                  >
+                    {isLiveCourse ? 'Live Cohort · Auto-Recorded' : 'Self-Paced Recorded'}
+                  </span>
                   <span className="px-2.5 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-200">
-                    Bestseller
+                    {course.duration || '6–12 Months'}
                   </span>
 
                   {/* Rating with Stars */}
@@ -1035,7 +1127,11 @@ export default function CourseDetailClient({
                         disabled={enrolling}
                         className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer"
                       >
-                        {enrolling ? 'Enrolling...' : 'Enroll Now'}
+                        {enrolling
+                          ? 'Enrolling...'
+                          : !hasOpenBatches
+                            ? 'Next Cohort Opening Soon — Notify Me'
+                            : 'Enroll Now'}
                       </button>
                     )}
                   </div>
@@ -1108,6 +1204,88 @@ export default function CourseDetailClient({
                   ))}
                 </div>
               </div>
+
+              {/* ─────────────────────────────────────────────────────────────
+                  COHORT BATCH PICKER (LIVE COURSES)
+                 ───────────────────────────────────────────────────────────── */}
+              {isLiveCourse && courseBatches.length > 0 && (
+                <section className="p-6 rounded-xl border border-blue-200 bg-blue-50/40 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-lg font-bold font-['Plus_Jakarta_Sans'] text-slate-900">
+                        Select Your Live Cohort Batch
+                      </h3>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        Joining an ongoing batch immediately unlocks all previously auto-recorded classes plus upcoming live sessions.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {courseBatches.map((batch) => {
+                      const enrollable = isBatchEnrollable(batch)
+                      const isSelected = selectedBatchId === batch.id
+                      const seatsLeft =
+                        batch.capacity !== null && batch.capacity !== undefined
+                          ? Math.max(0, batch.capacity - (batch.enrolledCount ?? 0))
+                          : null
+
+                      return (
+                        <button
+                          key={batch.id}
+                          type="button"
+                          onClick={() => setSelectedBatchId(batch.id)}
+                          className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-white border-[#0056D2] ring-2 ring-[#0056D2]/15 shadow-sm'
+                              : 'bg-white/80 border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <span className="text-xs font-extrabold text-slate-900">{batch.name}</span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                !enrollable
+                                  ? 'bg-slate-100 text-slate-500'
+                                  : batch.status === 'ONGOING'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-blue-50 text-blue-700 border border-blue-200'
+                              }`}
+                            >
+                              {!enrollable
+                                ? seatsLeft === 0
+                                  ? 'Batch Full'
+                                  : 'Closed'
+                                : batch.status === 'ONGOING'
+                                  ? 'Ongoing · Catch Up Live'
+                                  : 'Upcoming'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-medium text-slate-600">
+                            {new Date(batch.startDate).toLocaleDateString('en-IN', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })}{' '}
+                            –{' '}
+                            {new Date(batch.endDate).toLocaleDateString('en-IN', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })}
+                          </p>
+                          <p className="text-[11px] text-slate-500 mt-1">{batch.scheduleSummary}</p>
+                          {seatsLeft !== null && (
+                            <p className="text-[10px] font-semibold text-slate-500 mt-1">
+                              {seatsLeft > 0 ? `${seatsLeft} seats left` : 'No seats remaining'}
+                            </p>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+              )}
 
               {/* ─────────────────────────────────────────────────────────────
                   SECTION 4: "COURSE CONTENT" (Accordion with Smooth Dropdowns & Lecture Descriptions)
@@ -1199,7 +1377,22 @@ export default function CourseDetailClient({
                                       </span>
                                     </div>
 
-                                    <div className="shrink-0 flex items-center gap-3 text-xs">
+                                    <div className="shrink-0 flex items-center gap-2 sm:gap-3 text-xs">
+                                      {lec.sessionStatus === 'RECORDED' && (
+                                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                          Recorded Replay
+                                        </span>
+                                      )}
+                                      {(lec.sessionStatus === 'UPCOMING' || lec.sessionStatus === 'LIVE_NOW') && (
+                                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                                          {lec.scheduledAt
+                                            ? `Live · ${new Date(lec.scheduledAt).toLocaleDateString('en-IN', {
+                                                month: 'short',
+                                                day: 'numeric',
+                                              })}`
+                                            : 'Upcoming Live'}
+                                        </span>
+                                      )}
                                       {lec.preview && (
                                         <button
                                           type="button"
@@ -1390,7 +1583,11 @@ export default function CourseDetailClient({
                           disabled={enrolling}
                           className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center block"
                         >
-                          {enrolling ? 'Enrolling...' : 'Enroll Now'}
+                          {enrolling
+                            ? 'Enrolling...'
+                            : !hasOpenBatches
+                              ? 'Next Cohort Opening Soon'
+                              : 'Enroll Now'}
                         </button>
                       )}
 
@@ -1413,8 +1610,18 @@ export default function CourseDetailClient({
                       <ul className="space-y-2 text-xs text-slate-700">
                         <li className="flex items-center gap-2.5">
                           <Play size={14} weight="bold" className="text-slate-600 shrink-0" />
-                          <span>{course.duration || '48 Hours'} on-demand video</span>
+                          <span>
+                            {isLiveCourse
+                              ? `${course.duration || '6–12 Months'} live classes + auto recordings`
+                              : `${course.duration || '4 Months'} self-paced recorded lessons`}
+                          </span>
                         </li>
+                        {isLiveCourse && (selectedBatch?.scheduleSummary || course.scheduleSummary) && (
+                          <li className="flex items-center gap-2.5">
+                            <Clock size={14} weight="bold" className="text-slate-600 shrink-0" />
+                            <span>{selectedBatch?.scheduleSummary || course.scheduleSummary}</span>
+                          </li>
+                        )}
                         <li className="flex items-center gap-2.5">
                           <FileText size={14} weight="bold" className="text-slate-600 shrink-0" />
                           <span>24 practical assignments &amp; labs</span>

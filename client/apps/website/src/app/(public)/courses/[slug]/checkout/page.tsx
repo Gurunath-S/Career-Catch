@@ -70,11 +70,48 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
   const [selectedWallet, setSelectedWallet] = useState('PhonePe')
 
   // Flow & State
+  const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const [processingStep, setProcessingStep] = useState('')
   const [paymentSuccess, setPaymentSuccess] = useState(false)
   const [confirmedPaymentId, setConfirmedPaymentId] = useState('')
   const [qrCountdown, setQrCountdown] = useState(599) // 9:59 minutes
+
+  const isLiveCourse = (course?.deliveryMode || 'LIVE') === 'LIVE'
+  const openBatches = useMemo(() => {
+    const list = course?.batches || []
+    return list.filter((b) => {
+      const full = b.capacity !== null && b.capacity !== undefined && (b.enrolledCount ?? 0) >= b.capacity
+      return b.isEnrollmentOpen && (b.status === 'ONGOING' || b.status === 'UPCOMING') && !full
+    })
+  }, [course?.batches])
+
+  const selectedBatch = useMemo(
+    () => (course?.batches || []).find((b) => b.id === selectedBatchId) || null,
+    [course?.batches, selectedBatchId]
+  )
+
+  useEffect(() => {
+    if (!course) return
+    if ((course.deliveryMode || 'LIVE') !== 'LIVE') {
+      setSelectedBatchId(null)
+      return
+    }
+    let queryBatchId: number | null = null
+    if (typeof window !== 'undefined') {
+      const raw = new URLSearchParams(window.location.search).get('batchId')
+      if (raw && /^\d+$/.test(raw)) {
+        queryBatchId = parseInt(raw, 10)
+      }
+    }
+    if (queryBatchId && openBatches.some((b) => b.id === queryBatchId)) {
+      setSelectedBatchId(queryBatchId)
+    } else if (openBatches.length > 0) {
+      setSelectedBatchId(openBatches[0].id)
+    } else {
+      setSelectedBatchId(null)
+    }
+  }, [course, openBatches])
 
   // Load Course & Profile
   useEffect(() => {
@@ -235,6 +272,7 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
         phone: studentPhone.trim(),
         studentName: studentName.trim() || user.name,
         paymentMethod: paymentMethod.toUpperCase(),
+        batchId: selectedBatchId ?? undefined,
       })
 
       setConfirmedPaymentId(rzpPaymentId)
@@ -903,17 +941,71 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
                   </div>
                 </div>
 
+                {/* Cohort Batch Selector for Live Courses */}
+                {isLiveCourse && (course.batches?.length || 0) > 0 && (
+                  <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2 text-xs">
+                    <label className="block font-bold text-slate-900 text-[11px] uppercase tracking-wider">
+                      Selected Cohort Batch
+                    </label>
+                    {openBatches.length > 0 ? (
+                      <>
+                        <select
+                          value={selectedBatchId ?? ''}
+                          onChange={(e) => setSelectedBatchId(Number(e.target.value))}
+                          className="w-full px-3 py-2 rounded-xl border border-blue-200 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#0056D2]"
+                        >
+                          {openBatches.map((b) => (
+                            <option key={b.id} value={b.id}>
+                              {b.name} ({b.status === 'ONGOING' ? 'Ongoing · Catch Up Live' : 'Upcoming'})
+                            </option>
+                          ))}
+                        </select>
+                        {selectedBatch && (
+                          <div className="text-[11px] text-slate-600 space-y-0.5 pt-1">
+                            <p className="font-medium">{selectedBatch.scheduleSummary}</p>
+                            <p>
+                              {new Date(selectedBatch.startDate).toLocaleDateString('en-IN', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })}{' '}
+                              –{' '}
+                              {new Date(selectedBatch.endDate).toLocaleDateString('en-IN', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })}
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-xs font-semibold text-rose-700">
+                        All current batches for this live course are full or closed. Please contact admissions for the next cohort date.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {/* Inclusions checklist */}
                 <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2 text-xs">
                   <div className="font-bold text-slate-900 text-[11px] uppercase tracking-wider mb-1">
                     What is included with your purchase:
                   </div>
-                  {[
-                    'Full lifetime access to course video modules',
-                    'Interactive lab exercises & capstone code reviews',
-                    '1-on-1 Academic & career mentorship sessions',
-                    'Verified Certificate of Completion with tamper-proof ID',
-                  ].map((feat) => (
+                  {(isLiveCourse
+                    ? [
+                        `Full ${course.duration || '6–12 month'} live cohort access`,
+                        'Immediate access to all past auto-recorded classes in this batch',
+                        'Every upcoming live class recorded automatically after session ends',
+                        'Verified Certificate of Completion & mentor reviews',
+                      ]
+                    : [
+                        `Full ${course.duration || 'self-paced'} recorded course access`,
+                        'Interactive lab exercises & capstone code reviews',
+                        '1-on-1 Academic & career mentorship sessions',
+                        'Verified Certificate of Completion with tamper-proof ID',
+                      ]
+                  ).map((feat) => (
                     <div key={feat} className="flex items-center gap-2 text-slate-700">
                       <Check size={14} weight="bold" className="text-emerald-600 shrink-0" />
                       <span>{feat}</span>
@@ -960,7 +1052,7 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
                 <button
                   type="button"
                   onClick={handleProcessPayment}
-                  disabled={isProcessing}
+                  disabled={isProcessing || (isLiveCourse && (course.batches?.length || 0) > 0 && openBatches.length === 0)}
                   className="w-full py-4 px-6 rounded-2xl bg-[#0056D2] hover:bg-[#00419e] active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-lg shadow-blue-600/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
                 >
                   {isProcessing ? (
