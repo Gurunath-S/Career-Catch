@@ -92,7 +92,7 @@ export default function HandsOnProjects() {
             <p className="mt-4 font-['Inter'] text-sm md:text-base text-slate-600 leading-relaxed max-w-2xl">
               Each learning track includes domain-specific capstone projects—from full-stack web apps to data pipelines and cloud deployments.
             </p>
-          </div> 
+          </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -124,11 +124,10 @@ export default function HandsOnProjects() {
                 key={project.name}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
-                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
-                  isActive
-                    ? 'bg-[#0056D2] text-white shadow-sm shadow-[#0056D2]/25'
-                    : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                }`}
+                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 shrink-0 ${isActive
+                  ? 'bg-[#0056D2] text-white shadow-sm shadow-[#0056D2]/25'
+                  : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                  }`}
               >
                 <span className={`tabular-nums text-[11px] ${isActive ? 'text-blue-100' : 'text-slate-400'}`}>
                   {String(idx + 1).padStart(2, '0')}
@@ -143,7 +142,7 @@ export default function HandsOnProjects() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Project Visual */}
           <div className="lg:col-span-7">
-            <div className="relative aspect-[16/10] w-full rounded-3xl overflow-hidden bg-slate-200 shadow-[0_20px_50px_rgba(15,23,42,0.12)]">
+            <div className="relative aspect-16/10 w-full rounded-3xl overflow-hidden bg-slate-200 shadow-[0_20px_50px_rgba(15,23,42,0.12)]">
               <AnimatePresence mode="wait">
                 <motion.img
                   key={activeProject.name}
