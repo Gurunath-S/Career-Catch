@@ -19,19 +19,19 @@ function StudentLoginContent() {
   const searchParams = useSearchParams()
   const redirectUrl = searchParams.get('redirect') || '/student/dashboard'
 
-  const { user, checkEmail, sendOtp, verifyOtp, googleSso } = useStudentAuth()
+  const { user } = useStudentAuth()
 
   const [step, setStep] = useState<'email' | 'otp' | 'signup'>('email')
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [otpCode, setOtpCode] = useState('')
-  const [previewCode, setPreviewCode] = useState('')
+  const previewCode = ''
   const [resendTimer, setResendTimer] = useState(0)
-  const [emailLoading, setEmailLoading] = useState(false)
-  const [googleLoading, setGoogleLoading] = useState(false)
-  const [otpLoading, setOtpLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [successMsg, setSuccessMsg] = useState('')
+  const emailLoading = false
+  const googleLoading = false
+  const otpLoading = false
+  const error = ''
+  const successMsg = ''
 
   const isBusy = emailLoading || googleLoading || otpLoading
 
