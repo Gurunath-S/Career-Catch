@@ -13,8 +13,6 @@ import {
   EnvelopeSimple,
   ArrowClockwise,
 } from '@phosphor-icons/react'
-import { useStudentAuth } from '@/context/StudentAuthContext'
-import { useRouter } from 'next/navigation'
 
 declare global {
   interface Window {
@@ -51,26 +49,23 @@ interface AuthModalProps {
 export function AuthModal({
   isOpen,
   onClose,
-  onSuccess,
+  onSuccess: _onSuccess,
   initialEmail = '',
   initialMode = 'step1',
   courseTitle,
 }: AuthModalProps) {
-  const { login, checkEmail, sendOtp, verifyOtp, googleSso } = useStudentAuth()
-  const router = useRouter()
-
   const [step, setStep] = useState<'step1' | 'otp' | 'signup' | 'login'>(initialMode)
   const [email, setEmail] = useState(initialEmail)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [otpCode, setOtpCode] = useState('')
-  const [previewCode, setPreviewCode] = useState('')
+  const previewCode = ''
   const [resendTimer, setResendTimer] = useState(0)
-  const [emailLoading, setEmailLoading] = useState(false)
-  const [googleLoading, setGoogleLoading] = useState(false)
-  const [otpLoading, setOtpLoading] = useState(false)
-  const [passwordLoading, setPasswordLoading] = useState(false)
+  const emailLoading = false
+  const googleLoading = false
+  const otpLoading = false
+  const passwordLoading = false
   const [error, setError] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
 
