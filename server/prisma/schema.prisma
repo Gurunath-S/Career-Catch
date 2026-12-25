@@ -21,6 +21,8 @@ model User {
   updatedAt    DateTime        @updatedAt
 
   studentProfile StudentProfile?
+  storeCartItems StoreCartItem[]
+  storeOrders    StoreOrder[]
 }
 
 enum Role {
@@ -443,4 +445,128 @@ model AuditLog {
   @@index([action])
   @@index([entity])
   @@index([createdAt])
+}
+
+// ─── CAREERCATCH STORE ────────────────────────────
+enum StoreProductType {
+  DIGITAL
+  PHYSICAL
+}
+
+enum StoreOrderStatus {
+  DEMO_PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum StorePaymentStatus {
+  DEMO_SIMULATED
+  UNPAID
+  REFUNDED
+}
+
+model StoreCategory {
+  id          Int            @id @default(autoincrement())
+  name        String         @unique
+  slug        String         @unique
+  description String?        @db.Text
+  imageUrl    String?
+  sortOrder   Int            @default(0)
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  products StoreProduct[]
+}
+
+model StoreProduct {
+  id               Int              @id @default(autoincrement())
+  title            String
+  slug             String           @unique
+  shortDescription String?
+  description      String           @db.Text
+  categoryId       Int
+  category         StoreCategory    @relation(fields: [categoryId], references: [id])
+  sku              String?          @unique
+  productType      StoreProductType @default(DIGITAL)
+  price            Float
+  compareAtPrice   Float?
+  stockQuantity    Int              @default(0)
+  images           String[]         @default([])
+  thumbnailUrl     String?
+  highlights       String[]         @default([])
+  authorOrBrand    String?
+  isPublished      Boolean          @default(false)
+  isFeatured       Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  cartItems  StoreCartItem[]
+  orderItems StoreOrderItem[]
+
+  @@index([categoryId, isPublished])
+  @@index([isFeatured, isPublished])
+}
+
+model StoreCartItem {
+  id        Int          @id @default(autoincrement())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId Int
+  product   StoreProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int          @default(1)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+model StoreOrder {
+  id              Int                @id @default(autoincrement())
+  orderNumber     String             @unique
+  userId          String?
+  user            User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  shippingAddress String?            @db.Text
+  city            String?
+  state           String?
+  postalCode      String?
+  notes           String?            @db.Text
+  subtotal        Float
+  taxAmount       Float              @default(0)
+  shippingAmount  Float              @default(0)
+  totalAmount     Float
+  status          StoreOrderStatus   @default(DEMO_PENDING)
+  paymentStatus   StorePaymentStatus @default(DEMO_SIMULATED)
+  paymentMethod   String             @default("DEMO_CHECKOUT")
+  isDemoOrder     Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  items StoreOrderItem[]
+
+  @@index([userId, createdAt])
+  @@index([customerEmail])
+  @@index([status, createdAt])
+}
+
+model StoreOrderItem {
+  id           Int              @id @default(autoincrement())
+  orderId      Int
+  order        StoreOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    Int?
+  product      StoreProduct?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productTitle String
+  productSlug  String
+  productImage String?
+  productType  StoreProductType @default(DIGITAL)
+  unitPrice    Float
+  quantity     Int
+  lineTotal    Float
 }
