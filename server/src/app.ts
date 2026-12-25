@@ -16,6 +16,7 @@ import { auditRouter } from './modules/audit/audit.routes'
 import { coursesRouter } from './modules/courses/courses.routes'
 import { demosRouter } from './modules/demos/demos.routes'
 import { learningPathsRouter } from './modules/learning-paths/learningPaths.routes'
+import { storeRouter } from './modules/store/store.routes'
 
 export function createApp(): Express {
   const app = express()
@@ -64,6 +65,7 @@ export function createApp(): Express {
   app.use('/api/v1/uploads', uploadsRouter)
   app.use('/api/v1/students', studentsRouter)
   app.use('/api/v1/audit-logs', auditRouter)
+  app.use('/api/v1/store', storeRouter)
 
   // Global Error Handler
   app.use(errorHandler)
