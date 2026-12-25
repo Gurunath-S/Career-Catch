@@ -257,3 +257,119 @@ export interface LearningPath {
   createdAt: Date | string
   updatedAt?: Date | string
 }
+
+// ─── CareerCatch Store Models ────────────────────────────────────────
+export type StoreProductType = 'DIGITAL' | 'PHYSICAL'
+
+export type StoreOrderStatus =
+  | 'DEMO_PENDING'
+  | 'CONFIRMED'
+  | 'PROCESSING'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'CANCELLED'
+
+export type StorePaymentStatus = 'DEMO_SIMULATED' | 'UNPAID' | 'REFUNDED'
+
+export interface StoreCategory {
+  id: number
+  name: string
+  slug: string
+  description?: string | null
+  imageUrl?: string | null
+  sortOrder: number
+  isActive: boolean
+  productCount?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export interface StoreProduct {
+  id: number
+  title: string
+  slug: string
+  shortDescription?: string | null
+  description: string
+  categoryId: number
+  category?: Pick<StoreCategory, 'id' | 'name' | 'slug'>
+  sku?: string | null
+  productType: StoreProductType
+  price: number
+  compareAtPrice?: number | null
+  stockQuantity: number
+  images: string[]
+  thumbnailUrl?: string | null
+  highlights: string[]
+  authorOrBrand?: string | null
+  isPublished: boolean
+  isFeatured: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export interface StoreCartItem {
+  id?: number
+  productId: number
+  quantity: number
+  product: StoreProduct
+  lineTotal: number
+}
+
+export interface StoreCartSummary {
+  items: StoreCartItem[]
+  itemCount: number
+  subtotal: number
+  shippingAmount: number
+  taxAmount: number
+  totalAmount: number
+  requiresShipping: boolean
+}
+
+export interface StoreOrderItem {
+  id: number
+  orderId?: number
+  productId?: number | null
+  productTitle: string
+  productSlug: string
+  productImage?: string | null
+  productType: StoreProductType
+  unitPrice: number
+  quantity: number
+  lineTotal: number
+}
+
+export interface StoreOrder {
+  id: number
+  orderNumber: string
+  userId?: string | null
+  customerName: string
+  customerEmail: string
+  customerPhone: string
+  shippingAddress?: string | null
+  city?: string | null
+  state?: string | null
+  postalCode?: string | null
+  notes?: string | null
+  subtotal: number
+  taxAmount: number
+  shippingAmount: number
+  totalAmount: number
+  status: StoreOrderStatus
+  paymentStatus: StorePaymentStatus
+  paymentMethod: string
+  isDemoOrder: boolean
+  items: StoreOrderItem[]
+  createdAt: Date | string
+  updatedAt?: Date | string
+}
+
+export interface StoreMetrics {
+  totalProducts: number
+  publishedProducts: number
+  lowStockProducts: number
+  totalCategories: number
+  totalOrders: number
+  demoRevenue: number
+  ordersByStatus: Record<string, number>
+  recentOrders: StoreOrder[]
+}
