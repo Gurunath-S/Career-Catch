@@ -173,5 +173,88 @@ export const presignedUrlRequestSchema = z.object({
   fileName: z.string().min(1, 'Filename is required'),
   fileType: z.string().regex(/^image\/(jpeg|png|webp|svg\+xml)$/, 'Allowed file types are JPEG, PNG, WebP, SVG'),
   fileSize: z.number().max(5 * 1024 * 1024, 'File size must be 5MB or less'),
-  folder: z.enum(['events', 'courses', 'mentors', 'avatars']).default('events'),
+  folder: z.enum(['events', 'courses', 'mentors', 'avatars', 'products']).default('events'),
+})
+
+// ─── CareerCatch Store Schemas ───────────────────────────────────────
+const storeAssetUrl = z
+  .string()
+  .trim()
+  .refine(
+    (val) => !val || /^(https?:\/\/|\/)/.test(val),
+    'Image URL must be an http(s) URL or relative path starting with /'
+  )
+
+export const storeCategorySchema = z.object({
+  name: z.string().trim().min(2, 'Category name must be at least 2 characters').max(120),
+  slug: z
+    .string()
+    .trim()
+    .min(2, 'Slug is required')
+    .max(140)
+    .regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
+  description: z.string().trim().max(1000).optional().nullable(),
+  imageUrl: storeAssetUrl.optional().nullable().or(z.literal('')),
+  sortOrder: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+})
+
+export const storeProductSchema = z.object({
+  title: z.string().trim().min(3, 'Title must be at least 3 characters').max(180),
+  slug: z
+    .string()
+    .trim()
+    .min(3, 'Slug is required')
+    .max(200)
+    .regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
+  shortDescription: z.string().trim().max(280).optional().nullable(),
+  description: z.string().trim().min(10, 'Description must be at least 10 characters').max(5000),
+  categoryId: z.number().int().positive('Category is required'),
+  sku: z.string().trim().max(64).optional().nullable().or(z.literal('')),
+  productType: z.enum(['DIGITAL', 'PHYSICAL']).default('DIGITAL'),
+  price: z.number().nonnegative('Price must be 0 or greater'),
+  compareAtPrice: z.number().nonnegative('Compare-at price must be 0 or greater').optional().nullable(),
+  stockQuantity: z.number().int().min(0, 'Stock cannot be negative').default(0),
+  images: z.array(storeAssetUrl).default([]),
+  thumbnailUrl: storeAssetUrl.optional().nullable().or(z.literal('')),
+  highlights: z.array(z.string().trim().min(1).max(200)).default([]),
+  authorOrBrand: z.string().trim().max(120).optional().nullable(),
+  isPublished: z.boolean().default(false),
+  isFeatured: z.boolean().default(false),
+})
+
+export const storeCartAddSchema = z.object({
+  productId: z.number().int().positive('Valid productId is required'),
+  quantity: z.number().int().min(1).max(99).default(1),
+})
+
+export const storeCartUpdateSchema = z.object({
+  quantity: z.number().int().min(0).max(99),
+})
+
+export const storeCheckoutSchema = z.object({
+  customerName: z.string().trim().min(2, 'Full name is required').max(120),
+  customerEmail: z.string().trim().email('Valid email address is required').max(160),
+  customerPhone: z.string().trim().min(8, 'Valid phone number is required').max(20),
+  shippingAddress: z.string().trim().max(500).optional().nullable(),
+  city: z.string().trim().max(100).optional().nullable(),
+  state: z.string().trim().max(100).optional().nullable(),
+  postalCode: z.string().trim().max(20).optional().nullable(),
+  notes: z.string().trim().max(500).optional().nullable(),
+  demoAcknowledged: z.boolean().refine((v) => v === true, {
+    message: 'Please acknowledge that this is a demo order with no real payment',
+  }),
+  items: z
+    .array(
+      z.object({
+        productId: z.number().int().positive(),
+        quantity: z.number().int().min(1).max(99),
+      })
+    )
+    .optional(),
+})
+
+export const storeOrderStatusUpdateSchema = z.object({
+  status: z.enum(['DEMO_PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']),
+  paymentStatus: z.enum(['DEMO_SIMULATED', 'UNPAID', 'REFUNDED']).optional(),
 })
