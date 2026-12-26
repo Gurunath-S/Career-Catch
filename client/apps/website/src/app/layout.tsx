@@ -65,6 +65,7 @@ export const metadata: Metadata = {
 
 import Script from 'next/script'
 import { StudentAuthProvider } from '@/context/StudentAuthContext'
+import { StoreCartProvider } from '@/context/StoreCartContext'
 import { NotificationProvider } from '@/context/NotificationContext'
 import AppToaster from '@/components/common/AppToaster'
 
@@ -83,10 +84,12 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <StudentAuthProvider>
-          <NotificationProvider>
-            {children}
-            <AppToaster />
-          </NotificationProvider>
+          <StoreCartProvider>
+            <NotificationProvider>
+              {children}
+              <AppToaster />
+            </NotificationProvider>
+          </StoreCartProvider>
         </StudentAuthProvider>
       </body>
     </html>
