@@ -14,9 +14,13 @@ import {
   ArrowRight,
   ChatCircleDots,
   BookOpen,
+  ShoppingCart,
+  Storefront,
+  Package,
 } from '@phosphor-icons/react'
 import Logo from '../common/Logo'
 import { useStudentAuth } from '@/context/StudentAuthContext'
+import { useStoreCart } from '@/context/StoreCartContext'
 import { resolveWebsiteAssetUrl } from '@/services/api'
 import { AuthModal } from '../modals/AuthModal'
 import NotificationBell from '@/components/layout/NotificationBell'
@@ -31,6 +35,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user, logout } = useStudentAuth()
+  const { itemCount: cartItemCount } = useStoreCart()
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [navExploreOpen, setNavExploreOpen] = useState(false)
@@ -205,6 +210,15 @@ export default function Navbar({ className = '' }: NavbarProps) {
 
                   {exploreTrigger}
 
+                  <Link
+                    href="/store"
+                    className={`hover:text-[#0056D2] transition-colors py-1 ${
+                      pathname?.startsWith('/store') ? 'text-[#0056D2] font-bold' : 'text-slate-700'
+                    }`}
+                  >
+                    Store
+                  </Link>
+
                   <Link href="/blog" className="hover:text-[#0056D2] transition-colors">
                     Blog
                   </Link>
@@ -212,6 +226,14 @@ export default function Navbar({ className = '' }: NavbarProps) {
               ) : (
                 <>
                   {exploreTrigger}
+                  <Link
+                    href="/store"
+                    className={`hover:text-[#0056D2] transition-colors py-1 ${
+                      pathname?.startsWith('/store') ? 'text-[#0056D2] font-bold' : 'text-slate-700'
+                    }`}
+                  >
+                    Store
+                  </Link>
                   <Link href="/#why-us" className="hover:text-[#0056D2] transition-colors">
                     Why Us
                   </Link>
@@ -226,6 +248,24 @@ export default function Navbar({ className = '' }: NavbarProps) {
                 </>
               )}
             </nav>
+
+            {/* Cart Icon Link */}
+            <Link
+              href="/store/cart"
+              aria-label={`Shopping cart (${cartItemCount} items)`}
+              className={`relative p-2 rounded-xl transition-colors ${
+                pathname === '/store/cart'
+                  ? 'bg-blue-50 text-[#0056D2]'
+                  : 'text-slate-600 hover:text-[#0056D2] hover:bg-slate-100'
+              }`}
+            >
+              <ShoppingCart size={20} weight={cartItemCount > 0 ? 'fill' : 'regular'} />
+              {cartItemCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0056D2] text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                  {cartItemCount > 99 ? '99+' : cartItemCount}
+                </span>
+              )}
+            </Link>
 
             {/* Auth / Student Profile */}
             {user ? (
@@ -309,6 +349,14 @@ export default function Navbar({ className = '' }: NavbarProps) {
                         >
                           <BookOpen size={16} />
                           <span>My Learning Hub</span>
+                        </Link>
+                        <Link
+                          href="/store/orders"
+                          onClick={() => setUserDropdownOpen(false)}
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 font-semibold transition-colors"
+                        >
+                          <Package size={16} />
+                          <span>My Store Orders</span>
                         </Link>
                         <Link
                           href="/student/profile"
@@ -429,6 +477,18 @@ export default function Navbar({ className = '' }: NavbarProps) {
                   <MobileExploreSection onNavigate={() => setMobileOpen(false)} />
 
                   <Link
+                    href="/store"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Storefront size={16} className="text-[#0056D2]" weight="bold" />
+                      <span>CareerCatch Store</span>
+                    </span>
+                    <ArrowRight size={13} className="text-slate-400" />
+                  </Link>
+
+                  <Link
                     href="/blog"
                     onClick={() => setMobileOpen(false)}
                     className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition-colors"
@@ -451,6 +511,17 @@ export default function Navbar({ className = '' }: NavbarProps) {
               ) : (
                 <>
                   <MobileExploreSection onNavigate={() => setMobileOpen(false)} />
+                  <Link
+                    href="/store"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Storefront size={16} className="text-[#0056D2]" weight="bold" />
+                      <span>CareerCatch Store</span>
+                    </span>
+                    <ArrowRight size={13} className="text-slate-400" />
+                  </Link>
                   <Link
                     href="/#why-us"
                     onClick={() => setMobileOpen(false)}
