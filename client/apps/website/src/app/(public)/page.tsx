@@ -11,6 +11,7 @@ import TechnologiesMarquee from '@/components/sections/TechnologiesMarquee'
 import WhyLearnWithUs from '@/components/sections/WhyLearnWithUs'
 import LearningMethodology from '@/components/sections/LearningMethodology'
 import CourseHighlights from '@/components/sections/CourseHighlights'
+import StoreShowcase from '@/components/sections/StoreShowcase'
 import StudentAchievements from '@/components/sections/StudentAchievements'
 import TrainersMentors from '@/components/sections/TrainersMentors'
 import Testimonials from '@/components/sections/Testimonials'
@@ -53,6 +54,9 @@ export default function HomePage() {
 
             {/* S10: Course Highlights */}
             <CourseHighlights />
+
+            {/* S11: CareerCatch Store Showcase */}
+            <StoreShowcase />
 
             {/* S13: Student Achievements */}
             <StudentAchievements />
