@@ -20,6 +20,7 @@ const FOOTER_COLS = [
     title: 'Company',
     links: [
       { label: 'About CareerCatch', href: '/about' },
+      { label: 'CareerCatch Store', href: '/store' },
       { label: 'Hands-on Projects', href: '/projects' },
       { label: 'Engineering Blog', href: '/blog' },
       { label: 'Contact Advisors', href: '/contact' },
