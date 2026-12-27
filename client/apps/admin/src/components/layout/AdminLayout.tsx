@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   SquaresFour,
   GraduationCap,
+  Storefront,
   Users,
   EnvelopeSimple,
   CalendarCheck,
@@ -21,6 +22,7 @@ import { adminApi, resolveAdminAssetUrl, type AdminUser } from '../../services/a
 export type AdminTab =
   | 'overview'
   | 'courses'
+  | 'store'
   | 'students'
   | 'enquiries'
   | 'demos'
@@ -45,6 +47,7 @@ const MAIN_MENU_ITEMS: NavItem[] = [
   { id: 'overview', label: 'Dashboard', icon: SquaresFour },
   { id: 'students', label: 'Students', icon: Users },
   { id: 'courses', label: 'Courses', icon: GraduationCap },
+  { id: 'store', label: 'Store', icon: Storefront },
 ]
 
 const ADMISSIONS_SUB_ITEMS: NavItem[] = [
@@ -59,6 +62,7 @@ const OTHER_DIRECT_ITEMS: NavItem[] = [
 const TAB_TITLES: Record<AdminTab, string> = {
   overview: 'Dashboard',
   courses: 'Courses',
+  store: 'CareerCatch Store',
   students: 'Students & Enrollments',
   enquiries: 'Inquiries & Leads',
   demos: 'Course Demo Requests',
