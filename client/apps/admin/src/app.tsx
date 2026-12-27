@@ -6,6 +6,7 @@ import { AdminLayout, type AdminTab } from './components/layout/AdminLayout'
 import { DashboardOverview } from './features/dashboard/DashboardOverview'
 import { EnquiriesList } from './features/enquiries/EnquiriesList'
 import { CoursesList } from './features/courses/CoursesList'
+import { StoreManager } from './features/store/StoreManager'
 import { StudentsDirectory } from './features/students/StudentsDirectory'
 import { DemosList } from './features/demos/DemosList'
 import { PlatformSettings } from './features/settings/PlatformSettings'
@@ -146,6 +147,8 @@ export function App() {
       {currentTab === 'courses' && (
         <CoursesList onHeaderTitleChange={setHeaderTitleOverride} />
       )}
+
+      {currentTab === 'store' && <StoreManager />}
 
       {currentTab === 'students' && (
         <StudentsDirectory onHeaderTitleChange={setHeaderTitleOverride} />
