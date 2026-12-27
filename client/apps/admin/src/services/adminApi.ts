@@ -6,6 +6,12 @@ import {
   CourseBatch,
   ClassSession,
   DemoRequest,
+  StoreCategory,
+  StoreProduct,
+  StoreOrder,
+  StoreMetrics,
+  StoreOrderStatus,
+  StoreProductType,
 } from '@careercatch/shared-types'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'
@@ -681,5 +687,212 @@ export const adminApi = {
       body: JSON.stringify(payload),
     })
     return parseAdminJson(res, 'Failed to enroll student')
+  },
+
+  // ─── CareerCatch Store Management ───────────────────────────────────────
+  async getStoreMetrics(signal?: AbortSignal): Promise<StoreMetrics> {
+    const res = await fetch(`${API_BASE}/store/admin/metrics`, {
+      credentials: 'include',
+      headers: getAdminReadHeaders(),
+      signal,
+    })
+    const data = await parseAdminJson(res, 'Failed to load store metrics')
+    return data.data
+  },
+
+  async listStoreCategories(signal?: AbortSignal): Promise<StoreCategory[]> {
+    const res = await fetch(`${API_BASE}/store/admin/categories`, {
+      credentials: 'include',
+      headers: getAdminReadHeaders(),
+      signal,
+    })
+    const data = await parseAdminJson(res, 'Failed to load store categories')
+    return data.data || []
+  },
+
+  async createStoreCategory(payload: {
+    name: string
+    slug: string
+    description?: string | null
+    imageUrl?: string | null
+    sortOrder?: number
+    isActive?: boolean
+  }): Promise<StoreCategory> {
+    const res = await fetch(`${API_BASE}/store/admin/categories`, {
+      method: 'POST',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await parseAdminJson(res, 'Failed to create category')
+    return data.data
+  },
+
+  async updateStoreCategory(
+    id: number,
+    payload: Partial<{
+      name: string
+      slug: string
+      description: string | null
+      imageUrl: string | null
+      sortOrder: number
+      isActive: boolean
+    }>
+  ): Promise<StoreCategory> {
+    const res = await fetch(`${API_BASE}/store/admin/categories/${id}`, {
+      method: 'PUT',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await parseAdminJson(res, 'Failed to update category')
+    return data.data
+  },
+
+  async deleteStoreCategory(id: number): Promise<void> {
+    const res = await fetch(`${API_BASE}/store/admin/categories/${id}`, {
+      method: 'DELETE',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+    })
+    await parseAdminJson(res, 'Failed to delete category')
+  },
+
+  async listStoreProducts(
+    query?: { search?: string; categoryId?: string; status?: string; page?: number; limit?: number },
+    signal?: AbortSignal
+  ): Promise<PaginatedResult<StoreProduct>> {
+    const params = new URLSearchParams()
+    if (query?.search?.trim()) params.set('search', query.search.trim())
+    if (query?.categoryId && query.categoryId !== 'ALL') params.set('categoryId', query.categoryId)
+    if (query?.status && query.status !== 'ALL') params.set('status', query.status)
+    if (query?.page) params.set('page', String(query.page))
+    if (query?.limit) params.set('limit', String(query.limit))
+
+    const res = await fetch(`${API_BASE}/store/admin/products?${params.toString()}`, {
+      credentials: 'include',
+      headers: getAdminReadHeaders(),
+      signal,
+    })
+    const data = await parseAdminJson(res, 'Failed to load store products')
+    return {
+      data: data.data || [],
+      meta: data.meta || { total: (data.data || []).length, page: 1, limit: 50, totalPages: 1 },
+    }
+  },
+
+  async createStoreProduct(payload: {
+    title: string
+    slug: string
+    shortDescription?: string | null
+    description: string
+    categoryId: number
+    sku?: string | null
+    productType: StoreProductType
+    price: number
+    compareAtPrice?: number | null
+    stockQuantity: number
+    images: string[]
+    thumbnailUrl?: string | null
+    highlights: string[]
+    authorOrBrand?: string | null
+    isPublished: boolean
+    isFeatured: boolean
+  }): Promise<StoreProduct> {
+    const res = await fetch(`${API_BASE}/store/admin/products`, {
+      method: 'POST',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await parseAdminJson(res, 'Failed to create product')
+    return data.data
+  },
+
+  async updateStoreProduct(
+    id: number,
+    payload: Partial<{
+      title: string
+      slug: string
+      shortDescription: string | null
+      description: string
+      categoryId: number
+      sku: string | null
+      productType: StoreProductType
+      price: number
+      compareAtPrice: number | null
+      stockQuantity: number
+      images: string[]
+      thumbnailUrl: string | null
+      highlights: string[]
+      authorOrBrand: string | null
+      isPublished: boolean
+      isFeatured: boolean
+    }>
+  ): Promise<StoreProduct> {
+    const res = await fetch(`${API_BASE}/store/admin/products/${id}`, {
+      method: 'PUT',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await parseAdminJson(res, 'Failed to update product')
+    return data.data
+  },
+
+  async toggleStoreProductPublish(id: number, isPublished: boolean): Promise<StoreProduct> {
+    const res = await fetch(`${API_BASE}/store/admin/products/${id}/publish`, {
+      method: 'PATCH',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({ isPublished }),
+    })
+    const data = await parseAdminJson(res, 'Failed to update publish state')
+    return data.data
+  },
+
+  async deleteStoreProduct(id: number): Promise<void> {
+    const res = await fetch(`${API_BASE}/store/admin/products/${id}`, {
+      method: 'DELETE',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+    })
+    await parseAdminJson(res, 'Failed to delete product')
+  },
+
+  async listStoreOrders(
+    query?: { search?: string; status?: string; page?: number; limit?: number },
+    signal?: AbortSignal
+  ): Promise<PaginatedResult<StoreOrder>> {
+    const params = new URLSearchParams()
+    if (query?.search?.trim()) params.set('search', query.search.trim())
+    if (query?.status && query.status !== 'ALL') params.set('status', query.status)
+    if (query?.page) params.set('page', String(query.page))
+    if (query?.limit) params.set('limit', String(query.limit))
+
+    const res = await fetch(`${API_BASE}/store/admin/orders?${params.toString()}`, {
+      credentials: 'include',
+      headers: getAdminReadHeaders(),
+      signal,
+    })
+    const data = await parseAdminJson(res, 'Failed to load store orders')
+    return {
+      data: data.data || [],
+      meta: data.meta || { total: (data.data || []).length, page: 1, limit: 25, totalPages: 1 },
+    }
+  },
+
+  async updateStoreOrderStatus(
+    id: number,
+    payload: { status: StoreOrderStatus; paymentStatus?: 'DEMO_SIMULATED' | 'UNPAID' | 'REFUNDED' }
+  ): Promise<StoreOrder> {
+    const res = await fetch(`${API_BASE}/store/admin/orders/${id}/status`, {
+      method: 'PATCH',
+      headers: getAdminMutationHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    })
+    const data = await parseAdminJson(res, 'Failed to update order status')
+    return data.data
   },
 }
