@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, type RefObject } from 'react'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'motion/react'
 import { CaretDown } from '@phosphor-icons/react'
@@ -139,7 +139,7 @@ interface DesktopExploreMegaMenuProps {
   onClose: () => void
   onMouseEnter: () => void
   onMouseLeave: () => void
-  panelRef: React.RefObject<HTMLDivElement | null>
+  panelRef: RefObject<HTMLDivElement | null>
 }
 
 export function DesktopExploreMegaMenu({

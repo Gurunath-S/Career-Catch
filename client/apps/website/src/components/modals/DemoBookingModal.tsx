@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { apiService } from '@/services/api'
 import { showToast } from '@/lib/toast'
 import { useNotifications } from '@/context/NotificationContext'

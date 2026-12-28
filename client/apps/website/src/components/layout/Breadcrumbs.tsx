@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import { Fragment } from 'react'
 import Link from 'next/link'
 import { House, CaretRight } from '@phosphor-icons/react'
 
@@ -33,21 +33,21 @@ export default function Breadcrumbs({ items }: BreadcrumbsProps) {
         {items.map((item, index) => {
           const isLast = index === items.length - 1
           return (
-            <React.Fragment key={index}>
+            <Fragment key={index}>
               <CaretRight size={11} className="text-slate-400 shrink-0" />
               {isLast || !item.href ? (
-                <span className="font-semibold text-slate-900 truncate max-w-[240px] sm:max-w-md">
+                <span className="font-semibold text-slate-900 truncate max-w-60 sm:max-w-md">
                   {item.label}
                 </span>
               ) : (
                 <Link
                   href={item.href}
-                  className="hover:text-[#0056D2] hover:underline transition-colors truncate max-w-[160px] sm:max-w-xs"
+                  className="hover:text-[#0056D2] hover:underline transition-colors truncate max-w-40 sm:max-w-xs"
                 >
                   {item.label}
                 </Link>
               )}
-            </React.Fragment>
+            </Fragment>
           )
         })}
       </div>
