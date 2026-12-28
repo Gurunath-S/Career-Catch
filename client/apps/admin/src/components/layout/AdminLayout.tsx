@@ -326,12 +326,12 @@ export function AdminLayout({
       {/* ─── DESKTOP SIDEBAR ─────────────────────────────────────────── */}
       <aside
         className={`hidden lg:flex flex-col shrink-0 bg-white border-r border-slate-200/75 select-none transition-[width] duration-200 sticky top-0 h-screen ${
-          collapsed ? 'w-[78px]' : 'w-[248px]'
+          collapsed ? 'w-19.5' : 'w-62'
         }`}
       >
         {/* Brand Header */}
         <div
-          className={`h-[68px] flex items-center shrink-0 ${
+          className={`h-17 flex items-center shrink-0 ${
             collapsed ? 'justify-center px-2' : 'justify-between px-5'
           }`}
         >
@@ -387,7 +387,7 @@ export function AdminLayout({
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative w-72 bg-white text-slate-900 flex flex-col h-full shadow-2xl z-10 border-r border-slate-200">
-            <div className="h-[68px] px-5 flex items-center justify-between border-b border-slate-100 shrink-0">
+            <div className="h-17 px-5 flex items-center justify-between border-b border-slate-100 shrink-0">
               <div className="flex items-center gap-2.5">
                 <BrandMark />
                 <span className="font-bold text-[18px] tracking-tight text-slate-900">
@@ -411,7 +411,7 @@ export function AdminLayout({
 
       {/* ─── MAIN WORKSPACE ──────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 w-full">
-        <header className="h-[68px] bg-white/95 backdrop-blur-md border-b border-slate-200/70 px-4 sm:px-7 flex items-center justify-between shrink-0 sticky top-0 z-30">
+        <header className="h-17 bg-white/95 backdrop-blur-md border-b border-slate-200/70 px-4 sm:px-7 flex items-center justify-between shrink-0 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -525,7 +525,7 @@ export function AdminLayout({
                   )}
                 </div>
 
-                <div className="hidden sm:block min-w-0 max-w-[130px]">
+                <div className="hidden sm:block min-w-0 max-w-32.5">
                   <span className="text-[13px] font-bold text-slate-900 block truncate leading-tight">
                     {user?.name || 'Administrator'}
                   </span>
