@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   X,
@@ -13,6 +13,8 @@ import {
   EnvelopeSimple,
   ArrowClockwise,
 } from '@phosphor-icons/react'
+import { useStudentAuth } from '@/context/StudentAuthContext'
+import { useRouter } from 'next/navigation'
 
 declare global {
   interface Window {
@@ -49,23 +51,26 @@ interface AuthModalProps {
 export function AuthModal({
   isOpen,
   onClose,
-  onSuccess: _onSuccess,
+  onSuccess,
   initialEmail = '',
   initialMode = 'step1',
   courseTitle,
 }: AuthModalProps) {
+  const { login, checkEmail, sendOtp, verifyOtp, googleSso } = useStudentAuth()
+  const router = useRouter()
+
   const [step, setStep] = useState<'step1' | 'otp' | 'signup' | 'login'>(initialMode)
   const [email, setEmail] = useState(initialEmail)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [otpCode, setOtpCode] = useState('')
-  const previewCode = ''
+  const [previewCode, setPreviewCode] = useState('')
   const [resendTimer, setResendTimer] = useState(0)
-  const emailLoading = false
-  const googleLoading = false
-  const otpLoading = false
-  const passwordLoading = false
+  const [emailLoading, setEmailLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const [otpLoading, setOtpLoading] = useState(false)
+  const [passwordLoading, setPasswordLoading] = useState(false)
   const [error, setError] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
 
@@ -88,17 +93,208 @@ export function AuthModal({
     setStep('step1')
   }
 
-  // Demo mode: login/public auth action buttons are non-interactive no-ops
-  const handleDemoNoOp = (e?: React.FormEvent) => {
-    e?.preventDefault()
+  // Step 1: User submits email -> Check if existing or new user
+  const handleContinueWithEmail = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setSuccessMsg('')
+    const cleanEmail = email.trim().toLowerCase()
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
+      setError('Please enter a valid email address (e.g. name@example.com)')
+      return
+    }
+
+    setEmailLoading(true)
+    try {
+      const result = await checkEmail(cleanEmail)
+      if (result.exists) {
+        // Returning student: Automatically send 6-digit login code to their email!
+        try {
+          const otpRes = await sendOtp(cleanEmail)
+          if (otpRes?.previewCode) setPreviewCode(otpRes.previewCode)
+          setSuccessMsg(`Welcome back! We sent a 6-digit login code to ${cleanEmail}`)
+          setStep('otp')
+          setResendTimer(30)
+        } catch (otpErr: unknown) {
+          setError(otpErr instanceof Error ? otpErr.message : 'Failed to send login code. Please try again.')
+        }
+      } else {
+        // First-time student: ask name and then verify code
+        setStep('signup')
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not check email. Please check your connection and try again.')
+    } finally {
+      setEmailLoading(false)
+    }
   }
 
-  const handleContinueWithEmail = handleDemoNoOp
-  const handleRequestSignupOtp = handleDemoNoOp
-  const handleVerifyOtp = handleDemoNoOp
-  const handleResendOtp = handleDemoNoOp
-  const handlePasswordLogin = handleDemoNoOp
-  const handleGoogleLogin = handleDemoNoOp
+  // First-time user requests OTP code
+  const handleRequestSignupOtp = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setSuccessMsg('')
+    if (!name.trim()) {
+      setError('Please enter your full name')
+      return
+    }
+
+    setOtpLoading(true)
+    try {
+      const otpRes = await sendOtp(email.trim().toLowerCase(), name.trim())
+      if (otpRes?.previewCode) setPreviewCode(otpRes.previewCode)
+      setSuccessMsg(`Verification code sent to ${email.trim()}`)
+      setStep('otp')
+      setResendTimer(30)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to send code. Please try again.')
+    } finally {
+      setOtpLoading(false)
+    }
+  }
+
+  const finishAuth = (loggedInUser?: { id?: string; needsOnboarding?: boolean }) => {
+    setTimeout(() => {
+      onClose()
+      if (onSuccess) {
+        onSuccess()
+        return
+      }
+      const completedLocally =
+        typeof window !== 'undefined' &&
+        loggedInUser?.id &&
+        localStorage.getItem(`careercatch_onboarding_completed_${loggedInUser.id}`) === 'true'
+
+      if (loggedInUser?.needsOnboarding && !completedLocally) {
+        router.push('/onboarding')
+      }
+    }, 300)
+  }
+
+  // Verify OTP Code
+  const handleVerifyOtp = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    if (!otpCode || otpCode.trim().length < 6) {
+      setError('Please enter the 6-digit verification code')
+      return
+    }
+
+    setOtpLoading(true)
+    try {
+      const loggedInUser = await verifyOtp(email.trim().toLowerCase(), otpCode.trim(), name.trim())
+      setSuccessMsg('Signed in successfully!')
+      finishAuth(loggedInUser)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Invalid or expired code. Please try again.')
+    } finally {
+      setOtpLoading(false)
+    }
+  }
+
+  // Resend OTP Code
+  const handleResendOtp = async () => {
+    if (resendTimer > 0) return
+    setError('')
+    setOtpLoading(true)
+    try {
+      const otpRes = await sendOtp(email.trim().toLowerCase(), name.trim())
+      if (otpRes?.previewCode) setPreviewCode(otpRes.previewCode)
+      setSuccessMsg('A new verification code has been sent!')
+      setResendTimer(30)
+    } catch {
+      setError('Could not resend code. Please try again.')
+    } finally {
+      setOtpLoading(false)
+    }
+  }
+
+  // Optional traditional Password Login fallback
+  const handlePasswordLogin = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    if (!password) {
+      setError('Please enter your password')
+      return
+    }
+
+    setPasswordLoading(true)
+    try {
+      const loggedInUser = await login(email.trim().toLowerCase(), password)
+      setSuccessMsg('Welcome back!')
+      finishAuth(loggedInUser)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Invalid email or password.')
+    } finally {
+      setPasswordLoading(false)
+    }
+  }
+
+  // Google OAuth SSO Handler
+  const handleGoogleLogin = () => {
+    setError('')
+    const rawClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
+    const googleClientId = rawClientId.trim()
+
+    if (!googleClientId || googleClientId.includes('your-google-client-id')) {
+      setError(
+        'Google OAuth Client ID is not configured yet. Please set NEXT_PUBLIC_GOOGLE_CLIENT_ID in client/apps/website/.env.local.'
+      )
+      return
+    }
+
+    if (typeof window === 'undefined' || !window.google?.accounts?.oauth2) {
+      setError('Google Sign-In is initializing. Please wait a moment and try again.')
+      return
+    }
+
+    try {
+      setGoogleLoading(true)
+
+      // Fallback timeout to unblock UI if popup is closed or blocked without event
+      const timer = setTimeout(() => {
+        setGoogleLoading(false)
+      }, 45000)
+
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: googleClientId,
+        scope: 'email profile openid',
+        error_callback: (err) => {
+          clearTimeout(timer)
+          setGoogleLoading(false)
+          if (err && err.type !== 'popup_closed') {
+            setError(`Google Sign-In cancelled or failed (${err.type || 'error'})`)
+          }
+        },
+        callback: async (response) => {
+          clearTimeout(timer)
+          if (response.error || !response.access_token) {
+            setGoogleLoading(false)
+            if (response.error !== 'popup_closed_by_user') {
+              setError(`Google Sign-In: ${response.error || 'Authentication cancelled'}`)
+            }
+            return
+          }
+
+          try {
+            const loggedInUser = await googleSso({ accessToken: response.access_token })
+            setSuccessMsg('Connected with Google!')
+            finishAuth(loggedInUser)
+          } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Google authentication failed.')
+          } finally {
+            setGoogleLoading(false)
+          }
+        },
+      })
+
+      tokenClient.requestAccessToken()
+    } catch (err: unknown) {
+      setGoogleLoading(false)
+      setError(err instanceof Error ? err.message : 'Failed to initiate Google sign-in.')
+    }
+  }
 
   return (
     <AnimatePresence>
@@ -161,7 +357,7 @@ export function AuthModal({
                 </p>
               </div>
 
-              <form onSubmit={handleContinueWithEmail} noValidate className="space-y-4">
+              <form onSubmit={handleContinueWithEmail} className="space-y-4">
                 <div>
                   <label htmlFor="modal-email-step1" className="block text-xs font-bold text-slate-800 mb-1">
                     Email Address <span className="text-red-500">*</span>
@@ -293,7 +489,7 @@ export function AuthModal({
                 </div>
               )}
 
-              <form onSubmit={handleVerifyOtp} noValidate className="space-y-4">
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
                 <div>
                   <label htmlFor="otp-input" className="block text-xs font-bold text-slate-800 mb-1.5">
                     Enter 6-Digit Code <span className="text-red-500">*</span>
@@ -375,7 +571,7 @@ export function AuthModal({
                 </button>
               </div>
 
-              <form onSubmit={handleRequestSignupOtp} noValidate className="space-y-4">
+              <form onSubmit={handleRequestSignupOtp} className="space-y-4">
                 <div>
                   <label htmlFor="modal-name" className="block text-xs font-bold text-slate-800 mb-1">
                     Your Full Name <span className="text-red-500">*</span>
@@ -447,7 +643,7 @@ export function AuthModal({
                 </button>
               </div>
 
-              <form onSubmit={handlePasswordLogin} noValidate className="space-y-4">
+              <form onSubmit={handlePasswordLogin} className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label htmlFor="modal-login-password" className="block text-xs font-bold text-slate-800">
@@ -487,7 +683,21 @@ export function AuthModal({
               <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
                 <button
                   type="button"
-                  onClick={() => handleDemoNoOp()}
+                  onClick={async () => {
+                    setError('')
+                    setOtpLoading(true)
+                    try {
+                      const otpRes = await sendOtp(email.trim().toLowerCase())
+                      if (otpRes?.previewCode) setPreviewCode(otpRes.previewCode)
+                      setSuccessMsg(`Login code sent to ${email}`)
+                      setStep('otp')
+                      setResendTimer(30)
+                    } catch {
+                      setError('Failed to send code.')
+                    } finally {
+                      setOtpLoading(false)
+                    }
+                  }}
                   className="font-bold text-[#0056D2] hover:underline cursor-pointer"
                 >
                   Send login code to email
