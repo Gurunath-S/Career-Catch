@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import { X, Plus, Trash } from '@phosphor-icons/react'
 import type { StoreCategory, StoreProduct, StoreProductType } from '@careercatch/shared-types'
-import { adminApi, resolveAdminAssetUrl } from '../../services/adminApi'
+import { adminApi, resolveAdminAssetUrl, slugify } from '../../services/adminApi'
 import { showToast } from '../../lib/toast'
 
 interface StoreProductModalProps {
@@ -9,15 +9,6 @@ interface StoreProductModalProps {
   categories: StoreCategory[]
   onClose: () => void
   onSaved: () => void
-}
-
-function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
 }
 
 export function StoreProductModal({
@@ -77,7 +68,7 @@ export function StoreProductModal({
     setNewImageUrl('')
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!categoryId) {
       showToast.error('Please select a category (create one first if none exist).')
@@ -336,7 +327,7 @@ export function StoreProductModal({
                   {images.map((url) => (
                     <div
                       key={url}
-                      className="relative group rounded-xl border border-slate-200 overflow-hidden bg-slate-50 aspect-[16/10]"
+                      className="relative group rounded-xl border border-slate-200 overflow-hidden bg-slate-50 aspect-16/10"
                     >
                       <img
                         src={resolveAdminAssetUrl(url)}

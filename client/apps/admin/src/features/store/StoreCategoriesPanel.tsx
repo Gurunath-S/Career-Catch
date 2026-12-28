@@ -2,18 +2,9 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, PencilSimple, Trash, X } from '@phosphor-icons/react'
 import type { StoreCategory } from '@careercatch/shared-types'
-import { adminApi } from '../../services/adminApi'
+import { adminApi, slugify } from '../../services/adminApi'
 import { AdminCard, StatusBadge } from '../../components/ui/AdminPrimitives'
 import { showToast } from '../../lib/toast'
-
-function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-}
 
 export function StoreCategoriesPanel() {
   const queryClient = useQueryClient()
@@ -205,7 +196,7 @@ export function StoreCategoriesPanel() {
         <div className="py-10 text-center text-xs text-slate-500">Loading categories...</div>
       ) : (
         <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
-          <table className="w-full text-left border-collapse min-w-[600px]">
+          <table className="w-full text-left border-collapse min-w-150">
             <thead>
               <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 <th className="py-3 pr-4">Name</th>

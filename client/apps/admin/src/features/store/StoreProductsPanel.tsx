@@ -135,7 +135,7 @@ export function StoreProductsPanel() {
           </div>
         ) : (
           <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
-            <table className="w-full text-left border-collapse min-w-[760px]">
+            <table className="w-full text-left border-collapse min-w-190">
               <thead>
                 <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   <th className="py-3 pr-4">Product</th>
@@ -162,7 +162,7 @@ export function StoreProductsPanel() {
                             )}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-bold text-slate-900 truncate max-w-[220px]">
+                            <p className="font-bold text-slate-900 truncate max-w-55">
                               {prod.title}
                             </p>
                             <p className="text-[11px] text-slate-400 font-mono">
