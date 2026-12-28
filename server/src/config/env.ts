@@ -5,9 +5,19 @@ import dotenv from 'dotenv'
 dotenv.config()
 dotenv.config({ path: path.resolve(__dirname, '../../.env') })
 
+const nodeEnv = process.env.NODE_ENV || 'development'
+const isProd = nodeEnv === 'production'
+
+if (isProd && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable must be set in production')
+}
+if (isProd && !process.env.COOKIE_SECRET) {
+  throw new Error('COOKIE_SECRET environment variable must be set in production')
+}
+
 export const config = {
   port: parseInt(process.env.PORT || '5000', 10),
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   databaseUrl: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/careercatch',
   jwtSecret: process.env.JWT_SECRET || 'careercatch_super_secure_jwt_secret_2026',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
