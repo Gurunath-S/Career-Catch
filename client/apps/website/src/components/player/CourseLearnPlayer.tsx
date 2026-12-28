@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, type FormEvent, type ChangeEvent, type MouseEvent as ReactMouseEvent } from 'react'
 import Link from 'next/link'
 import {
   Play,
@@ -437,7 +437,7 @@ export default function CourseLearnPlayer({
         pendingResumeTimeRef.current = 0
       }
     }
-  }, [course.id, allLectures, sections])
+  }, [course.id, allLectures, sections, initialSessionId])
 
   // Persist playback position before leaving/unmounting
   useEffect(() => {
@@ -462,7 +462,7 @@ export default function CourseLearnPlayer({
     }
   }, [course.id, allLectures.length])
 
-  const toggleCompleteLecture = (lectureId: string, e?: React.MouseEvent) => {
+  const toggleCompleteLecture = (lectureId: string, e?: ReactMouseEvent) => {
     if (e) e.stopPropagation()
     const isAlreadyCompleted = completedLectures.has(lectureId)
     const updated = new Set(completedLectures)
@@ -639,7 +639,7 @@ export default function CourseLearnPlayer({
     }
   }
 
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSeek = (e: ChangeEvent<HTMLInputElement>) => {
     const time = parseFloat(e.target.value)
     setCurrentTime(time)
     if (videoRef.current) {
@@ -659,7 +659,7 @@ export default function CourseLearnPlayer({
     setIsMuted(!isMuted)
   }
 
-  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVolumeChange = (e: ChangeEvent<HTMLInputElement>) => {
     const val = parseFloat(e.target.value)
     setVolume(val)
     if (videoRef.current) {
@@ -727,7 +727,7 @@ export default function CourseLearnPlayer({
   }
 
   // Add Q&A Question
-  const handleAddQuestion = (e: React.FormEvent) => {
+  const handleAddQuestion = (e: FormEvent) => {
     e.preventDefault()
     if (!newQuestionTitle.trim()) return
     const newQ = {
@@ -749,7 +749,7 @@ export default function CourseLearnPlayer({
   }
 
   // Add Note
-  const handleAddNote = (e: React.FormEvent) => {
+  const handleAddNote = (e: FormEvent) => {
     e.preventDefault()
     if (!newNoteText.trim()) return
     const newN = {
@@ -787,7 +787,7 @@ export default function CourseLearnPlayer({
           <span className="text-slate-600 text-lg hidden sm:inline">|</span>
 
           <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-xs sm:text-sm font-semibold text-slate-200 truncate max-w-[240px] sm:max-w-md lg:max-w-lg">
+            <h1 className="text-xs sm:text-sm font-semibold text-slate-200 truncate max-w-60 sm:max-w-md lg:max-w-lg">
               {course.title}
             </h1>
             {batch?.name && (
@@ -881,7 +881,7 @@ export default function CourseLearnPlayer({
         <div className="flex-1 min-w-0 flex flex-col bg-[#F8FAFC]">
           {/* VIDEO PLAYER OR LIVE CLASSROOM PLACEHOLDER */}
           {currentLecture.sessionStatus === 'UPCOMING' || currentLecture.sessionStatus === 'LIVE_NOW' ? (
-            <div className="relative w-full bg-gradient-to-br from-[#0F172A] via-[#101B3C] to-[#1E293B] aspect-video max-h-[72vh] flex items-center justify-center p-6 sm:p-10 text-white">
+            <div className="relative w-full bg-linear-to-br from-[#0F172A] via-[#101B3C] to-[#1E293B] aspect-video max-h-[72vh] flex items-center justify-center p-6 sm:p-10 text-white">
               <div className="max-w-xl w-full rounded-2xl border border-white/15 bg-white/5 backdrop-blur-md p-6 sm:p-8 text-center space-y-4 shadow-2xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold uppercase tracking-wider">
                   <Broadcast size={15} weight="bold" />
@@ -972,14 +972,14 @@ export default function CourseLearnPlayer({
             )}
 
             {/* Top Video Overlay: Lecture Title */}
-            <div className="absolute top-0 inset-x-0 p-4 bg-gradient-to-b from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-between text-white text-xs sm:text-sm">
+            <div className="absolute top-0 inset-x-0 p-4 bg-linear-to-b from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-between text-white text-xs sm:text-sm">
               <span className="font-bold truncate max-w-lg">{currentLecture.title}</span>
               <span className="text-xs text-slate-300">{course.instructor}</span>
             </div>
 
             {/* Bottom Video Controls Overlay */}
             <div
-              className={`absolute bottom-0 inset-x-0 p-3 sm:p-4 bg-gradient-to-t from-black/90 via-black/55 to-transparent transition-opacity flex flex-col gap-2 ${
+              className={`absolute bottom-0 inset-x-0 p-3 sm:p-4 bg-linear-to-t from-black/90 via-black/55 to-transparent transition-opacity flex flex-col gap-2 ${
                 speedMenuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
               }`}
             >
@@ -1222,7 +1222,7 @@ export default function CourseLearnPlayer({
                 {/* Instructor & Meta Details Row (Coursera/Udemy style) */}
                 <div className="flex items-center gap-4 pb-6 border-b border-slate-200 flex-wrap">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-extrabold text-sm flex items-center justify-center overflow-hidden border border-slate-200">
+                    <div className="w-12 h-12 rounded-full bg-linear-to-tr from-blue-600 to-indigo-600 text-white font-extrabold text-sm flex items-center justify-center overflow-hidden border border-slate-200">
                       {course.instructorAvatar ? (
                         <img
                           src={course.instructorAvatar}
@@ -1586,7 +1586,7 @@ export default function CourseLearnPlayer({
 
         {/* ─── RIGHT COLUMN: UDEMY-STYLE "COURSE CONTENT" SYLLABUS ACCORDION ── */}
         {sidebarOpen && (
-          <aside className="w-full lg:w-[380px] xl:w-[420px] bg-white border-l border-slate-200 flex flex-col shrink-0 select-none">
+          <aside className="w-full lg:w-95 xl:w-105 bg-white border-l border-slate-200 flex flex-col shrink-0 select-none">
             {/* Header */}
             <div className="p-4 border-b border-slate-200 space-y-3 bg-slate-50/70">
               <div className="flex items-center justify-between">
