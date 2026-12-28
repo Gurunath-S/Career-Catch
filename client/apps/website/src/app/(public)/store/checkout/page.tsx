@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, WarningCircle, ShoppingCart, ShieldCheck } from '@phosphor-icons/react'
@@ -13,7 +13,7 @@ import { showToast } from '@/lib/toast'
 
 export default function StoreCheckoutPage() {
   const router = useRouter()
-  const { user } = useStudentAuth()
+  const { user, loading: authLoading } = useStudentAuth()
   const {
     items,
     itemCount,
@@ -24,6 +24,7 @@ export default function StoreCheckoutPage() {
     loading,
     refreshCart,
     clearCart,
+    openLoginForCart,
   } = useStoreCart()
 
   const [customerName, setCustomerName] = useState('')
@@ -45,7 +46,7 @@ export default function StoreCheckoutPage() {
     }
   }, [user])
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
 
@@ -126,9 +127,24 @@ export default function StoreCheckoutPage() {
             </div>
           </div>
 
-          {loading ? (
+          {authLoading || loading ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
               Loading checkout...
+            </div>
+          ) : !user ? (
+            <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center">
+              <ShieldCheck size={44} weight="duotone" className="mx-auto text-[#0056D2] mb-3" />
+              <h2 className="text-lg font-bold text-slate-900 mb-2">Log in to continue checkout</h2>
+              <p className="text-sm text-slate-500 mb-6 max-w-md mx-auto">
+                Sign in with your CareerCatch account to place your demo order and track it under My Store Orders.
+              </p>
+              <button
+                type="button"
+                onClick={openLoginForCart}
+                className="inline-flex items-center px-6 py-3 rounded-full bg-[#0056D2] hover:bg-[#00419e] text-white text-sm font-bold cursor-pointer"
+              >
+                Log In to Checkout
+              </button>
             </div>
           ) : items.length === 0 ? (
             <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center">

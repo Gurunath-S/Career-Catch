@@ -1,6 +1,5 @@
 'use client'
 
-import React from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -16,10 +15,12 @@ import {
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { useStoreCart } from '@/context/StoreCartContext'
+import { useStudentAuth } from '@/context/StudentAuthContext'
 import { resolveWebsiteAssetUrl } from '@/services/api'
 import { formatINR } from '@/services/storeApi'
 
 export default function StoreCartPage() {
+  const { user, loading: authLoading } = useStudentAuth()
   const {
     items,
     itemCount,
@@ -32,6 +33,7 @@ export default function StoreCartPage() {
     updateQuantity,
     removeFromCart,
     clearCart,
+    openLoginForCart,
   } = useStoreCart()
 
   return (
@@ -66,9 +68,24 @@ export default function StoreCartPage() {
             )}
           </div>
 
-          {loading ? (
+          {authLoading || loading ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
               Loading your cart...
+            </div>
+          ) : !user ? (
+            <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center">
+              <ShoppingCart size={48} weight="duotone" className="mx-auto text-[#0056D2]/60 mb-4" />
+              <h2 className="text-lg font-bold text-slate-900 mb-2">Log in to view your cart</h2>
+              <p className="text-sm text-slate-500 mb-6 max-w-md mx-auto">
+                Sign in to your CareerCatch student account to save books and study materials to your cart and place demo orders.
+              </p>
+              <button
+                type="button"
+                onClick={openLoginForCart}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0056D2] hover:bg-[#00419e] text-white text-sm font-bold transition-colors cursor-pointer"
+              >
+                Log In to Continue
+              </button>
             </div>
           ) : items.length === 0 ? (
             <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center">
