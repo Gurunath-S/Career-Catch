@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, type FormEvent } from 'react'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { adminApi } from '../../services/adminApi'
 import { Enquiry, EnquiryStatus } from '@careercatch/shared-types'
@@ -90,7 +90,7 @@ export function EnquiriesList({ onHeaderTitleChange }: EnquiriesListProps) {
     }
   }, [selectedEnquiry, onHeaderTitleChange])
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault()
     const trimmed = search.trim()
     if (trimmed === submittedSearch) {

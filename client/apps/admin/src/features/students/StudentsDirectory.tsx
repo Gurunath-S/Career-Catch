@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { adminApi, resolveAdminAssetUrl } from '../../services/adminApi'
 import { StudentDetailView } from './StudentDetailView'
@@ -115,7 +115,7 @@ export function StudentsDirectory({ onHeaderTitleChange }: StudentsDirectoryProp
     }
   }, [selectedStudentId, onHeaderTitleChange])
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault()
     const trimmed = search.trim()
     if (trimmed === submittedSearch) {

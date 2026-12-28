@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, type FormEvent, type ChangeEvent, type KeyboardEvent } from 'react'
 import { Course, CourseBatch, ClassSession, CourseDeliveryMode } from '@careercatch/shared-types'
 import { adminApi, resolveAdminAssetUrl } from '../../services/adminApi'
 import { showToast } from '../../lib/toast'
@@ -179,7 +179,7 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
       .replace(/^-+|-+$/g, '')
   }
 
-  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleTitleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value
     setTitle(val)
     if (!isEditing || !slug) {
@@ -187,7 +187,7 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
     }
   }
 
-  const handleAddSkill = (e: React.KeyboardEvent) => {
+  const handleAddSkill = (e: KeyboardEvent) => {
     if ((e.key === 'Enter' || e.key === ',') && skillInput.trim()) {
       e.preventDefault()
       const newTag = skillInput.trim().replace(/^,+|,+$/g, '')
@@ -277,7 +277,7 @@ export function CourseEditor({ course, onClose, onSaved }: CourseEditorProps) {
     )
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
 

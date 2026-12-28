@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { CourseBatch, ClassSession, CourseDeliveryMode } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
 import { showToast } from '../../lib/toast'

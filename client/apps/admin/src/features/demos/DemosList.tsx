@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, type FormEvent } from 'react'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { DemoRequest, DemoRequestStatus } from '@careercatch/shared-types'
 import { adminApi } from '../../services/adminApi'
@@ -86,7 +86,7 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
     }
   }, [viewingDemo, onHeaderTitleChange])
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault()
     const trimmed = search.trim()
     if (trimmed === submittedSearch) {
@@ -152,7 +152,7 @@ export function DemosList({ onHeaderTitleChange }: DemosListProps) {
 
   const submitting = coordinateMutation.isPending
 
-  const handleSaveCoordination = (e: React.FormEvent) => {
+  const handleSaveCoordination = (e: FormEvent) => {
     e.preventDefault()
     if (!selectedDemo) return
 
