@@ -1,6 +1,7 @@
 'use client'
 
-import React, { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { API_BASE_URL } from '@/services/api'
 
 interface StudentUser {
@@ -35,6 +36,7 @@ interface StudentAuthContextType {
 const StudentAuthContext = createContext<StudentAuthContextType | undefined>(undefined)
 
 export function StudentAuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
   const [user, setUser] = useState<StudentUser | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -189,7 +191,7 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem('careercatch_student_token')
       }
       setUser(null)
-      window.location.href = '/'
+      router.push('/')
     }
   }
 

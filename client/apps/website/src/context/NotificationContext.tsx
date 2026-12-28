@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { showToast } from '@/lib/toast'
 
@@ -56,7 +56,7 @@ const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
   },
 ]
 
-export function NotificationProvider({ children }: { children: React.ReactNode }) {
+export function NotificationProvider({ children }: { children: ReactNode }) {
   const { user } = useStudentAuth()
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [mounted, setMounted] = useState(false)
