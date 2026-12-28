@@ -1,5 +1,4 @@
 import {
-  Event,
   Enquiry,
   PresignedUploadResponse,
   Course,
@@ -20,6 +19,15 @@ const WEBSITE_ORIGIN = (
   import.meta.env.VITE_WEBSITE_URL ||
   (import.meta.env.DEV ? 'http://localhost:3000' : 'https://career-catch-main-1-self.vercel.app')
 ).replace(/\/+$/, '')
+
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+}
 
 export function resolveAdminAssetUrl(url?: string | null): string | undefined {
   if (!url) return undefined
@@ -193,18 +201,6 @@ export interface EnrollmentItem {
   }
 }
 
-export interface AuditLogItem {
-  id: number
-  action: string
-  entity: string
-  entityId?: string | null
-  actorId: string
-  actorEmail: string
-  details?: any
-  ipAddress?: string | null
-  createdAt: string
-}
-
 export interface PaginatedResult<T> {
   data: T[]
   meta: {
@@ -253,58 +249,6 @@ export const adminApi = {
     }
   },
 
-  async listEvents(signal?: AbortSignal): Promise<Event[]> {
-    const res = await fetch(`${API_BASE}/events?publishedOnly=false`, {
-      credentials: 'include',
-      headers: getAdminReadHeaders(),
-      signal,
-    })
-    const data = await parseAdminJson(res, 'Failed to load events')
-    return data.data || []
-  },
-
-  async createEvent(eventData: Partial<Event>): Promise<Event> {
-    const res = await fetch(`${API_BASE}/events`, {
-      method: 'POST',
-      headers: getAdminMutationHeaders(),
-      credentials: 'include',
-      body: JSON.stringify(eventData),
-    })
-    const data = await parseAdminJson(res, 'Failed to create event')
-    return data.data
-  },
-
-  async updateEvent(id: string, eventData: Partial<Event>): Promise<Event> {
-    const res = await fetch(`${API_BASE}/events/${id}`, {
-      method: 'PUT',
-      headers: getAdminMutationHeaders(),
-      credentials: 'include',
-      body: JSON.stringify(eventData),
-    })
-    const data = await parseAdminJson(res, 'Failed to update event')
-    return data.data
-  },
-
-  async deleteEvent(id: string): Promise<void> {
-    const res = await fetch(`${API_BASE}/events/${id}`, {
-      method: 'DELETE',
-      headers: getAdminMutationHeaders(),
-      credentials: 'include',
-    })
-    await parseAdminJson(res, 'Failed to delete event')
-  },
-
-  async togglePublish(id: string, isPublished: boolean): Promise<Event> {
-    const res = await fetch(`${API_BASE}/events/${id}/publish`, {
-      method: 'PATCH',
-      headers: getAdminMutationHeaders(),
-      credentials: 'include',
-      body: JSON.stringify({ isPublished }),
-    })
-    const data = await parseAdminJson(res, 'Failed to update event status')
-    return data.data
-  },
-
   async getPresignedUploadUrl(fileName: string, fileType: string, folder = 'events'): Promise<PresignedUploadResponse> {
     const res = await fetch(`${API_BASE}/uploads/presigned-url`, {
       method: 'POST',
@@ -346,29 +290,6 @@ export const adminApi = {
     return {
       data: data.data || [],
       meta: data.meta || { total: (data.data || []).length, page: 1, limit: 100, totalPages: 1 },
-    }
-  },
-
-  async listAuditLogs(
-    query?: { page?: number; limit?: number; search?: string; entity?: string; action?: string },
-    signal?: AbortSignal
-  ): Promise<PaginatedResult<AuditLogItem>> {
-    const params = new URLSearchParams()
-    if (query?.page) params.set('page', String(query.page))
-    if (query?.limit) params.set('limit', String(query.limit))
-    if (query?.search) params.set('search', query.search)
-    if (query?.entity && query.entity !== 'ALL') params.set('entity', query.entity)
-    if (query?.action && query.action !== 'ALL') params.set('action', query.action)
-
-    const res = await fetch(`${API_BASE}/audit-logs?${params.toString()}`, {
-      credentials: 'include',
-      headers: getAdminReadHeaders(),
-      signal,
-    })
-    const data = await parseAdminJson(res, 'Failed to load audit logs')
-    return {
-      data: data.data || [],
-      meta: data.meta || { total: (data.data || []).length, page: 1, limit: 25, totalPages: 1 },
     }
   },
 
