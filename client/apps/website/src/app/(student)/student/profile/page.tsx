@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef, type FormEvent } from 'react'
+import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react'
 import Link from 'next/link'
 import Logo from '@/components/common/Logo'
 import { apiService, resolveWebsiteAssetUrl } from '@/services/api'
@@ -186,7 +186,7 @@ export default function StudentProfilePage() {
   }
 
   // Avatar Upload Handler
-  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 2 * 1024 * 1024) {

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Suspense } from 'react'
+import { Suspense } from 'react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { StudentDashboardView } from '@/components/dashboard/StudentDashboardView'

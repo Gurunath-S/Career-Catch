@@ -1,13 +1,13 @@
 'use client'
 
-import React, { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 
 export default function StudentDashboardLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: ReactNode
 }) {
   const { user, loading } = useStudentAuth()
   const router = useRouter()
