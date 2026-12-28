@@ -28,7 +28,6 @@ export function resolveWebsiteAssetUrl(url?: string | null): string | undefined 
 }
 
 const CLIENT_CACHE_TTL_MS = 60_000
-const PAGINATED_CACHE_TTL_MS = 30_000
 const clientCache = new Map<string, { value: unknown; expiresAt: number }>()
 const inFlightRequests = new Map<string, Promise<unknown>>()
 
@@ -59,30 +58,6 @@ function withClientCache<T>(key: string, ttlMs: number, fetcher: () => Promise<T
 
   inFlightRequests.set(key, promise)
   return promise
-}
-
-export interface PaginationMeta {
-  page: number
-  limit: number
-  total: number
-  totalPages: number
-}
-
-export interface PaginatedCoursesResponse {
-  data: Course[]
-  meta: PaginationMeta
-}
-
-export interface CoursesQueryParams {
-  page?: number
-  limit?: number
-  category?: string
-  search?: string
-  topic?: string
-  level?: string
-  deliveryMode?: 'LIVE' | 'RECORDED' | 'All'
-  certificateType?: string
-  sortBy?: 'popular' | 'rating' | 'newest'
 }
 
 export interface CourseWorkspaceData {
@@ -125,15 +100,19 @@ async function fetchWithFallback<T>(endpoint: string, fallbackData: T): Promise<
         next: { revalidate: 60 },
         headers: { 'Content-Type': 'application/json' },
       })
-      if (!res.ok) return fallbackData
+      if (!res.ok) {
+        console.warn(`[api] ${endpoint} returned HTTP ${res.status}; using fallback data`)
+        return fallbackData
+      }
       const json = await res.json()
       return (json.data ?? json) as T
-    } catch {
+    } catch (err) {
+      console.warn(`[api] ${endpoint} failed; using fallback data`, err)
       return fallbackData
     }
   })
 }
-function getAuthHeaders(): HeadersInit {
+export function getAuthHeaders(): HeadersInit {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   }
@@ -150,117 +129,6 @@ export const apiService = {
   // ─── Public Content ───────────────────────────────────────────────
   async getCourses(): Promise<Course[]> {
     return fetchWithFallback<Course[]>('/courses?limit=100', COURSES)
-  },
-
-  async getCoursesPaginated(params: CoursesQueryParams = {}): Promise<PaginatedCoursesResponse> {
-    const page = Math.max(1, params.page ?? 1)
-    const limit = Math.max(1, params.limit ?? 9)
-
-    const qs = new URLSearchParams()
-    qs.set('page', String(page))
-    qs.set('limit', String(limit))
-    if (params.category && params.category !== 'All') qs.set('category', params.category)
-    if (params.search?.trim()) qs.set('search', params.search.trim())
-    if (params.topic?.trim()) qs.set('topic', params.topic.trim())
-    if (params.level && params.level !== 'All') qs.set('level', params.level)
-    if (params.deliveryMode && params.deliveryMode !== 'All') {
-      qs.set('deliveryMode', params.deliveryMode)
-    }
-    if (params.certificateType && params.certificateType !== 'All') {
-      qs.set('certificateType', params.certificateType)
-    }
-    if (params.sortBy) qs.set('sortBy', params.sortBy)
-
-    const cacheKey = `paginated:${qs.toString()}`
-    return withClientCache(cacheKey, PAGINATED_CACHE_TTL_MS, async () => {
-      try {
-        const res = await fetch(`${API_BASE_URL}/courses?${qs.toString()}`, {
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-        })
-        if (res.ok) {
-          const json = await res.json()
-          if (Array.isArray(json.data) && json.meta) {
-            if (json.data.length > 0) {
-              return { data: json.data as Course[], meta: json.meta as PaginationMeta }
-            }
-              const hasFilters = Boolean(
-              (params.category && params.category !== 'All') ||
-                params.search?.trim() ||
-                params.topic?.trim() ||
-                (params.level && params.level !== 'All') ||
-                (params.deliveryMode && params.deliveryMode !== 'All') ||
-                (params.certificateType && params.certificateType !== 'All')
-            )
-            if (hasFilters) {
-              const probeRes = await fetch(`${API_BASE_URL}/courses?limit=1`, {
-                cache: 'no-store',
-                headers: { 'Content-Type': 'application/json' },
-              }).catch(() => null)
-              const probeJson = probeRes?.ok ? await probeRes.json().catch(() => null) : null
-              if (Array.isArray(probeJson?.data) && probeJson.data.length > 0) {
-                return { data: [], meta: json.meta as PaginationMeta }
-              }
-            }
-          }
-        }
-      } catch {
-        // Fallback to local constants pagination below
-      }
-
-      // Fallback pagination over local COURSES when API is unavailable or DB has no courses
-      const filtered = COURSES.filter((c) => {
-        if (params.category && params.category !== 'All') {
-          const reqCat = params.category.toLowerCase()
-          const courseCat = c.category.toLowerCase()
-          const catMatch =
-            courseCat.includes(reqCat) ||
-            reqCat.includes(courseCat) ||
-            (reqCat === 'cloud' && (courseCat.includes('cloud') || courseCat.includes('devops')))
-          if (!catMatch) return false
-        }
-        if (params.search?.trim()) {
-          const q = params.search.toLowerCase().trim()
-          const matchTitle = c.title.toLowerCase().includes(q)
-          const matchCat = c.category.toLowerCase().includes(q)
-          const matchDesc = (c.description || '').toLowerCase().includes(q)
-          const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(q))
-          if (!matchTitle && !matchCat && !matchDesc && !matchSkills) return false
-        }
-        if (params.topic?.trim()) {
-          const t = params.topic.toLowerCase().trim()
-          const matchTitle = c.title.toLowerCase().includes(t)
-          const matchCat = c.category.toLowerCase().includes(t)
-          const matchDesc = (c.description || '').toLowerCase().includes(t)
-          const matchSkills = (c.skills || []).some((s) => s.toLowerCase().includes(t))
-          if (!matchTitle && !matchCat && !matchDesc && !matchSkills) return false
-        }
-        if (params.level && params.level !== 'All') {
-          if (c.level?.toLowerCase() !== params.level.toLowerCase()) return false
-        }
-        if (params.deliveryMode && params.deliveryMode !== 'All') {
-          const mode = c.deliveryMode || 'LIVE'
-          if (mode !== params.deliveryMode) return false
-        }
-        if (params.certificateType && params.certificateType !== 'All') {
-          if (c.certificateType !== params.certificateType) return false
-        }
-        return true
-      }).sort((a, b) => {
-        if (params.sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
-        if (params.sortBy === 'newest') return b.id - a.id
-        return (b.reviews || 0) - (a.reviews || 0)
-      })
-
-      const total = filtered.length
-      const totalPages = Math.max(1, Math.ceil(total / limit))
-      const safePage = Math.min(page, totalPages)
-      const start = (safePage - 1) * limit
-      return {
-        data: filtered.slice(start, start + limit),
-        meta: { page: safePage, limit, total, totalPages },
-      }
-    })
   },
 
   async getCourseBySlug(slug: string): Promise<Course | null> {

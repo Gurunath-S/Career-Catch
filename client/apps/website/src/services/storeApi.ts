@@ -4,7 +4,7 @@ import type {
   StoreCartSummary,
   StoreOrder,
 } from '@careercatch/shared-types'
-import { API_BASE_URL } from './api'
+import { API_BASE_URL, getAuthHeaders as getStudentAuthHeaders } from './api'
 
 export interface StoreProductsQuery {
   category?: string
@@ -35,19 +35,6 @@ export interface StoreCheckoutPayload {
   notes?: string
   demoAcknowledged: boolean
   items?: Array<{ productId: number; quantity: number }>
-}
-
-function getStudentAuthHeaders(): HeadersInit {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  }
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('careercatch_student_token')
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`
-    }
-  }
-  return headers
 }
 
 async function parseStoreResponse<T>(res: Response, fallbackMsg: string): Promise<T> {
