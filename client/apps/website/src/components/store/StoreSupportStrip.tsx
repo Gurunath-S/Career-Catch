@@ -1,6 +1,5 @@
 'use client'
 
-import React from 'react'
 import Link from 'next/link'
 import { ChatCircleDots, EnvelopeSimple, PhoneCall } from '@phosphor-icons/react'
 
@@ -51,7 +50,7 @@ export function StoreSupportStrip() {
                   <Icon size={24} weight="bold" />
                 </div>
                 <h3 className="text-sm font-bold text-slate-900 mb-1.5">{item.title}</h3>
-                <p className="text-xs text-slate-500 leading-relaxed mb-3 max-w-[240px]">
+                <p className="text-xs text-slate-500 leading-relaxed mb-3 max-w-60">
                   {item.desc}
                 </p>
                 {item.external ? (

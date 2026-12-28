@@ -1,6 +1,5 @@
 'use client'
 
-import React from 'react'
 import Link from 'next/link'
 import { Package } from '@phosphor-icons/react'
 import type { StoreCategory } from '@careercatch/shared-types'
@@ -45,7 +44,7 @@ export function StoreSubNav({
   }
 
   return (
-    <div className="bg-white border-b border-slate-200/90 sticky top-[68px] z-30 font-['Inter']">
+    <div className="bg-white border-b border-slate-200/90 sticky top-17 z-30 font-['Inter']">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <nav
           aria-label="Store categories"

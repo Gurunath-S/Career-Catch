@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Suspense, useEffect, useState, useCallback, useMemo } from 'react'
+import { Suspense, useEffect, useState, useCallback, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -66,7 +66,7 @@ function SectionHeading({ title, accentWidth = 'w-24' }: { title: string; accent
         <span>{title}</span>
         <span
           aria-hidden="true"
-          className={`block h-[3px] ${accentWidth} bg-[#0056D2] rounded-full mx-auto mt-1.5`}
+          className={`block h-0.75 ${accentWidth} bg-[#0056D2] rounded-full mx-auto mt-1.5`}
         />
       </h2>
     </div>
@@ -262,7 +262,7 @@ function StoreCatalogContent() {
         {!isFilteredMode && (
           <>
             {/* Wide Promotional Banner Carousel */}
-            <section className={`relative bg-gradient-to-r ${currentSlide.bgClass} text-white overflow-hidden`}>
+            <section className={`relative bg-linear-to-r ${currentSlide.bgClass} text-white overflow-hidden`}>
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                   <div className="lg:col-span-6 space-y-4 text-center lg:text-left">
