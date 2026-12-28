@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, Suspense } from 'react'
+import { Fragment, useState, useEffect, useMemo, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
@@ -8,7 +8,7 @@ import Footer from '@/components/layout/Footer'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
 import { RoleHorizontalSection } from '@/components/courses/RoleHorizontalSection'
 import { COURSES } from '@/lib/constants'
-import { apiService, PaginationMeta } from '@/services/api'
+import { apiService } from '@/services/api'
 import type { Course } from '@careercatch/shared-types'
 import {
   deriveCategoriesFromCourses,
@@ -108,16 +108,13 @@ function CoursesPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const rawViewParam = searchParams.get('view')
-  const rawRoleParam = searchParams.get('role') || ''
-  const rawCategoryParam = searchParams.get('category') || ''
-  const rawTopicParam = searchParams.get('topic') || ''
+  const selectedRole = searchParams.get('role') || ''
+  const selectedCategory = searchParams.get('category') || ''
+  const selectedTopic = searchParams.get('topic') || ''
   const rawSearchParam = searchParams.get('search') || ''
+  const viewMode = parseViewMode(rawViewParam, selectedRole)
 
-  const [viewMode, setViewMode] = useState<ExploreViewMode>(parseViewMode(rawViewParam, rawRoleParam))
-  const [selectedRole, setSelectedRole] = useState<string>(rawRoleParam)
-  const [selectedCategory, setSelectedCategory] = useState<string>(rawCategoryParam)
   const [searchQuery, setSearchQuery] = useState<string>(rawSearchParam)
-  const [selectedTopic, setSelectedTopic] = useState<string>(rawTopicParam)
   const [selectedLevel, setSelectedLevel] = useState<string>('All')
   const [selectedDeliveryMode, setSelectedDeliveryMode] = useState<'All' | 'LIVE' | 'RECORDED'>('All')
   const [selectedType, setSelectedType] = useState<string>('All')
@@ -125,11 +122,13 @@ function CoursesPageContent() {
   const [sortBy, setSortBy] = useState<'popular' | 'rating' | 'newest'>('popular')
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
 
-  // Live master catalog from backend (drives dynamic Roles, Categories, Skills & client-side role/skill filtering)
+  // Single catalog fetch drives Roles, Categories, Skills, filtering, sorting & pagination
   const [allCourses, setAllCourses] = useState<Course[]>(COURSES)
+  const [loadingPage, setLoadingPage] = useState<boolean>(false)
 
-  React.useEffect(() => {
+  useEffect(() => {
     let active = true
+    setLoadingPage(true)
     apiService
       .getCourses()
       .then((data) => {
@@ -138,31 +137,18 @@ function CoursesPageContent() {
         }
       })
       .catch(() => {
-        // fallback to static COURSES
+        // Fallback to static COURSES when backend is unreachable
+      })
+      .finally(() => {
+        if (active) setLoadingPage(false)
       })
     return () => {
       active = false
     }
   }, [])
 
-  // Sync URL params when navigating from ExploreMegaMenu or NavbarSearch
-  React.useEffect(() => {
-    setViewMode(parseViewMode(rawViewParam, rawRoleParam))
-  }, [rawViewParam, rawRoleParam])
-
-  React.useEffect(() => {
-    setSelectedRole(rawRoleParam)
-  }, [rawRoleParam])
-
-  React.useEffect(() => {
-    setSelectedCategory(rawCategoryParam)
-  }, [rawCategoryParam])
-
-  React.useEffect(() => {
-    setSelectedTopic(rawTopicParam)
-  }, [rawTopicParam])
-
-  React.useEffect(() => {
+  // Keep keyword input synced when navigating from NavbarSearch
+  useEffect(() => {
     setSearchQuery(rawSearchParam)
   }, [rawSearchParam])
 
@@ -172,14 +158,6 @@ function CoursesPageContent() {
 
   const PAGE_SIZE = 9
   const [currentPage, setCurrentPage] = useState<number>(1)
-  const [courses, setCourses] = useState<Course[]>(COURSES.slice(0, PAGE_SIZE))
-  const [meta, setMeta] = useState<PaginationMeta>({
-    page: 1,
-    limit: PAGE_SIZE,
-    total: COURSES.length,
-    totalPages: Math.max(1, Math.ceil(COURSES.length / PAGE_SIZE)),
-  })
-  const [loadingPage, setLoadingPage] = useState<boolean>(false)
 
   const updateUrlParams = (updates: Record<string, string>) => {
     const next = new URLSearchParams(searchParams.toString())
@@ -193,14 +171,11 @@ function CoursesPageContent() {
 
   const handleSelectRole = (roleLabel: string) => {
     const nextRole = selectedRole === roleLabel ? '' : roleLabel
-    setSelectedRole(nextRole)
-    setViewMode('roles')
     updateUrlParams({ view: 'roles', role: nextRole })
   }
 
   const handleSelectCategory = (catName: string) => {
     const nextCat = selectedCategory === catName ? '' : catName
-    setSelectedCategory(nextCat)
     if (viewMode === 'categories') {
       updateUrlParams({ view: 'categories', category: nextCat })
     } else {
@@ -210,7 +185,6 @@ function CoursesPageContent() {
 
   const handleSelectTopic = (topicName: string) => {
     const nextTopic = selectedTopic === topicName ? '' : topicName
-    setSelectedTopic(nextTopic)
     if (viewMode === 'skills') {
       updateUrlParams({ view: 'skills', topic: nextTopic })
     } else {
@@ -219,113 +193,73 @@ function CoursesPageContent() {
   }
 
   // Reset to page 1 when filters or sorting change
-  React.useEffect(() => {
+  useEffect(() => {
     setCurrentPage(1)
   }, [viewMode, selectedRole, selectedCategory, searchQuery, selectedTopic, selectedLevel, selectedDeliveryMode, selectedType, selectedDuration, sortBy])
 
-  const useClientCatalogFiltering = Boolean(selectedRole || (viewMode === 'skills' && selectedTopic))
-
-  const prevSearchRef = React.useRef(searchQuery)
-
-  // Fetch paginated courses from backend API (for standard course/category browsing)
-  // or compute precise role/skill matches across live courses
-  React.useEffect(() => {
-    const searchChanged = prevSearchRef.current !== searchQuery
-    prevSearchRef.current = searchQuery
-
-    if (useClientCatalogFiltering) {
-      const matched = allCourses
-        .filter((c) => {
-          if (selectedRole && !doesCourseMatchRole(c, selectedRole)) return false
-          if (selectedCategory && !doesCourseMatchCategory(c, selectedCategory)) return false
-          if (selectedTopic && !doesCourseMatchSkill(c, selectedTopic)) return false
-          if (searchQuery.trim()) {
-            const q = searchQuery.toLowerCase().trim()
-            const hay = [c.title, c.category, c.instructor, c.description, ...(c.skills || [])]
-              .filter(Boolean)
-              .join(' ')
-              .toLowerCase()
-            if (!hay.includes(q)) return false
-          }
-          if (selectedLevel !== 'All' && c.level?.toLowerCase() !== selectedLevel.toLowerCase()) {
-            return false
-          }
-          if (selectedDeliveryMode !== 'All' && (c.deliveryMode || 'LIVE') !== selectedDeliveryMode) {
-            return false
-          }
-          if (selectedType !== 'All' && c.certificateType !== selectedType) {
-            return false
-          }
-          return true
-        })
-        .sort((a, b) => {
-          if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
-          if (sortBy === 'newest') return b.id - a.id
-          return (b.reviews || 0) - (a.reviews || 0)
-        })
-
-      const total = matched.length
-      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-      const safePage = Math.min(currentPage, totalPages)
-      const start = (safePage - 1) * PAGE_SIZE
-
-      setCourses(matched.slice(start, start + PAGE_SIZE))
-      setMeta({ page: safePage, limit: PAGE_SIZE, total, totalPages })
-      setLoadingPage(false)
-      return
-    }
-
-    let active = true
-    const runFetch = async () => {
-      setLoadingPage(true)
-      try {
-        const res = await apiService.getCoursesPaginated({
-          page: currentPage,
-          limit: PAGE_SIZE,
-          category: selectedCategory,
-          search: searchQuery,
-          topic: selectedTopic,
-          level: selectedLevel,
-          deliveryMode: selectedDeliveryMode,
-          certificateType: selectedType,
-          sortBy,
-        })
-        if (active) {
-          setCourses(res.data)
-          setMeta(res.meta)
+  const matchedCourses = useMemo(() => {
+    return allCourses
+      .filter((c) => {
+        if (selectedRole && !doesCourseMatchRole(c, selectedRole)) return false
+        if (selectedCategory && !doesCourseMatchCategory(c, selectedCategory)) return false
+        if (selectedTopic && !doesCourseMatchSkill(c, selectedTopic)) return false
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase().trim()
+          const hay = [c.title, c.category, c.instructor, c.description, ...(c.skills || [])]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase()
+          if (!hay.includes(q)) return false
         }
-      } catch (err) {
-        console.error('Failed to load paginated courses:', err)
-      } finally {
-        if (active) setLoadingPage(false)
-      }
-    }
-
-    if (searchChanged) {
-      const timer = setTimeout(runFetch, 150)
-      return () => {
-        active = false
-        clearTimeout(timer)
-      }
-    }
-
-    void runFetch()
-    return () => {
-      active = false
-    }
+        if (selectedLevel !== 'All' && c.level?.toLowerCase() !== selectedLevel.toLowerCase()) {
+          return false
+        }
+        if (selectedDeliveryMode !== 'All' && (c.deliveryMode || 'LIVE') !== selectedDeliveryMode) {
+          return false
+        }
+        if (selectedType !== 'All' && c.certificateType !== selectedType) {
+          return false
+        }
+        if (selectedDuration !== 'All') {
+          const months = c.durationMonths ?? (parseInt(c.duration, 10) || 0)
+          if (selectedDuration === '3-6 Months' && (months < 3 || months > 6)) return false
+          if (selectedDuration === '6-12 Months' && (months < 6 || months > 12)) return false
+        }
+        return true
+      })
+      .sort((a, b) => {
+        if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
+        if (sortBy === 'newest') return b.id - a.id
+        return (b.reviews || 0) - (a.reviews || 0)
+      })
   }, [
-    useClientCatalogFiltering,
     allCourses,
-    currentPage,
     selectedRole,
     selectedCategory,
-    searchQuery,
     selectedTopic,
+    searchQuery,
     selectedLevel,
     selectedDeliveryMode,
     selectedType,
+    selectedDuration,
     sortBy,
   ])
+
+  const meta = useMemo(() => {
+    const total = matchedCourses.length
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+    return {
+      page: Math.min(currentPage, totalPages),
+      limit: PAGE_SIZE,
+      total,
+      totalPages,
+    }
+  }, [matchedCourses.length, currentPage])
+
+  const filteredCourses = useMemo(() => {
+    const start = (meta.page - 1) * PAGE_SIZE
+    return matchedCourses.slice(start, start + PAGE_SIZE)
+  }, [matchedCourses, meta.page])
 
   // Topics for the active category or view
   const activeTopics = useMemo(() => {
@@ -338,17 +272,6 @@ function CoursesPageContent() {
     return DEFAULT_TOPIC_PILLS
   }, [selectedCategory, liveSkills])
 
-  // Apply optional duration filter on the current page's dataset
-  const filteredCourses = useMemo(() => {
-    if (selectedDuration === 'All') return courses
-    return courses.filter((c) => {
-      const months = c.durationMonths ?? (parseInt(c.duration, 10) || 0)
-      if (selectedDuration === '3-6 Months') return months >= 3 && months <= 6
-      if (selectedDuration === '6-12 Months') return months >= 6 && months <= 12
-      return true
-    })
-  }, [courses, selectedDuration])
-
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > meta.totalPages || newPage === currentPage) return
     setCurrentPage(newPage)
@@ -358,10 +281,7 @@ function CoursesPageContent() {
   }
 
   const clearAllFilters = () => {
-    setSelectedRole('')
-    setSelectedCategory('')
     setSearchQuery('')
-    setSelectedTopic('')
     setSelectedLevel('All')
     setSelectedDeliveryMode('All')
     setSelectedType('All')
@@ -466,7 +386,6 @@ function CoursesPageContent() {
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedRole('')
                   updateUrlParams({ view: 'roles', role: '' })
                 }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer shrink-0 ${
@@ -759,7 +678,6 @@ function CoursesPageContent() {
                           checked={isChecked}
                           onChange={() => {
                             const nextCat = cat === 'All' ? '' : cat
-                            setSelectedCategory(nextCat)
                             updateUrlParams({
                               ...(viewMode === 'categories' ? { view: 'categories' } : {}),
                               category: nextCat,
@@ -1015,7 +933,7 @@ function CoursesPageContent() {
                             </div>
                             <div className="flex items-center gap-1">
                               <Clock size={13} className="text-blue-600" />
-                              <span className="truncate max-w-[120px]">{c.duration}</span>
+                              <span className="truncate max-w-30">{c.duration}</span>
                             </div>
                           </div>
                         </div>
@@ -1069,7 +987,7 @@ function CoursesPageContent() {
                           const prev = arr[idx - 1]
                           const showEllipsis = prev && p - prev > 1
                           return (
-                            <React.Fragment key={p}>
+                            <Fragment key={p}>
                               {showEllipsis && (
                                 <span className="px-1.5 text-xs text-slate-400">...</span>
                               )}
@@ -1077,7 +995,7 @@ function CoursesPageContent() {
                                 type="button"
                                 onClick={() => handlePageChange(p)}
                                 disabled={loadingPage}
-                                className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                                className={`min-w-8 h-8 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                                   p === currentPage
                                     ? 'bg-[#0056D2] text-white shadow-xs'
                                     : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -1085,7 +1003,7 @@ function CoursesPageContent() {
                               >
                                 {p}
                               </button>
-                            </React.Fragment>
+                            </Fragment>
                           )
                         })}
 
