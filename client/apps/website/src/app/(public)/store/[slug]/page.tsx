@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   BookOpen,
@@ -59,7 +59,6 @@ function getEstimatedDeliveryRange(): string {
 
 export default function ProductDetailPage() {
   const params = useParams<{ slug: string }>()
-  const router = useRouter()
   const slug = params?.slug
   const { addToCart, syncing } = useStoreCart()
 
@@ -128,8 +127,7 @@ export default function ProductDetailPage() {
 
   const handleBuyNow = async () => {
     if (!product || isOutOfStock) return
-    const ok = await addToCart(product, quantity)
-    if (ok) router.push('/store/checkout')
+    await addToCart(product, quantity, { goToCheckout: true })
   }
 
   const badges = product ? deriveProductBadges(product) : null
@@ -161,7 +159,7 @@ export default function ProductDetailPage() {
                 <span>/</span>
               </>
             )}
-            <span className="text-slate-800 font-semibold truncate max-w-[340px]">
+            <span className="text-slate-800 font-semibold truncate max-w-85">
               {product?.title || 'Product'}
             </span>
           </nav>
@@ -351,7 +349,7 @@ export default function ProductDetailPage() {
                         >
                           <Minus size={14} weight="bold" />
                         </button>
-                        <span className="px-3 text-xs font-bold text-slate-900 min-w-[32px] text-center">
+                        <span className="px-3 text-xs font-bold text-slate-900 min-w-8 text-center">
                           {quantity}
                         </span>
                         <button
@@ -565,7 +563,7 @@ export default function ProductDetailPage() {
                       <span>Similar products you may like</span>
                       <span
                         aria-hidden="true"
-                        className="block h-[3px] w-36 bg-[#0056D2] rounded-full ml-auto mt-1.5"
+                        className="block h-0.75 w-36 bg-[#0056D2] rounded-full ml-auto mt-1.5"
                       />
                     </h2>
                   </div>

@@ -1,8 +1,6 @@
 'use client'
 
-import React from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { BookOpen, Package, FileText } from '@phosphor-icons/react'
 import type { StoreProduct } from '@careercatch/shared-types'
 import { resolveWebsiteAssetUrl } from '@/services/api'
@@ -44,7 +42,6 @@ export function deriveProductBadges(product: StoreProduct): { primary: string; s
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const router = useRouter()
   const { addToCart, syncing } = useStoreCart()
   const imageSrc = resolveWebsiteAssetUrl(product.thumbnailUrl || product.images[0])
   const isOutOfStock = product.stockQuantity <= 0
@@ -57,10 +54,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const handleBuyNow = async () => {
     if (isOutOfStock) return
-    const ok = await addToCart(product, 1)
-    if (ok) {
-      router.push('/store/checkout')
-    }
+    await addToCart(product, 1, { goToCheckout: true })
   }
 
   return (

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { CheckCircle, WarningCircle, ArrowRight, Package } from '@phosphor-icons/react'
@@ -21,7 +21,7 @@ function OrderConfirmationContent() {
   const [error, setError] = useState('')
   const [needsEmail, setNeedsEmail] = useState(false)
 
-  const loadOrder = async (email?: string) => {
+  const loadOrder = useCallback(async (email?: string) => {
     if (!orderNumber) return
     setLoading(true)
     setError('')
@@ -38,12 +38,11 @@ function OrderConfirmationContent() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [orderNumber])
 
   useEffect(() => {
     void loadOrder(queryEmail || undefined)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderNumber, queryEmail])
+  }, [loadOrder, queryEmail])
 
   return (
     <main className="min-h-screen bg-slate-50 font-['Inter'] py-10 sm:py-14">
@@ -97,7 +96,7 @@ function OrderConfirmationContent() {
         ) : order ? (
           <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
             {/* Top confirmation banner */}
-            <div className="bg-gradient-to-r from-[#0056D2] to-blue-700 text-white p-6 sm:p-8 text-center">
+            <div className="bg-linear-to-r from-[#0056D2] to-blue-700 text-white p-6 sm:p-8 text-center">
               <CheckCircle size={48} weight="fill" className="mx-auto text-emerald-300 mb-3" />
               <span className="inline-block px-3 py-1 rounded-full bg-amber-400 text-amber-950 text-[11px] font-extrabold uppercase tracking-wide mb-2">
                 Demo Order Recorded • No Real Charge
