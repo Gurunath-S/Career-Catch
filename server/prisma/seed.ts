@@ -1649,11 +1649,28 @@ async function main() {
   for (const prod of storeProducts) {
     const categoryId = categoryIdBySlug.get(prod.categorySlug)
     if (!categoryId) continue
-    const { categorySlug, ...rest } = prod
+    const data = {
+      title: prod.title,
+      slug: prod.slug,
+      shortDescription: prod.shortDescription,
+      description: prod.description,
+      sku: prod.sku,
+      productType: prod.productType,
+      price: prod.price,
+      compareAtPrice: prod.compareAtPrice,
+      stockQuantity: prod.stockQuantity,
+      thumbnailUrl: prod.thumbnailUrl,
+      images: prod.images,
+      highlights: prod.highlights,
+      authorOrBrand: prod.authorOrBrand,
+      isPublished: prod.isPublished,
+      isFeatured: prod.isFeatured,
+      categoryId,
+    }
     await prisma.storeProduct.upsert({
       where: { slug: prod.slug },
-      update: { ...rest, categoryId },
-      create: { ...rest, categoryId },
+      update: data,
+      create: data,
     })
   }
   console.log('✓ Store products seeded (books, study material & merchandise)')
