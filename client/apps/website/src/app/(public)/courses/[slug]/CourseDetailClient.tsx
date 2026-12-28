@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
@@ -616,7 +616,7 @@ export default function CourseDetailClient({
   }
 
   // Submit review handler for enrolled students
-  const handleReviewSubmit = async (e: React.FormEvent) => {
+  const handleReviewSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!course) return
     if (!user) {

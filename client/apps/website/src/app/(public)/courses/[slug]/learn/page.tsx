@@ -1,6 +1,6 @@
 'use client'
 
-import React, { use, useState, useEffect } from 'react'
+import { use, useState, useEffect } from 'react'
 import Link from 'next/link'
 import { apiService, CourseWorkspaceData } from '@/services/api'
 import { useStudentAuth } from '@/context/StudentAuthContext'
