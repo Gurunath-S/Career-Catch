@@ -450,16 +450,19 @@ export async function sendStudentOtp(req: Request, res: Response, next: NextFunc
       name: name?.trim(),
     })
 
-    console.log(`\n========================================`)
-    console.log(`[AUTH] ✉️  Verification code for ${cleanEmail}: ${code}`)
-    console.log(`========================================\n`)
+    const isDev = config.nodeEnv !== 'production'
+    if (isDev) {
+      console.log(`\n========================================`)
+      console.log(`[AUTH] ✉️  Verification code for ${cleanEmail}: ${code}`)
+      console.log(`========================================\n`)
+    }
 
     return successResponse(
       res,
       {
         email: cleanEmail,
         isExistingUser,
-        previewCode: code, // Provided for fast frictionless UI feedback & testing
+        ...(isDev ? { previewCode: code } : {}),
       },
       `A 6-digit verification code has been sent to ${cleanEmail}`
     )
