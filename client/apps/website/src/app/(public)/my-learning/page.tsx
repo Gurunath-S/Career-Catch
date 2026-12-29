@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { StudentDashboardView } from '@/components/dashboard/StudentDashboardView'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 
 function MyLearningContent() {
@@ -12,10 +13,18 @@ function MyLearningContent() {
   const router = useRouter()
 
   useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      router.replace('/courses')
+      return
+    }
     if (!loading && !user) {
       router.push('/student/login?redirect=/my-learning')
     }
   }, [user, loading, router])
+
+  if (IS_INFO_ONLY_MODE) {
+    return null
+  }
 
   if (loading) {
     return (

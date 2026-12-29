@@ -25,6 +25,7 @@ import Logo from '@/components/common/Logo'
 import { apiService } from '@/services/api'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { showToast } from '@/lib/toast'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import type { StudentProfile } from '@careercatch/shared-types'
 
 // ─── Step 1: Roles Aligned Strictly With CareerCatch Courses ─────────────────
@@ -154,6 +155,10 @@ export default function OnboardingScreen() {
 
   // Prepopulate if student profile already exists
   useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      router.replace('/')
+      return
+    }
     let active = true
     async function fetchProfile() {
       try {
@@ -177,7 +182,7 @@ export default function OnboardingScreen() {
     return () => {
       active = false
     }
-  }, [user])
+  }, [user, router])
 
   const markCompleted = () => {
     if (typeof window !== 'undefined') {
@@ -269,6 +274,8 @@ export default function OnboardingScreen() {
       s.toLowerCase().includes(skillQuery.toLowerCase().trim())
     )
   }, [skillQuery])
+
+  if (IS_INFO_ONLY_MODE) return null
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-['Inter',sans-serif] text-slate-900">
