@@ -126,8 +126,8 @@ export default function Introduction() {
             className="lg:col-span-5 rounded-3xl overflow-hidden border border-slate-200 aspect-4/3 sm:aspect-16/11 shadow-lg relative bg-slate-100"
           >
             <img
-              src="https://images.unsplash.com/photo-1531482615713-2afd69097998?w=900&auto=format&fit=crop&q=80"
-              alt="Mentor and student reviewing real-world codebase"
+              src="/images/sections/intro-mentorship.jpg"
+              alt="Mentor and students reviewing real-world codebase"
               className="w-full h-full object-cover"
               loading="lazy"
             />
