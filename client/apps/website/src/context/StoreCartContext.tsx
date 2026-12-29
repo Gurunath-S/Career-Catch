@@ -16,6 +16,7 @@ import { useStudentAuth } from './StudentAuthContext'
 import { storeApi } from '@/services/storeApi'
 import { AuthModal } from '@/components/modals/AuthModal'
 import { showToast } from '@/lib/toast'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 
 interface AddToCartOptions {
   goToCheckout?: boolean
@@ -69,6 +70,11 @@ export function StoreCartProvider({ children }: { children: ReactNode }) {
   }, [user])
 
   const refreshCart = useCallback(async () => {
+    if (IS_INFO_ONLY_MODE) {
+      setCart(EMPTY_CART)
+      setLoading(false)
+      return
+    }
     if (authLoading) return
     if (!user) {
       setCart(EMPTY_CART)
@@ -88,6 +94,11 @@ export function StoreCartProvider({ children }: { children: ReactNode }) {
 
   // Load authenticated student's cart and execute any pending add-to-cart action right after sign-in
   useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      setCart(EMPTY_CART)
+      setLoading(false)
+      return
+    }
     if (authLoading) return
 
     if (!user) {
