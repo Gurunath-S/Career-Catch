@@ -15,6 +15,7 @@ import {
 } from '@phosphor-icons/react'
 import { COURSES } from '@/lib/constants'
 import { apiService } from '@/services/api'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import type { Course } from '@careercatch/shared-types'
 
 const TRACK_FILTERS = [
@@ -323,7 +324,7 @@ export default function PopularCourses({ hideHeader = false }: PopularCoursesPro
                   </div>
 
                   <span className="grid grid-flow-col items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 group-hover:bg-blue-800 text-white text-xs font-bold shadow-md shadow-blue-700/20 transition-all">
-                    <span>Enroll Now</span>
+                    <span>{IS_INFO_ONLY_MODE ? 'View Details' : 'Enroll Now'}</span>
                     <ArrowRight size={13} weight="bold" />
                   </span>
                 </div>
