@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Package } from '@phosphor-icons/react'
 import type { StoreCategory } from '@careercatch/shared-types'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 
 interface StoreSubNavProps {
   categories: StoreCategory[]
@@ -58,13 +59,15 @@ export function StoreSubNav({
               `/store?category=${encodeURIComponent(cat.slug)}`
             )
           )}
-          <Link
-            href="/store/orders"
-            className="whitespace-nowrap py-3 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-600 hover:text-[#0056D2] inline-flex items-center gap-1.5 shrink-0"
-          >
-            <Package size={14} weight="bold" />
-            <span>Track Order</span>
-          </Link>
+          {!IS_INFO_ONLY_MODE && (
+            <Link
+              href="/store/orders"
+              className="whitespace-nowrap py-3 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-600 hover:text-[#0056D2] inline-flex items-center gap-1.5 shrink-0"
+            >
+              <Package size={14} weight="bold" />
+              <span>Track Order</span>
+            </Link>
+          )}
         </nav>
       </div>
     </div>
