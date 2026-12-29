@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import { ArrowLeft, ArrowRight, Package, ShoppingBag } from '@phosphor-icons/react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
@@ -10,12 +12,17 @@ import { storeApi, formatINR, formatStoreOrderStatus } from '@/services/storeApi
 import type { StoreOrder } from '@careercatch/shared-types'
 
 export default function MyStoreOrdersPage() {
+  const router = useRouter()
   const { user, loading: authLoading } = useStudentAuth()
   const [orders, setOrders] = useState<StoreOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      router.replace('/store')
+      return
+    }
     if (authLoading) return
     if (!user) {
       setLoading(false)
@@ -38,7 +45,9 @@ export default function MyStoreOrdersPage() {
     return () => {
       active = false
     }
-  }, [user, authLoading])
+  }, [user, authLoading, router])
+
+  if (IS_INFO_ONLY_MODE) return null
 
   return (
     <>

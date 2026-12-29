@@ -1,6 +1,9 @@
 'use client'
 
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,7 +23,15 @@ import { resolveWebsiteAssetUrl } from '@/services/api'
 import { formatINR } from '@/services/storeApi'
 
 export default function StoreCartPage() {
+  const router = useRouter()
   const { user, loading: authLoading } = useStudentAuth()
+
+  useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      router.replace('/store')
+    }
+  }, [router])
+
   const {
     items,
     itemCount,
@@ -35,6 +46,8 @@ export default function StoreCartPage() {
     clearCart,
     openLoginForCart,
   } = useStoreCart()
+
+  if (IS_INFO_ONLY_MODE) return null
 
   return (
     <>

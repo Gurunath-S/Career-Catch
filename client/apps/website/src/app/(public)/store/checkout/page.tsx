@@ -9,11 +9,18 @@ import Footer from '@/components/layout/Footer'
 import { useStoreCart } from '@/context/StoreCartContext'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { storeApi, formatINR } from '@/services/storeApi'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import { showToast } from '@/lib/toast'
 
 export default function StoreCheckoutPage() {
   const router = useRouter()
   const { user, loading: authLoading } = useStudentAuth()
+
+  useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      router.replace('/store')
+    }
+  }, [router])
   const {
     items,
     itemCount,
@@ -98,6 +105,8 @@ export default function StoreCheckoutPage() {
       setSubmitting(false)
     }
   }
+
+  if (IS_INFO_ONLY_MODE) return null
 
   return (
     <>

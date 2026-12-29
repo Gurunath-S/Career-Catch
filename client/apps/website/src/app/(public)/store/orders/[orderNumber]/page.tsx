@@ -1,7 +1,8 @@
 'use client'
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import Link from 'next/link'
 import { CheckCircle, WarningCircle, ArrowRight, Package } from '@phosphor-icons/react'
 import Navbar from '@/components/layout/Navbar'
@@ -10,6 +11,7 @@ import { storeApi, formatINR, formatStoreOrderStatus } from '@/services/storeApi
 import type { StoreOrder } from '@careercatch/shared-types'
 
 function OrderConfirmationContent() {
+  const router = useRouter()
   const params = useParams<{ orderNumber: string }>()
   const searchParams = useSearchParams()
   const orderNumber = params?.orderNumber
@@ -41,8 +43,14 @@ function OrderConfirmationContent() {
   }, [orderNumber])
 
   useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      router.replace('/store')
+      return
+    }
     void loadOrder(queryEmail || undefined)
-  }, [loadOrder, queryEmail])
+  }, [loadOrder, queryEmail, router])
+
+  if (IS_INFO_ONLY_MODE) return null
 
   return (
     <main className="min-h-screen bg-slate-50 font-['Inter'] py-10 sm:py-14">
