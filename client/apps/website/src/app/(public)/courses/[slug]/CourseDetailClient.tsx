@@ -14,6 +14,7 @@ import { AuthModal } from '@/components/modals/AuthModal'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { useNotifications } from '@/context/NotificationContext'
 import { recordRecentlyViewedCourse } from '@/components/layout/NavbarSearch'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import { showToast } from '@/lib/toast'
 import {
   Star,
@@ -868,7 +869,15 @@ export default function CourseDetailClient({
                     </div>
                   </div>
 
-                  {isEnrolled ? (
+                  {IS_INFO_ONLY_MODE ? (
+                    <button
+                      type="button"
+                      onClick={() => setDemoModalOpen(true)}
+                      className="px-5 py-2.5 rounded-md bg-[#0056D2] hover:bg-[#00419e] text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap"
+                    >
+                      Enquire Now
+                    </button>
+                  ) : isEnrolled ? (
                     <Link
                       href={`/courses/${course.slug}/learn`}
                       className="px-5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
@@ -1112,7 +1121,15 @@ export default function CourseDetailClient({
                   </div>
 
                   <div id="mobile-price-summary-enroll-btn">
-                    {isEnrolled ? (
+                    {IS_INFO_ONLY_MODE ? (
+                      <button
+                        type="button"
+                        onClick={() => setDemoModalOpen(true)}
+                        className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer"
+                      >
+                        Request Course Info &amp; Demo
+                      </button>
+                    ) : isEnrolled ? (
                       <Link
                         href={`/courses/${course.slug}/learn`}
                         className="w-full py-3.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
@@ -1136,13 +1153,15 @@ export default function CourseDetailClient({
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setDemoModalOpen(true)}
-                    className="w-full py-3 px-4 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
-                  >
-                    Request Course Demo
-                  </button>
+                  {!IS_INFO_ONLY_MODE && (
+                    <button
+                      type="button"
+                      onClick={() => setDemoModalOpen(true)}
+                      className="w-full py-3 px-4 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
+                    >
+                      Request Course Demo
+                    </button>
+                  )}
                   <p className="text-[11px] text-center text-slate-500">
                     30-Day Money-Back Guarantee • Lifetime Access
                   </p>
@@ -1568,36 +1587,48 @@ export default function CourseDetailClient({
 
                     {/* Primary & Secondary Action CTAs */}
                     <div id="desktop-price-summary-enroll-btn" className="space-y-2 pt-1">
-                      {isEnrolled ? (
-                        <Link
-                          href={`/courses/${course.slug}/learn`}
-                          className="w-full py-3.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
-                        >
-                          <Play size={16} weight="fill" />
-                          <span>Resume Learning</span>
-                        </Link>
-                      ) : (
+                      {IS_INFO_ONLY_MODE ? (
                         <button
                           type="button"
-                          onClick={handleEnrollClick}
-                          disabled={enrolling}
+                          onClick={() => setDemoModalOpen(true)}
                           className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center block"
                         >
-                          {enrolling
-                            ? 'Enrolling...'
-                            : !hasOpenBatches
-                              ? 'Next Cohort Opening Soon'
-                              : 'Enroll Now'}
+                          Request Course Info &amp; Demo
                         </button>
-                      )}
+                      ) : (
+                        <>
+                          {isEnrolled ? (
+                            <Link
+                              href={`/courses/${course.slug}/learn`}
+                              className="w-full py-3.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
+                            >
+                              <Play size={16} weight="fill" />
+                              <span>Resume Learning</span>
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={handleEnrollClick}
+                              disabled={enrolling}
+                              className="w-full py-3.5 px-4 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-sm shadow-md transition-all cursor-pointer text-center block"
+                            >
+                              {enrolling
+                                ? 'Enrolling...'
+                                : !hasOpenBatches
+                                  ? 'Next Cohort Opening Soon'
+                                  : 'Enroll Now'}
+                            </button>
+                          )}
 
-                      <button
-                        type="button"
-                        onClick={() => setDemoModalOpen(true)}
-                        className="w-full py-2.5 px-4 rounded-lg border border-slate-900 hover:bg-slate-50 text-slate-900 font-bold text-xs transition-colors cursor-pointer text-center block"
-                      >
-                        Request Course Demo
-                      </button>
+                          <button
+                            type="button"
+                            onClick={() => setDemoModalOpen(true)}
+                            className="w-full py-2.5 px-4 rounded-lg border border-slate-900 hover:bg-slate-50 text-slate-900 font-bold text-xs transition-colors cursor-pointer text-center block"
+                          >
+                            Request Course Demo
+                          </button>
+                        </>
+                      )}
                     </div>
 
                     <div className="text-[11px] text-center text-slate-500 font-medium">
@@ -1779,13 +1810,23 @@ export default function CourseDetailClient({
                       <div className="text-xl font-extrabold text-slate-900">
                         ₹{(course.price + relatedCourses[0].price + relatedCourses[1].price).toLocaleString('en-IN')}
                       </div>
-                      <button
-                        type="button"
-                        onClick={handleEnrollClick}
-                        className="mt-2 px-5 py-2 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
-                      >
-                        Enroll All Three Tracks
-                      </button>
+                      {IS_INFO_ONLY_MODE ? (
+                        <button
+                          type="button"
+                          onClick={() => setDemoModalOpen(true)}
+                          className="mt-2 px-5 py-2 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                        >
+                          Enquire About Tracks
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleEnrollClick}
+                          className="mt-2 px-5 py-2 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                        >
+                          Enroll All Three Tracks
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2152,11 +2193,17 @@ export default function CourseDetailClient({
                   type="button"
                   onClick={() => {
                     setPreviewModalOpen(false)
-                    handleEnrollClick()
+                    if (IS_INFO_ONLY_MODE) {
+                      setDemoModalOpen(true)
+                    } else {
+                      handleEnrollClick()
+                    }
                   }}
                   className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#0056D2] hover:bg-[#00419e] text-white font-bold text-xs sm:text-sm transition-all shadow-sm cursor-pointer whitespace-nowrap"
                 >
-                  Enroll Now — ₹{course.price.toLocaleString('en-IN')}
+                  {IS_INFO_ONLY_MODE
+                    ? 'Request Course Info & Demo'
+                    : `Enroll Now — ₹${course.price.toLocaleString('en-IN')}`}
                 </button>
               </div>
             </div>
