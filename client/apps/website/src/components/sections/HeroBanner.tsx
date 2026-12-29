@@ -161,8 +161,8 @@ export default function HeroBanner() {
             <div className="lg:col-span-5 relative flex justify-center">
               <div className="relative w-full max-w-[520px] aspect-4/3 sm:aspect-16/11 lg:aspect-4/3 rounded-3xl overflow-hidden shadow-lg border border-slate-200/70 bg-slate-100">
                 <img
-                  src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=900&auto=format&fit=crop&q=80"
-                  alt="Students coding together on laptop in modern campus"
+                  src="/images/sections/hero-team.jpg"
+                  alt="Students coding together with a mentor in a bright Bengaluru tech studio"
                   className="w-full h-full object-cover"
                   loading="eager"
                   fetchPriority="high"
