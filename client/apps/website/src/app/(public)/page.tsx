@@ -18,6 +18,7 @@ import FAQ from '@/components/sections/FAQ'
 import EnquiryCTA from '@/components/sections/EnquiryCTA'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { StudentHomeFeed } from '@/components/dashboard/StudentHomeFeed'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 
 export default function HomePage() {
   const { user } = useStudentAuth()
@@ -27,7 +28,7 @@ export default function HomePage() {
       <Navbar />
 
       <main>
-        {user ? (
+        {!IS_INFO_ONLY_MODE && user ? (
           /* ─── Logged-In Student Experience: Personalized Discovery Home Feed ─── */
           <StudentHomeFeed />
         ) : (
