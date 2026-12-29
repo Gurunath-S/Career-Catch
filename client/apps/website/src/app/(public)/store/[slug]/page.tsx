@@ -23,6 +23,7 @@ import { StoreSubNav } from '@/components/store/StoreSubNav'
 import { ProductCard, deriveProductBadges } from '@/components/store/ProductCard'
 import { StoreSupportStrip } from '@/components/store/StoreSupportStrip'
 import { storeApi, formatINR } from '@/services/storeApi'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import { resolveWebsiteAssetUrl } from '@/services/api'
 import { useStoreCart } from '@/context/StoreCartContext'
 import { showToast } from '@/lib/toast'
@@ -335,54 +336,69 @@ export default function ProductDetailPage() {
                     </p>
                   </div>
 
-                  {/* Quantity + Dual Pill Buttons */}
-                  <div className="space-y-3 pt-1">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-bold text-slate-600">Qty:</span>
-                      <div className="inline-flex items-center border border-slate-300 rounded-full bg-white">
+                  {/* Quantity + Dual Pill Buttons (or Enquiry Info in info-only mode) */}
+                  {IS_INFO_ONLY_MODE ? (
+                    <div className="space-y-3 pt-1">
+                      <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100 text-xs text-slate-700 leading-relaxed">
+                        <strong className="text-[#0056D2] block mb-0.5">Product Showcase Mode</strong>
+                        Browse full specifications, pricing, and availability here. Contact our team to request this study material or book set.
+                      </div>
+                      <Link
+                        href="/#enquiry"
+                        className="w-full py-3.5 px-5 rounded-full bg-[#0056D2] hover:bg-[#00419e] text-white text-sm font-extrabold shadow-sm transition-colors text-center block"
+                      >
+                        Enquire About This Item
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs font-bold text-slate-600">Qty:</span>
+                        <div className="inline-flex items-center border border-slate-300 rounded-full bg-white">
+                          <button
+                            type="button"
+                            disabled={quantity <= 1 || isOutOfStock}
+                            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                            className="p-2 text-slate-600 hover:text-[#0056D2] disabled:opacity-40 cursor-pointer"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus size={14} weight="bold" />
+                          </button>
+                          <span className="px-3 text-xs font-bold text-slate-900 min-w-8 text-center">
+                            {quantity}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={isOutOfStock || quantity >= product.stockQuantity}
+                            onClick={() => setQuantity((q) => Math.min(product.stockQuantity, q + 1))}
+                            className="p-2 text-slate-600 hover:text-[#0056D2] disabled:opacity-40 cursor-pointer"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus size={14} weight="bold" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button
                           type="button"
-                          disabled={quantity <= 1 || isOutOfStock}
-                          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                          className="p-2 text-slate-600 hover:text-[#0056D2] disabled:opacity-40 cursor-pointer"
-                          aria-label="Decrease quantity"
+                          disabled={isOutOfStock || syncing}
+                          onClick={() => void addToCart(product, quantity)}
+                          className="py-3.5 px-5 rounded-full border-2 border-[#0056D2] bg-white hover:bg-blue-50 text-[#0056D2] text-sm font-extrabold transition-colors cursor-pointer disabled:opacity-45"
                         >
-                          <Minus size={14} weight="bold" />
+                          {isOutOfStock ? 'Sold Out' : 'Add To Cart'}
                         </button>
-                        <span className="px-3 text-xs font-bold text-slate-900 min-w-8 text-center">
-                          {quantity}
-                        </span>
                         <button
                           type="button"
-                          disabled={isOutOfStock || quantity >= product.stockQuantity}
-                          onClick={() => setQuantity((q) => Math.min(product.stockQuantity, q + 1))}
-                          className="p-2 text-slate-600 hover:text-[#0056D2] disabled:opacity-40 cursor-pointer"
-                          aria-label="Increase quantity"
+                          disabled={isOutOfStock || syncing}
+                          onClick={() => void handleBuyNow()}
+                          className="py-3.5 px-5 rounded-full bg-[#0056D2] hover:bg-[#00419e] text-white text-sm font-extrabold shadow-sm transition-colors cursor-pointer disabled:opacity-45"
                         >
-                          <Plus size={14} weight="bold" />
+                          Buy It Now
                         </button>
                       </div>
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        disabled={isOutOfStock || syncing}
-                        onClick={() => void addToCart(product, quantity)}
-                        className="py-3.5 px-5 rounded-full border-2 border-[#0056D2] bg-white hover:bg-blue-50 text-[#0056D2] text-sm font-extrabold transition-colors cursor-pointer disabled:opacity-45"
-                      >
-                        {isOutOfStock ? 'Sold Out' : 'Add To Cart'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isOutOfStock || syncing}
-                        onClick={() => void handleBuyNow()}
-                        className="py-3.5 px-5 rounded-full bg-[#0056D2] hover:bg-[#00419e] text-white text-sm font-extrabold shadow-sm transition-colors cursor-pointer disabled:opacity-45"
-                      >
-                        Buy It Now
-                      </button>
-                    </div>
-                  </div>
+                  )}
 
                   {/* Collapsible Accordions (matching reference) */}
                   <div className="border-t border-slate-200 divide-y divide-slate-200 pt-1">
