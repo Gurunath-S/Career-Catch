@@ -25,6 +25,7 @@ import { Course } from '@careercatch/shared-types'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import { useNotifications } from '@/context/NotificationContext'
 import { showToast } from '@/lib/toast'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import { AuthModal } from '@/components/modals/AuthModal'
 import CelebrationPopper from '@/components/common/CelebrationPopper'
 import Navbar from '@/components/layout/Navbar'
@@ -43,6 +44,12 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
   const router = useRouter()
   const { user } = useStudentAuth()
   const { addNotification } = useNotifications()
+
+  useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      router.replace(`/courses/${slug}`)
+    }
+  }, [router, slug])
 
   const [course, setCourse] = useState<Course | null>(null)
   const [loading, setLoading] = useState(true)
@@ -305,6 +312,8 @@ export default function CourseCheckoutPage({ params }: { params: Promise<{ slug:
       showToast.success('Payment ID copied to clipboard!')
     }
   }
+
+  if (IS_INFO_ONLY_MODE) return null
 
   if (loading) {
     return (

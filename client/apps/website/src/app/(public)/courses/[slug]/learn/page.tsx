@@ -1,8 +1,10 @@
 'use client'
 
 import { use, useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { apiService, CourseWorkspaceData } from '@/services/api'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 import { useStudentAuth } from '@/context/StudentAuthContext'
 import CourseLearnPlayer from '@/components/player/CourseLearnPlayer'
 import Navbar from '@/components/layout/Navbar'
@@ -11,9 +13,16 @@ import { AuthModal } from '@/components/modals/AuthModal'
 import { ArrowLeft, Lock, SignIn, CreditCard } from '@phosphor-icons/react'
 
 export default function CourseLearnPage({ params }: { params: Promise<{ slug: string }> }) {
+  const router = useRouter()
   const resolvedParams = use(params)
   const slug = resolvedParams.slug
   const { user, loading: authLoading } = useStudentAuth()
+
+  useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      router.replace(`/courses/${slug}`)
+    }
+  }, [router, slug])
 
   const [workspace, setWorkspace] = useState<CourseWorkspaceData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -63,6 +72,8 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
       active = false
     }
   }, [slug, user, authLoading])
+
+  if (IS_INFO_ONLY_MODE) return null
 
   if (loading || authLoading) {
     return (
