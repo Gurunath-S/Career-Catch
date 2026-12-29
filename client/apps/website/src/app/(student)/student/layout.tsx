@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useStudentAuth } from '@/context/StudentAuthContext'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 
 export default function StudentDashboardLayout({
   children,
@@ -16,10 +17,18 @@ export default function StudentDashboardLayout({
   const isLoginPage = pathname === '/student/login'
 
   useEffect(() => {
+    if (IS_INFO_ONLY_MODE) {
+      router.replace('/')
+      return
+    }
     if (!isLoginPage && !loading && !user) {
       router.push('/student/login')
     }
   }, [user, loading, router, isLoginPage])
+
+  if (IS_INFO_ONLY_MODE) {
+    return null
+  }
 
   if (isLoginPage) {
     return <>{children}</>
