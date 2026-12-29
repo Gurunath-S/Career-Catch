@@ -926,7 +926,7 @@ export default function CourseDetailClient({
         {/* ════════════════════════════════════════════════════════════════
             1. HERO BANNER: ORIGINAL LIGHT GRADIENT & COMPANY LOGO WATERMARK
            ════════════════════════════════════════════════════════════════ */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#EFF6FF] via-[#F8FAFC] to-[#EFF6FF] border-b border-slate-200/80 pt-8 pb-12 lg:pb-16">
+        <section className="relative overflow-hidden bg-linear-to-br from-[#EFF6FF] via-[#F8FAFC] to-[#EFF6FF] border-b border-slate-200/80 pt-8 pb-12 lg:pb-16">
           {/* Large Translucent CareerCatch Logo Watermark in Background */}
           <div
             aria-hidden="true"
@@ -938,7 +938,7 @@ export default function CourseDetailClient({
               viewBox="0 0 32 32"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
-              className="transform rotate-[-12deg]"
+              className="transform -rotate-12"
             >
               {/* Main electric blue arc */}
               <path
@@ -1092,7 +1092,7 @@ export default function CourseDetailClient({
                     alt={course.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col items-center justify-center">
+                  <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-transparent flex flex-col items-center justify-center">
                     <div className="w-16 h-16 rounded-full bg-white/95 text-slate-900 shadow-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
                       <Play size={28} weight="fill" className="ml-1 text-[#0056D2]" />
                     </div>
@@ -1552,7 +1552,7 @@ export default function CourseDetailClient({
                       alt={course.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/30 group-hover:from-black/70 transition-all flex flex-col items-center justify-center">
+                    <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-black/30 group-hover:from-black/70 transition-all flex flex-col items-center justify-center">
                       <div className="w-16 h-16 rounded-full bg-white/95 text-slate-900 shadow-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
                         <Play size={28} weight="fill" className="ml-1 text-[#0056D2]" />
                       </div>

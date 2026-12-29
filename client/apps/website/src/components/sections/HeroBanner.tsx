@@ -159,7 +159,7 @@ export default function HeroBanner() {
 
             {/* Right Column: Hero Visual with Floating Cards */}
             <div className="lg:col-span-5 relative flex justify-center">
-              <div className="relative w-full max-w-[520px] aspect-4/3 sm:aspect-16/11 lg:aspect-4/3 rounded-3xl overflow-hidden shadow-lg border border-slate-200/70 bg-slate-100">
+              <div className="relative w-full max-w-130 aspect-4/3 sm:aspect-16/11 lg:aspect-4/3 rounded-3xl overflow-hidden shadow-lg border border-slate-200/70 bg-slate-100">
                 <img
                   src="/images/sections/hero-team.jpg"
                   alt="Students coding together with a mentor in a bright Bengaluru tech studio"
@@ -226,7 +226,7 @@ export default function HeroBanner() {
                   <Link
                     key={item.role}
                     href={item.href}
-                    className="group relative flex flex-col justify-between p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white hover:bg-[#F0F6FF]/40 border border-slate-200/80 hover:border-[#155EEF]/40 shadow-2xs hover:shadow-md hover:shadow-blue-500/8 transition-all duration-200 hover:-translate-y-1 text-decoration-none min-h-[135px] sm:min-h-[142px]"
+                    className="group relative flex flex-col justify-between p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white hover:bg-[#F0F6FF]/40 border border-slate-200/80 hover:border-[#155EEF]/40 shadow-2xs hover:shadow-md hover:shadow-blue-500/8 transition-all duration-200 hover:-translate-y-1 text-decoration-none min-h-33.75 sm:min-h-35.5"
                   >
                     {/* Top: Domain Icon + Micro Action Arrow */}
                     <div className="flex items-center justify-between">
