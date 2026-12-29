@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { API_BASE_URL } from '@/services/api'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 
 interface StudentUser {
   id: string
@@ -41,6 +42,11 @@ export function StudentAuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   const refreshUser = useCallback(async () => {
+    if (IS_INFO_ONLY_MODE) {
+      setUser(null)
+      setLoading(false)
+      return
+    }
     if (typeof window === 'undefined') return
     const token = localStorage.getItem('careercatch_student_token')
     if (!token) {
