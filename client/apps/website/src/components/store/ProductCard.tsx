@@ -6,6 +6,7 @@ import type { StoreProduct } from '@careercatch/shared-types'
 import { resolveWebsiteAssetUrl } from '@/services/api'
 import { formatINR } from '@/services/storeApi'
 import { useStoreCart } from '@/context/StoreCartContext'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 
 interface ProductCardProps {
   product: StoreProduct
@@ -143,25 +144,34 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
       </div>
 
-      {/* Dual Pill CTA Row (Add To Cart + Buy Now) */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          disabled={isOutOfStock || syncing}
-          onClick={() => void addToCart(product, 1)}
-          className="py-2 px-2 rounded-full border border-[#0056D2] bg-white hover:bg-blue-50 text-[#0056D2] text-[11px] sm:text-xs font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+      {/* Action Row: View Details in info mode, or Add To Cart + Buy Now */}
+      {IS_INFO_ONLY_MODE ? (
+        <Link
+          href={`/store/${product.slug}`}
+          className="w-full py-2 px-3 rounded-full bg-[#0056D2] hover:bg-[#00419e] text-white text-[11px] sm:text-xs font-bold transition-colors text-center shadow-xs"
         >
-          {isOutOfStock ? 'Sold Out' : 'Add To Cart'}
-        </button>
-        <button
-          type="button"
-          disabled={isOutOfStock || syncing}
-          onClick={() => void handleBuyNow()}
-          className="py-2 px-2 rounded-full bg-[#0056D2] hover:bg-[#00419e] text-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shadow-xs"
-        >
-          Buy Now
-        </button>
-      </div>
+          View Details
+        </Link>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={isOutOfStock || syncing}
+            onClick={() => void addToCart(product, 1)}
+            className="py-2 px-2 rounded-full border border-[#0056D2] bg-white hover:bg-blue-50 text-[#0056D2] text-[11px] sm:text-xs font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+          >
+            {isOutOfStock ? 'Sold Out' : 'Add To Cart'}
+          </button>
+          <button
+            type="button"
+            disabled={isOutOfStock || syncing}
+            onClick={() => void handleBuyNow()}
+            className="py-2 px-2 rounded-full bg-[#0056D2] hover:bg-[#00419e] text-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shadow-xs"
+          >
+            Buy Now
+          </button>
+        </div>
+      )}
     </article>
   )
 }
