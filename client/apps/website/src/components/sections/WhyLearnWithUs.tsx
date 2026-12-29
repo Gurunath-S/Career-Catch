@@ -6,7 +6,7 @@ import { CheckCircle } from '@phosphor-icons/react'
 const ROWS = [
   {
     imageLeft: true,
-    image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&q=80',
+    image: '/images/sections/why-live-learning.jpg',
     imageAlt: 'Learners joining live mentor-led cohorts with automatic class recordings',
     headline: 'Long-Duration Live Cohorts & Automatic Recordings',
     body: 'Commit to real mastery over 6 to 12 months with scheduled live mentor classes—and never fall behind. Every completed live session is automatically recorded and organized into your course archive, alongside dedicated self-paced recorded tracks.',
@@ -14,7 +14,7 @@ const ROWS = [
   },
   {
     imageLeft: false,
-    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&q=80',
+    image: '/images/sections/why-career-prep.jpg',
     imageAlt: 'Career preparation and portfolio building',
     headline: 'Job-Ready Portfolios & Career Preparation',
     body: 'Move beyond passive watching. Build production-grade capstone projects, prepare for technical interviews, and earn verified credentials that showcase real skills.',
