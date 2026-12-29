@@ -11,6 +11,7 @@ import {
 
 import { useRouter } from 'next/navigation'
 import { useStudentAuth } from '@/context/StudentAuthContext'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 
 export default function FloatingEnrollButton() {
   const router = useRouter()
@@ -41,7 +42,7 @@ export default function FloatingEnrollButton() {
     router.push('/courses')
   }
 
-  if (user || !isVisible) return null
+  if (IS_INFO_ONLY_MODE || user || !isVisible) return null
 
   return (
     <div
