@@ -26,6 +26,7 @@ import { AuthModal } from '../modals/AuthModal'
 import NotificationBell from '@/components/layout/NotificationBell'
 import { DesktopExploreMegaMenu, MobileExploreSection } from './ExploreMegaMenu'
 import { NavbarSearch } from './NavbarSearch'
+import { IS_INFO_ONLY_MODE } from '@/lib/siteMode'
 
 interface NavbarProps {
   className?: string
@@ -187,7 +188,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             {/* Desktop Navigation Links */}
             <nav className="hidden lg:flex items-center gap-5 text-xs sm:text-sm font-semibold text-slate-700">
-              {user ? (
+              {!IS_INFO_ONLY_MODE && user ? (
                 <>
                   <Link
                     href="/"
@@ -252,7 +253,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
             </nav>
 
             {/* Cart Icon Link - Visible only after login */}
-            {user && (
+            {!IS_INFO_ONLY_MODE && user && (
               <Link
                 href="/store/cart"
                 aria-label={`Shopping cart (${cartItemCount} items)`}
@@ -271,8 +272,8 @@ export default function Navbar({ className = '' }: NavbarProps) {
               </Link>
             )}
 
-            {/* Auth / Student Profile */}
-            {user ? (
+            {/* Auth / Student Profile (hidden in info-only mode) */}
+            {!IS_INFO_ONLY_MODE && (user ? (
               <div className="flex items-center gap-2 sm:gap-3">
                 <NotificationBell />
                 {/* User logged in: Profile Dropdown as normal text */}
@@ -400,7 +401,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
               >
                 Log In
               </button>
-            )}
+            ))}
 
             {/* Mobile Drawer Toggle */}
             <div className="flex lg:hidden items-center ml-1">
@@ -453,7 +454,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
             </form>
 
             <div className="space-y-1 mb-4 text-xs font-semibold text-slate-800">
-              {user ? (
+              {!IS_INFO_ONLY_MODE && user ? (
                 <>
                   <Link
                     href="/"
@@ -561,6 +562,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
             </div>
 
             {/* Mobile Auth Bottom Section */}
+            {!IS_INFO_ONLY_MODE && (
             <div className="pt-3 border-t border-slate-100">
               {user ? (
                 <div className="space-y-2">
@@ -604,16 +606,19 @@ export default function Navbar({ className = '' }: NavbarProps) {
                 </button>
               )}
             </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Universal 2-Step & OTP Auth Modal */}
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        initialMode={authMode}
-      />
+      {!IS_INFO_ONLY_MODE && (
+        <AuthModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          initialMode={authMode}
+        />
+      )}
     </>
   )
 }
